@@ -517,3 +517,157 @@ fn the_second_slice_holds_its_parts_in_order_and_links_the_cards() {
         assert!(!page.contains(forbidden), "the page holds {forbidden:?}");
     }
 }
+
+/// The clock of the tests, the same as `common::Project` uses.
+const CLOCK: &str = "2026-11-20T10:00:00+01:00";
+
+/// Runs `report --html` as anna with `DOSSIER_TODO` set to `todo_program`, and returns the page.
+fn page_with_todo(project: &Project, todo_program: &str) -> String {
+    let output = project
+        .command("anna", CLOCK)
+        .env("DOSSIER_TODO", todo_program)
+        .args(["report", "--html"])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let path = String::from_utf8(output).expect("the standard output is UTF-8");
+    std::fs::read_to_string(path.trim_end()).expect("the page exists")
+}
+
+/// Whether `todo` can be run.
+fn todo_works() -> bool {
+    std::process::Command::new("todo")
+        .arg("--version")
+        .output()
+        .is_ok_and(|output| output.status.success())
+}
+
+/// Runs `todo <args>` as the agent `planner` in the project folder and asserts that it succeeds.
+fn todo_in(project: &Project, args: &[&str]) {
+    let output = std::process::Command::new("todo")
+        .current_dir(project.root())
+        .args(args)
+        .args(["--agent", "planner", "--yes"])
+        .output()
+        .expect("todo runs");
+    assert!(
+        output.status.success(),
+        "todo {args:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn the_map_of_the_code_shows_its_folders_on_the_page() {
+    let project = Project::new();
+    project.write("src/pump house/mod.rs", "// invented\n");
+    project.stdout(
+        "anna",
+        &["map", "set", "src/pump house", "the invented pump models"],
+    );
+    let page = page_of(&project);
+    assert!(page.contains("Where the rules live in code"));
+    assert!(page.contains("<h3><code>src/pump house</code></h3>"));
+    assert!(page.contains("the invented pump models"));
+}
+
+#[test]
+fn the_milestones_of_todo_show_how_many_of_their_tasks_are_done() {
+    if !todo_works() {
+        return;
+    }
+    let project = Project::new();
+    todo_in(&project, &["init"]);
+    todo_in(
+        &project,
+        &[
+            "add",
+            "--title",
+            "Invented pump work",
+            "--type",
+            "milestone",
+            "--goal",
+            "The invented pump runs.",
+            "--priority",
+            "P2",
+        ],
+    );
+    for title in ["Fit the seal", "Run the rig"] {
+        todo_in(
+            &project,
+            &[
+                "add",
+                "--title",
+                title,
+                "--milestone",
+                "T-001",
+                "--why",
+                "w",
+                "--priority",
+                "P2",
+                "--difficulty",
+                "1",
+            ],
+        );
+    }
+    todo_in(&project, &["claim", "T-002"]);
+    todo_in(&project, &["done", "T-002"]);
+
+    let page = page_with_todo(&project, "todo");
+    assert!(page.contains("Where the work stands"));
+    assert!(page.contains("Invented pump work"));
+    assert!(page.contains("1 of 2 done"));
+}
+
+#[test]
+fn a_finding_says_which_commit_was_the_newest_when_it_was_written() {
+    if !git_works() {
+        return;
+    }
+    let project = Project::new();
+    let git = |args: &[&str]| {
+        let output = std::process::Command::new("git")
+            .current_dir(project.root())
+            .env("GIT_COMMITTER_DATE", "2026-11-19T10:00:00+01:00")
+            .env("GIT_AUTHOR_DATE", "2026-11-19T10:00:00+01:00")
+            .args(["-c", "user.name=x", "-c", "user.email=x@example.com"])
+            .args(args)
+            .output()
+            .expect("git runs");
+        assert!(output.status.success(), "git {args:?} failed");
+    };
+    git(&["init", "-q"]);
+    git(&["commit", "-q", "--allow-empty", "-m", "first"]);
+    project.stdout("anna", &["found", FINDING]);
+
+    let page = page_of(&project);
+    let findings = section_of(&page, "findings");
+    let start = at(findings, "code then: ") + "code then: ".len();
+    let hash: String = findings[start..]
+        .chars()
+        .take_while(char::is_ascii_alphanumeric)
+        .collect();
+    assert_eq!(hash.len(), 7, "the hash has seven characters: {hash:?}");
+    assert!(hash.chars().all(|c| c.is_ascii_hexdigit()));
+    assert!(
+        at(findings, "code then: ") < at(findings, "id=\"e-FND-001\""),
+        "the commit comes before the card"
+    );
+}
+
+#[test]
+fn without_a_map_todo_or_git_the_page_is_written_without_those_parts() {
+    let project = Project::new();
+    project.stdout("anna", &["found", FINDING]);
+    let page = page_of(&project);
+    assert!(page.contains("id=\"e-FND-001\""));
+    for missing in [
+        "Where the rules live in code",
+        "Where the work stands",
+        "code then",
+    ] {
+        assert!(!page.contains(missing), "the page holds {missing:?}");
+    }
+}
