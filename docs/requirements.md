@@ -161,6 +161,10 @@ an LLM starts with the right context.
 | D63 | `sweep` lists the pairs of approved entries in force that look alike and are not linked yet, followed by rules for judging them. The LLM in the session proposes to its person what follows; `sweep` changes nothing (R-SWEEP-1, R-SWEEP-2). (Owner, 2026-11-27.) | Duplicates were caught only at the moment of writing (R-DRAFT-2, R-WRITE-11). Listing pairs needs no model (D7); judging them stays with a person (D5, D57). |
 | D64 | Not built from the same study: a mark on an entry when a file it names changed since approval; a structured handover note; splitting a closed investigation into three lists; a `critical` flag that orders the brief. Two more wait as ideas (I-11, I-12). (Owner, 2026-11-27.) | Files change with every task, so the mark would be on nearly every entry, and `check` (R-CODE-3) and the check before an edit (D51) cover the cases that matter; what was decided, found and assumed belongs in entries, not in a note (D54); `solved` with `found`, `propose` and `assume` already gives the three lists (R-INV-8); a flag on every decision needs a person's judgement and inflates, while standing decisions, digests and D51 already bring the binding entries. |
 | D65 | A pair of entries that look alike but are not the same is marked `distinct`: `link <A> <B> --as distinct` writes the field `distinct` on both, `sweep` no longer lists the pair, and no other command shows it (R-WRITE-9, R-SWEEP-1). (Owner, 2026-11-29.) | `sweep` ranks every pair of entries, so without a mark for "looked at, not a duplicate" the same pairs return at the top each time; a plain link would put unrelated entries into each other's search results (D53). |
+| D66 | The overview page (`report --html`) is for the current project only: no all-projects page and no link graph; it is written to `DOSSIER/.state/report/` with its own ignore file. (Owner, 2026-11-29.) | The page helps a person see the project they work in; one project never shows another's entries (R-CONF-4); a graph of about a hundred entries is a tangle; git already tracks most of `.state`. |
+| D67 | A search word that equals a tag, or has the stem of a word of a tag, counts like a tag (3 times the weight) in every ranking path (search, decide, learn, brief --task): stronger than a word in the text, weaker than a word in the title and weaker than a link. (Owner, 2026-11-29.) | A tag is a weak link that groups entries and helps an LLM search and link; until now a tag counted only when the query itself named tags, so the tags the LLMs write were ignored by `brief --task` and by a plain search. |
+| D68 | A finding does not store the git commit it was seen at; the overview page works out the commit from the date of the finding when it builds the page. (Owner, 2026-11-29.) | Tasks already record their commit and findings name their task; the planner writes findings after workers ran in worktrees that start at the last pushed commit (FND-013), so a stored hash would often be the wrong commit. |
+| D69 | A names check before commit is built: `names-check` scans the lines about to be committed for the confidential terms in a private list file of each person, kept outside every repository, and an optional pre-commit hook runs it. (Owner, 2026-11-29.) | It enforces by machine that test data in the public repositories is invented, and a list of terms must never be committed to a public repository. |
 
 ---
 
@@ -644,7 +648,11 @@ Several commands choose entries that are related to a text: `decide` (R-CTX-13),
   `reused` count as one word, and common English words such as `and`, `the` and `with` never count.
 - **R-FIND-2 MUST** A word or tag that few entries hold counts more: its weight is
   1 + floor(log2(entries / entries that hold it)). A match in the title counts 5 times the weight,
-  a match in a tag 3 times, a match in the text once.
+  a match in a tag 3 times, a match in the text once. A match in a tag is a query tag equal to a
+  tag of the entry, or a query word with the same stem as a word of one of its tags (the tag
+  `team-dossier` holds the words `team` and `dossier`); the words of tags count as held by the
+  entry for the weight (D67). The tags are the values of the fields `machine`, `analysis`,
+  `software`, `tags` and `topic`.
 - **R-FIND-3 MUST** An entry is listed only when it shares a tag with the query or its score reaches
   a third of the sum of the weights of the query's words, so a list may be empty.
 - **R-FIND-4 MUST** When the query holds a spelling of a glossary term (R-TERM-4), the words of the
@@ -1008,6 +1016,15 @@ it belongs to, from one short list per project (D50).
   R-FIND-2.
 - **R-TOPIC-5 MUST** `brief` prints one line with the topics and the number of decisions in force of
   each, and each decision line names its topics.
+- **R-TOPIC-6 SHOULD** `topics --tags` lists the tags in use instead of the topics: the values of
+  the field `tags` of the approved entries, each tag once per entry (case ignored), as
+  `<tag>  <n>` with the number of entries that carry it, the most used first, then by name. A tag
+  that shares a word stem with another tag, such as `team` and `team-dossier`, is followed by
+  `(like: <other tags>)`. Approved decisions, findings and lessons without tags are counted in a
+  last line `(no tags)  <n>` when there are some; with no tag at all it prints
+  `no tags yet: give entries tags with --tags`. `--json` gives
+  `{"tags": [{"name", "entries", "like": […]}], "without": n}`. The tags are for reuse (D58, D67):
+  the planner rules name this command.
 
 ### 5.11j Handover and takeover — HAND
 

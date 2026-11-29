@@ -13284,8 +13284,10 @@
 - note (2026-11-29, planner): added
 
 ### T-635 · list: the tags of each entry after its title, and tags and topic in --json
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-635
+- claimed: 2026-11-29T22:12+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-634
 - why: The planner rule says to reuse the tags in use and that dossier list shows them; it does not (R-READ-2 says it MUST).
@@ -13302,8 +13304,10 @@
 - note (2026-11-29, planner): added
 
 ### T-636 · Planner rules: a tag may be a search word the text lacks
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-636
+- claimed: 2026-11-29T22:12+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-634
 - why: A search for multiplexing does not find the entry about one ssh connection per command; a tag with that word would (D67).
@@ -13319,8 +13323,10 @@
 - note (2026-11-29, planner): added
 
 ### T-637 · Ranking benchmark: how well does search find entries, before and after a change
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-637
+- claimed: 2026-11-29T22:12+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-634
 - why: Tag words are about to count in the ranking (D67); without a measurement nobody can say whether that makes search better.
@@ -13334,6 +13340,74 @@
   4. Run cargo test --test ranking_bench, then cargo test --test ranking_bench -- --ignored --nocapture, and put the printed numbers into your final answer.
 - accept: cargo test --test ranking_bench -- --ignored --nocapture prints b@10, c@1 and c@3 and the missed queries.
 - verify: cargo test --test ranking_bench
+- note (2026-11-29, planner): added
+
+### T-638 · Keywords 2: tag words count in the ranking, and the tags in use can be counted
+- status: open
+- owner: —
+- priority: P2 · type: milestone
+- goal: R-FIND-2 and R-TOPIC-6 hold (D67): a search word that equals a tag or has the stem of a word of a tag counts like a tag in search, decide, learn and brief --task; dossier topics --tags counts the tags in use and marks look-alikes; the planner rules name that command. cargo test --test ranking_bench -- --ignored shows the numbers before and after. Version 1.5.0 is released and installed.
+- why: The tags the LLMs write were ignored by brief --task and by a plain search; a word that only a tag holds (multiplexing) found nothing.
+- summary: A word that matches a tag now helps an entry rank, and an LLM can count the tags in use before it makes a new one.
+- note (2026-11-29, planner): added
+
+### T-639 · select: a query word that matches the words of a tag counts like a tag
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-638
+- why: A word that only a tag holds finds nothing, and brief --task ignores the tags; the owner sees a tag as a weak link and wants it to help search (D67).
+- summary: The ranking counts the words of tags, so tagging an entry makes it findable.
+- depends: T-637
+- files: src/select.rs
+- read: docs/requirements.md, docs/design.md, src/cmd/search.rs, src/brief_task.rs
+- steps:
+  1. src/select.rs: add `fn item_tag_stems(item: &Item) -> HashSet<String>`: the stems (`stems(value)`, so a tag such as `team-dossier` gives `team` and `dossier`) of every value of the TAG_FIELDS fields of the item, as one set. Add its doc comment.
+  2. `Index::of`: the stems an entry holds are the union of its title stems, its section stems and `item_tag_stems(item)` (build `held` from title_stems, then extend with section_stems and item_tag_stems). The tag counts (`tags` map) stay as they are. Update the doc comments of `Index` and `Index::of`: a stem held only through a tag counts as held by the entry.
+  3. `weighted`: build `tag_stems = item_tag_stems(item)` once before the loop over the query stems, and in the loop add `points += 3 * weight;` when `tag_stems.contains(&stem)` (in addition to the title and section points). The part for query tags stays. Update the doc comment: 3 times the weight also for each query stem that is among the stems of the words of the item's tags (R-FIND-2, D67).
+  4. `why`: after the check of `carries_tag` and before the check of title and sections, return Some("tag match") also when a query stem is among `item_tag_stems(item)`. Update its doc comment.
+  5. Unit tests in the tests module of the file, with its helpers `item`, `query` and `ids`: (a) an entry with the field `tags` = `multiplexing` and no such word in its title or sections is listed, and first, for the query word `multiplexing`; (b) an entry tagged `team-dossier` is found by the query word `team` and by `dossier`; (c) the word in a title ranks above the word only in a tag, which ranks above the word only in the text (three entries, one holder each way); (d) `why` gives `tag match` for the tag-only entry and `word match` for the entry with the word in its text; (e) a query word that matches no tag and no text still finds nothing. Existing tests pass unchanged; if one of them has to change because its entries now hold a tag word, change only its expectation and say so in your answer.
+  6. Run cargo test --lib select::, cargo test --test retrieval, cargo test --test cmd_search, then the full checks. If a test outside this file changes its result, stop and report which test and why; do not edit it.
+  7. Run cargo test --test ranking_bench -- --ignored --nocapture and put the printed numbers into your final answer.
+- accept: In a unit test an entry whose only link to the query word is a tag is listed first; the benchmark numbers are printed.
+- verify: cargo test --lib select::
+- note (2026-11-29, planner): added
+
+### T-640 · topics --tags: the tags in use with their counts, look-alikes marked
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-638
+- why: An LLM is told to reuse the tags in use and a tag used once can never connect two entries; it needs to see the tags and their counts (R-TOPIC-6).
+- summary: An LLM can list the tags in use and see which look alike before it makes a new one.
+- files: src/cmd/topics.rs, tests/cmd_topics.rs
+- read: docs/requirements.md, docs/design.md, src/select.rs
+- steps:
+  1. src/cmd/topics.rs, `Args`: add `/// List the tags in use with their counts instead of the topics (R-TOPIC-6)` `#[arg(long)] pub tags: bool`.
+  2. `run`: with no action and `args.tags` call a new `tag_list(&Ctx::load(g, "topics")?)`; with an action and `args.tags` return `Err(Error::new(Code::Usage, "--tags cannot be used with add"))`; otherwise as now.
+  3. `fn tag_list(ctx: &Ctx) -> Result<Output>`: read `store::all(&ctx.dossier)`; take the approved entries; for each entry its `entry.list("tags")` values, trimmed, in lower case, without empty ones and each once per entry; count the entries per tag. Sort by count, highest first, then by name. The alike tags of a tag are the other tags with a common stem: the stems of a tag are `crate::select::stems(&tag)` (so `team-dossier` has `team` and `dossier`); two different tags are alike when their stem sets share a stem; list them by name. Text: one line per tag `<tag>  <n>`, followed by `  (like: <a>, <b>)` when it has alike tags; then, when `without` is above 0, the line `(no tags)  <without>`, where `without` counts the approved decisions, findings and lessons (`is_counted_without_topic`) whose `tags` are empty. With no tag and no `without`: `no tags yet: give entries tags with --tags`. Data: `{"tags": [{"name", "entries", "like": [..]}], "without": n}`. Warnings of `store::all` are passed on as `list` does. Update the module comment and add doc comments (R-TOPIC-6, D67).
+  4. tests/cmd_topics.rs, with the helpers the file has (see `add_finding`; write findings with `--tags`): add tests. (a) Findings tagged `ssh, windows`, `ssh` and `team, team-dossier`: the lines are `ssh  2`, then `team  1`, `team-dossier  1`, `windows  1` in that order (count, then name), and the two team tags are marked `(like: team-dossier)` and `(like: team)`. (b) `topics --tags --json` gives the same numbers and `"like"` lists, and `"without"`. (c) A decision without tags adds `(no tags)  1`. (d) A dossier without any tag prints `no tags yet: give entries tags with --tags`. (e) A draft's tags are not counted. (f) `topics add pumps --tags` exits with code 2 and writes nothing. (g) `topics` without `--tags` prints what it printed before. Invented text only.
+  5. Run cargo test --test cmd_topics, then the full checks (a test of the command list or of the help overview may need no change; if one outside the two files breaks, stop and report).
+- accept: dossier topics --tags lists every tag of this dossier with its count, and team is marked like team-dossier.
+- verify: cargo test --test cmd_topics
+- note (2026-11-29, planner): added
+
+### T-641 · Planner rules: dossier topics --tags counts the tags in use
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-638
+- why: The rule named dossier list; the command made for counting tags is topics --tags (R-TOPIC-6).
+- summary: The rules for LLMs name the command that counts the tags in use.
+- depends: T-636, T-640
+- files: src/agents/planner.md, tests/cmd_agents.rs
+- read: docs/requirements.md
+- steps:
+  1. src/agents/planner.md, the line that starts `- Give every entry two to five tags`: replace `(`dossier list` shows them)` by `(`dossier topics --tags` counts them and marks the look-alikes)`. Keep the rest of the line.
+  2. tests/cmd_agents.rs: the test that checks the tag rule (`help_planner_tells_the_llm_to_give_tags_and_to_reuse_them`) checks for `dossier topics --tags` as well. If another test names `dossier list` for tags, change it the same way.
+  3. Run cargo test --test cmd_agents and cargo test --lib agents::.
+- accept: help planner names dossier topics --tags in the tag rule.
+- verify: cargo test --test cmd_agents
 - note (2026-11-29, planner): added
 
 ## Questions
