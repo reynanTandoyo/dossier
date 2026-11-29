@@ -507,7 +507,7 @@ Every command also takes the global options. `ID` accepts any case.
 | `link` | `<ID> <ID>` | adds each to the other's `related` |
 | `edit` | `<ID>` | editor under the lock |
 | `show` | `<ID>` | the file text with marks |
-| `list` | filter options, `--wide` | one line per entry, then a count |
+| `list` | filter options, `--wide` | one line per entry, then a count; the tags of an entry follow its title as `#tag` words (before the purpose and the `--wide` text), and `--json` rows gain `tags` and `topic` (R-READ-2) |
 | `search` | `<words>… [--full]`, filter options | matches |
 | `history` | `<ID or task>` | events in time order, and the snapshots of an entry |
 | `diff` | `<ID> [<n>]` | changes between snapshot n (default: the latest) and the file |

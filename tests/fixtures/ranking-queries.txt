@@ -1,0 +1,23 @@
+# Queries for the ranking benchmark (tests/ranking_bench.rs): some words a person or an LLM
+# might use, worded unlike the entry, and the ID of the approved entry of this project's own
+# DOSSIER folder that should come first. One query per line: words => ID. Lines starting with #
+# and empty lines are skipped. A query that no longer finds its entry only lowers the numbers;
+# when an entry is replaced, change its ID here.
+ssh multiplexing => DEC-043
+keep one ssh session open from windows => FND-011
+file permissions after scp download => FND-001
+worker refused edit what to do => FND-014
+show decisions before changing a file => DEC-051
+approve a draft without a terminal => DEC-057
+colleague ill another person continues the task => DEC-054
+stemming of search words => DEC-048
+related entries appear with a result => DEC-053
+isolated worktree old commit => FND-013
+virtual disk keeps growing => FND-008
+quoting arguments windows shell => FND-004
+customer names list => DEC-032
+milestone summary 15 lines => DEC-022
+password refused in an entry => DEC-040
+new topic needs the person => DEC-052
+which version first => DEC-045
+compiler edition => DEC-017

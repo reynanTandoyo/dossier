@@ -599,7 +599,10 @@ follow the same pattern from version 1.4.1.)
   superseded, retired, changed after approval and due for review. With `--json` it returns
   every field, every section, unknown keys, and the links in both directions.
 - **R-READ-2 MUST** `list` prints one line per entry: ID, kind, status mark, tags and title.
-  Filters: `--kind`, `--status`, `--machine`, `--analysis`, `--software`, `--tag`, `--author`,
+  The tags (field `tags`) follow the title as `#tag` words, each tag once in the order written,
+  and nothing is added when an entry has none; with `--json` each entry has `tags` (a list, empty
+  when there are none) and `topic` (null when there is none). That is how an LLM sees which tags
+  are in use (D58, D67). Filters: `--kind`, `--status`, `--machine`, `--analysis`, `--software`, `--tag`, `--author`,
   `--task`, `--since <date>`, `--where key=value`. Without `--status` it shows approved entries.
 - **R-READ-3 MUST** `search <words…>` finds entries in the project dossier and the team dossier
   together, each result marked with its place. It lists first the entries that hold every word:

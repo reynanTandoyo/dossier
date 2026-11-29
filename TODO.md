@@ -13274,6 +13274,68 @@
 - note (2026-11-29, planner): added
 - note (2026-11-29, planner): done — checks passed: Windows 2642, WSL 2646; tag and install follow after CI
 
+### T-634 · Keywords 1: list shows the tags, a rule for search words, and a ranking benchmark
+- status: open
+- owner: —
+- priority: P2 · type: milestone
+- goal: R-READ-2 holds (list shows the tags as #tag words, list --json has tags and topic), the planner rules say that a tag may be a search word the text lacks, and cargo test --test ranking_bench -- --ignored prints how well the ranking finds entries (D67), as the baseline before tag words count in the ranking. Version 1.4.3 is released and installed.
+- why: An LLM was told to reuse the tags in use, but dossier list did not show them; and nobody can tell whether a ranking change makes search better.
+- summary: An LLM can see which tags are in use, and a measurement exists for the ranking change that follows.
+- note (2026-11-29, planner): added
+
+### T-635 · list: the tags of each entry after its title, and tags and topic in --json
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-634
+- why: The planner rule says to reuse the tags in use and that dossier list shows them; it does not (R-READ-2 says it MUST).
+- summary: dossier list shows the tags of every entry, so an LLM can reuse them.
+- files: src/cmd/list.rs, tests/cmd_list.rs
+- read: docs/requirements.md, docs/design.md
+- steps:
+  1. src/cmd/list.rs: add `fn tag_words(entry: &Entry) -> String`: the values of `entry.list("tags")`, each once (a later repeat is dropped, ignoring case) in the order written, as `#tag` words joined with a space and put after two spaces (`  #ssh #windows`); an empty string when the entry has no tags. In `line`, push `tag_words(entry)` directly after the `format!` that builds the first part of the line (ID, kind, marks and title) and before `text.push_str(&purpose_and_tests(entry));`. Update the doc comment of `line` and the module comment (R-READ-2, D67).
+  2. `row`: add `"tags": entry.list("tags")` (a JSON list, empty when there are none) and `"topic": entry.field("topic")` (null when there is none). Update its doc comment.
+  3. tests/cmd_list.rs: the test of the JSON rows (`json_gives_one_object_per_entry_with_null_where_a_value_is_missing`) expects the two new keys (`"tags": []`, `"topic": null` where an entry has none). Add tests, written like the others of the file: (a) a decision written with `--tags "ssh, windows"` has a line that ends `  #ssh #windows`; (b) an entry without tags has no `#` in its line; (c) `--tags "ssh, SSH, windows"` shows `#ssh #windows`; (d) `list --json` gives `"tags": ["ssh", "windows"]` for that decision, and its topic when it has one (if `--topic` is refused because the test project has no such topic, write it with `set <ID> --field topic=<name>`); (e) a how-to with tags shows its tags before the `— <purpose>` part. Invented text only.
+  4. Run cargo test --test cmd_list.
+- accept: DEC-064's line in dossier list ends with its tags as #tag words, and list --json has tags and topic.
+- verify: cargo test --test cmd_list
+- note (2026-11-29, planner): added
+
+### T-636 · Planner rules: a tag may be a search word the text lacks
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-634
+- why: A search for multiplexing does not find the entry about one ssh connection per command; a tag with that word would (D67).
+- summary: The rules for LLMs say that a tag may be a word people search with that the text does not hold.
+- files: src/agents/planner.md, tests/cmd_agents.rs
+- read: docs/requirements.md
+- steps:
+  1. src/agents/planner.md, the line that starts `- Give every entry two to five tags`: add at its end, after the last sentence: ` A tag may also be a word that people would search with and that the text of the entry does not hold, such as `multiplexing` for an entry about one ssh connection per command.` (the example word in backticks, as the other examples of the file).
+  2. tests/cmd_agents.rs: add one test in the style of `help_planner_tells_the_llm_to_give_tags_and_to_reuse_them`: `help planner` holds `word that people would search with`. If a test counts the lines of the planner text, the number does not change.
+  3. Run cargo test --test cmd_agents and cargo test --lib agents::.
+- accept: help planner holds the sentence about a search word that the text lacks.
+- verify: cargo test --test cmd_agents
+- note (2026-11-29, planner): added
+
+### T-637 · Ranking benchmark: how well does search find entries, before and after a change
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-634
+- why: Tag words are about to count in the ranking (D67); without a measurement nobody can say whether that makes search better.
+- summary: A test that prints how often the ranking finds the right entry in this project's own dossier.
+- files: tests/ranking_bench.rs, tests/fixtures/ranking-queries.txt
+- read: src/select.rs, src/cmd/search.rs, src/store.rs
+- steps:
+  1. tests/ranking_bench.rs (new): a module comment (what it measures: how well the ranking finds entries in this repository's own DOSSIER folder, so that a change of the ranking can be judged before and after, D67; it is run on purpose, with `cargo test --test ranking_bench -- --ignored --nocapture`). Use `dossier::store`, `dossier::select` and `dossier::entry::Status`. Load the entries with `store::all(Path::new(env!("CARGO_MANIFEST_DIR")).join("DOSSIER"))` (a `&Path`), keep the ones with status Approved (`item.entry.status() == Some(Status::Approved)`) in one `Vec<Item>`, and make one `select::Index::of(&approved)` of them.
+  2. One `#[test] #[ignore]` function that prints these lines and asserts nothing about the numbers: `approved entries: <n>`; `b@10 <hits>/<pairs>`: for every approved entry A and every ID B in `A.entry.list("related")` that is also an approved entry, the query of A is `select::Query { tags: <the values of the fields machine, analysis, software, tags and topic of A, as search --similar reads them: entry.list(key) for each>, words: select::words(&A.entry.title()) }`; rank the approved entries other than A with `select::ranked_in(&others, &query, &index)` (build `others` as a Vec<Item> of clones without A) and count a hit when B is among the first 10; `c@1 <hits>/<queries>` and `c@3 <hits>/<queries>`: read tests/fixtures/ranking-queries.txt (`include_str!`), skip empty lines and lines that start with `#`, split a line at ` => ` into the words and the ID, query `select::Query { tags: Vec::new(), words: select::words(<the words>) }` over all approved entries with `ranked_in`, and count the ID first (c@1) or among the first three (c@3). After the numbers, print one line per query that missed c@3: `miss: <words> => <ID> (rank <n> or not found)`.
+  3. One normal test (not ignored): every non-comment line of the fixture has ` => ` and an ID of the form `DEC-012` (letters, `-`, digits), and the fixture has at least 10 queries.
+  4. Run cargo test --test ranking_bench, then cargo test --test ranking_bench -- --ignored --nocapture, and put the printed numbers into your final answer.
+- accept: cargo test --test ranking_bench -- --ignored --nocapture prints b@10, c@1 and c@3 and the missed queries.
+- verify: cargo test --test ranking_bench
+- note (2026-11-29, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
