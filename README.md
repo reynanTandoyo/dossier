@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.4.2**
+**Status: v1.4.3**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1312,6 +1312,21 @@ Nothing else shows the mark: it is not a link, so it adds nothing to search resu
 that `sweep` prints and `dossier help planner` now name it next to `--as refines` and
 `--as contradicts`. After an upgrade, run `dossier agents install --yes` once in each project.
 
+### What version 1.4.3 changes
+
+- `dossier list` now shows the tags of each entry after its title, as `#tag` words, and
+  `dossier list --json` gives `tags` and `topic` for each entry. The rules for LLMs already said
+  that `list` shows the tags in use; now it does, so an LLM can reuse a tag instead of inventing a
+  near-duplicate.
+- The rules for LLMs (`dossier help planner`) say that a tag may be a word people would search
+  with that the entry's text does not hold, such as `multiplexing` for an entry about one ssh
+  connection per command (decision D67).
+- For developers: `cargo test --test ranking_bench -- --ignored --nocapture` prints how often
+  the ranking finds the right entry in the project's own dossier, so a change of the ranking can
+  be judged before and after.
+
+After an upgrade, run `dossier agents install --yes` once in each project.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1522,7 +1537,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.4.2
+dossier on the server: 1.4.3
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
