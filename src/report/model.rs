@@ -1,10 +1,13 @@
 //! What the overview page is made from (docs/design.md section 26): the entries of the project
 //! dossier, which of them changed after approval, and the journal, read once.
 
+use crate::approval::{self, Mark};
 use crate::ctx::Ctx;
-use crate::error::{Code, Error, Result};
-use crate::journal::Record;
-use crate::store::Item;
+use crate::entry::Status;
+use crate::error::Result;
+use crate::journal::{self, Record};
+use crate::store::{self, Item};
+use crate::time;
 use std::collections::HashSet;
 
 /// The snapshot the page is built from.
@@ -27,12 +30,35 @@ pub struct Model {
 }
 
 impl Model {
-    /// Reads the project dossier of `ctx` once. Not built yet: the command that needs it is
-    /// registered first, and a later task fills this in.
-    pub fn load(_ctx: &Ctx) -> Result<Model> {
-        Err(Error::new(
-            Code::NotImplemented,
-            "report is not available yet",
-        ))
+    /// Reads the project dossier of `ctx` once (docs/design.md section 26): every entry with the
+    /// warnings of `store::all`, the time of the snapshot and its date, the project code, the IDs
+    /// of the approved entries of a guarded kind whose file differs from the checksum recorded at
+    /// their approval (`approval::mark` is `Changed`), and the journal. Reads only; a journal that
+    /// cannot be read is the error of `journal::read`.
+    pub fn load(ctx: &Ctx) -> Result<Model> {
+        let (items, warnings) = store::all(&ctx.dossier);
+        let generated = time::now();
+        let today = time::date(&generated).to_string();
+        let changed: HashSet<String> = items
+            .iter()
+            .filter(|item| {
+                item.entry.kind().is_some_and(approval::guarded)
+                    && item.entry.status() == Some(Status::Approved)
+            })
+            .filter_map(|item| {
+                let id = item.entry.id();
+                matches!(approval::mark(&ctx.state, &id, &item.raw), Mark::Changed).then_some(id)
+            })
+            .collect();
+        let journal = journal::read(&ctx.state)?;
+        Ok(Model {
+            code: ctx.cfg.code.clone(),
+            generated,
+            today,
+            items,
+            changed,
+            journal,
+            warnings,
+        })
     }
 }
