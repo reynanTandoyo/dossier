@@ -1330,17 +1330,18 @@ fn similar_orders_by_the_points_shared_and_not_by_age() {
         "Steady runs overpredict stall margin",
         &["--machine", "axial compressor", "--analysis", "steady RANS"],
     );
-    // Oldest: a title word and a tag, 9 points.
+    // Oldest: a title word and a tag.
     learn(
         &project,
         "Transient runs at high speed",
         &["--machine", "axial compressor"],
     );
-    // Newer: a title word only, 6 points (the title and the observation both hold it).
+    // Newer: a title word only (the title and the observation both hold it).
     project
         .run_at("anna", LATER, &["found", "Stall seen in rig"])
         .success();
-    // Newest: a tag only, 3 points.
+    // Newest: a tag and the word `steady` in that tag only; the tag word counts too (R-FIND-2),
+    // so it ranks above the entry that holds a word in its title and text.
     project
         .run_at(
             "anna",
@@ -1352,7 +1353,7 @@ fn similar_orders_by_the_points_shared_and_not_by_age() {
     let stdout = project.stdout("", &["search", "--similar", "LES-001"]);
     assert_eq!(
         result_ids(&stdout),
-        ["LES-002", "FND-001", "FND-002"],
+        ["LES-002", "FND-002", "FND-001"],
         "{stdout}"
     );
     assert!(stdout.ends_with("3 matches\n"), "{stdout}");

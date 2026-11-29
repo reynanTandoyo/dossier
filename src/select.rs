@@ -80,8 +80,9 @@ fn folded(values: &[String]) -> HashSet<String> {
         .collect()
 }
 
-/// How many entries hold each stem of a title or section body, and each tag value, counted once
-/// per entry. `entries` is the number of entries the index was made from.
+/// How many entries hold each stem of a title, a section body or a tag, and each tag value,
+/// counted once per entry; a stem held only through a tag counts as held by the entry. `entries` is
+/// the number of entries the index was made from.
 pub struct Index {
     entries: usize,
     stems: HashMap<String, usize>,
@@ -89,13 +90,15 @@ pub struct Index {
 }
 
 impl Index {
-    /// Counts the stems of each title and section body, and the TAG_FIELDS values, once per entry.
+    /// Counts the stems of each title, section body and tag word, and the TAG_FIELDS values, once
+    /// per entry; a stem held only through a tag counts as held by the entry.
     pub fn of(items: &[Item]) -> Index {
         let mut stem_counts = HashMap::new();
         let mut tag_counts = HashMap::new();
         for item in items {
             let mut held = title_stems(item);
             held.extend(section_stems(item));
+            held.extend(item_tag_stems(item));
             for stem in held {
                 *stem_counts.entry(stem).or_insert(0) += 1;
             }
@@ -155,6 +158,16 @@ fn item_tags(item: &Item) -> HashSet<String> {
         .collect()
 }
 
+/// The stems of the words of every value of the TAG_FIELDS fields of `item`, as one set, so a tag
+/// such as `team-dossier` gives `team` and `dossier`.
+fn item_tag_stems(item: &Item) -> HashSet<String> {
+    TAG_FIELDS
+        .iter()
+        .flat_map(|key| item.entry.list(key))
+        .flat_map(|value| stems(&value))
+        .collect()
+}
+
 /// The distinct stems of the query words.
 fn query_stems(query: &Query) -> Vec<String> {
     stems(&query.words.join(" "))
@@ -166,10 +179,13 @@ fn carries_tag(item: &Item, query_tags: &HashSet<String>) -> bool {
 }
 
 /// Points for `item` against `query`: 5 times the weight of each query stem in the title, 1 time
-/// in the sections, and 3 times the weight of each query tag the item carries.
+/// in the sections, 3 times the weight for each query stem that is among the stems of the words of
+/// the item's tags but not held by its title or sections (R-FIND-2, D67; a word is not counted
+/// twice), and 3 times the weight of each query tag the item carries.
 pub fn weighted(item: &Item, query: &Query, index: &Index) -> u32 {
     let title = title_stems(item);
     let sections = section_stems(item);
+    let tag_stems = item_tag_stems(item);
     let mut points = 0;
     for stem in query_stems(query) {
         let weight = index.stem_weight(&stem);
@@ -178,6 +194,9 @@ pub fn weighted(item: &Item, query: &Query, index: &Index) -> u32 {
         }
         if sections.contains(&stem) {
             points += weight;
+        }
+        if tag_stems.contains(&stem) && !title.contains(&stem) && !sections.contains(&stem) {
+            points += 3 * weight;
         }
     }
     let tags = item_tags(item);
@@ -240,18 +259,25 @@ pub fn top_in<'a>(items: &'a [Item], query: &Query, index: &Index, limit: usize)
         .collect()
 }
 
-/// Some("tag match") when `item` carries a query tag, else Some("word match") when a query stem
-/// is among the stems of its title or sections, else None.
+/// Some("tag match") when `item` carries a query tag or a query stem is among the stems of the
+/// words of its tags but not held by its title or sections, else Some("word match") when a query
+/// stem is among the stems of its title or sections, else None.
 pub fn why(item: &Item, query: &Query) -> Option<&'static str> {
     if carries_tag(item, &folded(&query.tags)) {
         return Some("tag match");
     }
     let title = title_stems(item);
     let sections = section_stems(item);
-    let shares_word = query_stems(query)
+    let tag_stems = item_tag_stems(item);
+    let stems = query_stems(query);
+    let held = |stem: &String| title.contains(stem) || sections.contains(stem);
+    if stems
         .iter()
-        .any(|stem| title.contains(stem) || sections.contains(stem));
-    shares_word.then_some("word match")
+        .any(|stem| tag_stems.contains(stem) && !held(stem))
+    {
+        return Some("tag match");
+    }
+    stems.iter().any(held).then_some("word match")
 }
 
 /// The query with the other spellings of every glossary term it names added to its words. A term
@@ -566,6 +592,116 @@ mod tests {
         assert_eq!(why(&titled, &q), Some("word match"));
         assert_eq!(why(&sectioned, &q), Some("word match"));
         assert_eq!(why(&unrelated, &q), None);
+    }
+
+    #[test]
+    fn a_query_word_equal_to_a_tag_finds_an_entry_that_holds_it_nowhere_else() {
+        let mut items = sample();
+        items.push(item(
+            "DEC-010",
+            EARLY,
+            "Other",
+            &[("tags", "multiplexing")],
+            &[],
+        ));
+        let q = query(&[], &["multiplexing"]);
+
+        assert_eq!(ids(&top(&items, &q, 10)), vec!["DEC-010"]);
+    }
+
+    #[test]
+    fn a_query_word_finds_each_word_of_a_tag() {
+        let items = vec![
+            item("DEC-001", EARLY, "Other", &[("tags", "team-dossier")], &[]),
+            item("DEC-002", EARLY, "Pump seal", &[], &[]),
+        ];
+
+        assert_eq!(
+            ids(&top(&items, &query(&[], &["team"]), 10)),
+            vec!["DEC-001"]
+        );
+        assert_eq!(
+            ids(&top(&items, &query(&[], &["dossier"]), 10)),
+            vec!["DEC-001"]
+        );
+    }
+
+    #[test]
+    fn a_word_in_a_title_ranks_above_one_in_a_tag_above_one_in_the_text() {
+        let items = vec![
+            item(
+                "DEC-001",
+                LATE,
+                "Other",
+                &[],
+                &[("Reason", "Uses a valve.")],
+            ),
+            item("DEC-002", LATE, "Other", &[("tags", "valve")], &[]),
+            item("DEC-003", EARLY, "Valve check", &[], &[]),
+        ];
+        let q = query(&[], &["valve"]);
+
+        assert_eq!(
+            ids(&top(&items, &q, 10)),
+            vec!["DEC-003", "DEC-002", "DEC-001"]
+        );
+    }
+
+    #[test]
+    fn why_names_a_tag_word_as_a_tag_match() {
+        let tag_only = item("DEC-001", EARLY, "Other", &[("tags", "valve")], &[]);
+        let in_text = item(
+            "DEC-002",
+            EARLY,
+            "Other",
+            &[],
+            &[("Reason", "Uses a valve.")],
+        );
+        let q = query(&[], &["valve"]);
+
+        assert_eq!(why(&tag_only, &q), Some("tag match"));
+        assert_eq!(why(&in_text, &q), Some("word match"));
+    }
+
+    #[test]
+    fn a_query_word_in_no_tag_and_no_text_finds_nothing() {
+        let mut items = sample();
+        items.push(item("DEC-010", EARLY, "Other", &[("tags", "inbox")], &[]));
+        let q = query(&[], &["gasket"]);
+
+        assert!(ranked(&items, &q).is_empty());
+        assert_eq!(why(&items[4], &q), None);
+    }
+
+    #[test]
+    fn a_word_held_by_the_text_and_by_a_tag_scores_as_the_text_alone() {
+        let items = vec![
+            item(
+                "DEC-001",
+                EARLY,
+                "Other",
+                &[("tags", "valve")],
+                &[("Reason", "Uses a valve.")],
+            ),
+            item(
+                "DEC-002",
+                EARLY,
+                "Other",
+                &[],
+                &[("Reason", "Uses a valve.")],
+            ),
+            item("DEC-003", EARLY, "Pump seal", &[], &[]),
+            item("DEC-004", EARLY, "Gasket", &[], &[]),
+        ];
+        let index = Index::of(&items);
+        let q = query(&[], &["valve"]);
+
+        assert_eq!(
+            weighted(&items[0], &q, &index),
+            weighted(&items[1], &q, &index)
+        );
+        assert!(weighted(&items[0], &q, &index) > 0);
+        assert_eq!(why(&items[0], &q), Some("word match"));
     }
 
     #[test]

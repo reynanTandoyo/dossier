@@ -1392,10 +1392,10 @@ mod tests {
                 "DEC-003 · decision · Use transient runs on the speedline",
                 "  Run the last three speedline points transient.",
                 "## Related",
-                "FND-002 · finding · Speedline check on axial compressor",
                 "LES-001 · lesson · Steady mixing-plane runs overpredict stall margin",
                 "  Statement: Near the stability limit, steady runs with a mixing-plane interface converged at mass flows",
                 "  Valid for: Transonic front stages, tip Mach number above 1.1. Not checked for subsonic rear stages.",
+                "FND-002 · finding · Speedline check on axial compressor",
             ]
         );
         // Twelve lines in all: five are kept, the last one counts the eight left out.
@@ -1976,13 +1976,13 @@ mod tests {
             vec![
                 "Task T-132 · Speedline of the compressor",
                 "## Related",
+                "team:LES-010 · lesson · Steady runs overpredict stall margin",
+                "  Statement: Steady runs converge where rotating stall is seen.",
+                "  Valid for: Transonic front stages.",
                 "LES-010 · lesson · Compressor stall notes",
                 "  Statement: Stall came early at low mass flow.",
                 "  Valid for: Front stages only.",
                 "team:HOW-001 · howto · Set up speedline runs",
-                "team:LES-010 · lesson · Steady runs overpredict stall margin",
-                "  Statement: Steady runs converge where rotating stall is seen.",
-                "  Valid for: Transonic front stages.",
             ]
         );
     }
@@ -2814,9 +2814,9 @@ mod tests {
             vec![
                 ("FND-001".to_string(), "linked"),
                 ("DEC-003".to_string(), "milestone"),
-                ("team:LES-002".to_string(), "tag match"),
-                ("LES-010".to_string(), "word match"),
                 ("LES-011".to_string(), "tag match"),
+                ("LES-010".to_string(), "word match"),
+                ("team:LES-002".to_string(), "tag match"),
             ]
         );
         let text = text.expect("the lines").join("\n");
