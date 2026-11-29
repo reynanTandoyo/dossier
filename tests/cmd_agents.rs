@@ -89,6 +89,14 @@ fn help_planner_tells_the_llm_to_give_tags_and_to_reuse_them() {
 }
 
 #[test]
+fn help_planner_tells_the_llm_that_a_tag_may_be_a_search_word_the_text_lacks() {
+    let folder = tempfile::tempdir().unwrap();
+    dossier(folder.path(), &["help", "planner"])
+        .success()
+        .stdout(contains("word that people would search with"));
+}
+
+#[test]
 fn help_planner_tells_the_llm_to_revisit_settle_check_sweep_and_link() {
     let folder = tempfile::tempdir().unwrap();
     dossier(folder.path(), &["help", "planner"])
