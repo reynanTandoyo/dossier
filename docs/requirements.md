@@ -703,7 +703,9 @@ project stands (D66). It is for the current project only and is a snapshot of on
   most of `.state`. It prints the path; with `--json` the path and the size in bytes. `--open`
   opens the page with the system's program for HTML files. `--html` is required: the page is
   the only report so far. The page needs no network: no script, style, font or picture is
-  loaded from outside, and no `<script>` is needed to read it.
+  loaded from outside. The page is complete without a script; it carries one inline script
+  for controls only (a search box and filter by kind, expand and collapse all, a light and dark
+  button), which reads and shows text, never builds markup from it, and uses nothing from outside.
 - **R-REPORT-2 SHOULD** The page holds, in this order: a header (project code, the time of the
   snapshot, counts of entries by kind and status, how to refresh); *Needs you* (drafts, oldest
   first, proposals, open assumptions with `settle-by`, lessons that owe a check, entries in
@@ -714,7 +716,14 @@ project stands (D66). It is for the current project only and is a snapshot of on
   (lessons with their checks, how-tos, tools); and *More*, the entries no longer in force as
   titles. Each approved entry is a card that opens to its sections, its links to other
   entries (as links to their cards), its topic, tags, code pointers and task, and its folded
-  history. Later slices add a filter, the code map, a task view and a team page.
+  history. After *Needs you* the page has *Start here* (the approved entries that most other
+  entries link to) and, after *Last 7 days*, *Where the work stands* (the milestones of `todo`,
+  how far each is, and the digest of a finished one). After *How we work* it has *Where the rules
+  live in code* (the folders of the map of the code with the entries that name code in them) and
+  *Tags* (the tags in use with their counts). The card of a finding says which commit was the
+  newest when it was written and how many commits ago that was, worked out from its date when
+  the page is built; nothing is stored (D68). Run in a team dossier, the command makes the page
+  of that dossier.
 - **R-REPORT-3 MUST** Every value of an entry is escaped for HTML, and the text of an entry is
   shown as plain text, never as markup. The page shows only approved entries in force, except
   *Needs you*, which names drafts and proposals by ID and title. It never shows entries of the

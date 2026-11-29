@@ -1820,6 +1820,9 @@ pub struct Model {
     pub changed: HashSet<String>,      // IDs of approved guarded entries changed after approval
     pub journal: Vec<journal::Record>, // the journal, oldest first
     pub warnings: Vec<String>,         // the warnings of store::all
+    pub map: Vec<MapEntry>,            // the folders of map.md: folder and description
+    pub milestones: Vec<Milestone>,    // the milestones of todo: id, title, done, total (empty without todo)
+    pub commits: HashMap<String, Commit>, // by finding ID: the commit that was newest at its date, and the commits since
 }
 impl Model { pub fn load(ctx: &Ctx) -> Result<Model>; }
 
@@ -1830,7 +1833,7 @@ pub fn section(id: &str, title: &str, body: &str) -> String; // "" when body is 
 pub fn page(model: &Model) -> String;                      // the whole page, header first
 
 // report/header.rs, needs.rs, recent.rs, decisions.rs, digests.rs, assumptions.rs,
-// investigations.rs, findings.rs, knowledge.rs, more.rs: each
+// investigations.rs, findings.rs, knowledge.rs, more.rs, starthere.rs, work.rs, codemap.rs, tags.rs: each
 pub fn render(model: &Model) -> String;                    // "" when the part has nothing to show
 
 // report/mod.rs: one entry as a card (<details id="e-<ID>">: badge, ID, title; a muted line of topic,

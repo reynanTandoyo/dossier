@@ -5,6 +5,7 @@
 //! nothing from outside.
 
 mod assumptions;
+mod codemap;
 mod decisions;
 mod digests;
 mod findings;
@@ -15,8 +16,11 @@ mod model;
 mod more;
 mod needs;
 mod recent;
+mod starthere;
+mod tags;
+mod work;
 
-pub use model::Model;
+pub use model::{Commit, MapEntry, Milestone, Model};
 
 use crate::entry::{Kind, Status};
 use crate::links::LINK_FIELDS;
@@ -64,13 +68,17 @@ pub fn page(model: &Model) -> String {
     let parts = [
         header::render(model),
         needs::render(model),
+        starthere::render(model),
         recent::render(model),
+        work::render(model),
         decisions::render(model),
         digests::render(model),
         assumptions::render(model),
         investigations::render(model),
         findings::render(model),
         knowledge::render(model),
+        codemap::render(model),
+        tags::render(model),
         more::render(model),
     ];
     let body: String = parts.concat();
@@ -258,6 +266,9 @@ pub(crate) mod testkit {
             changed: HashSet::new(),
             journal: Vec::new(),
             warnings: Vec::new(),
+            map: Vec::new(),
+            milestones: Vec::new(),
+            commits: std::collections::HashMap::new(),
         }
     }
 }

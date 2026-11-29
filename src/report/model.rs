@@ -8,7 +8,36 @@ use crate::error::Result;
 use crate::journal::{self, Record};
 use crate::store::{self, Item};
 use crate::time;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+
+/// One folder of the map of the code (`map.md`, R-CODE-1): its path and what it holds.
+pub struct MapEntry {
+    /// The folder, as the map names it, such as `src/remote`.
+    pub folder: String,
+    /// What the map says the folder holds.
+    pub description: String,
+}
+
+/// One milestone of `todo`: how far it is.
+pub struct Milestone {
+    /// The task ID, such as `T-604`.
+    pub id: String,
+    /// Its title.
+    pub title: String,
+    /// The tasks below it that are done.
+    pub done: usize,
+    /// The tasks below it, done or not.
+    pub total: usize,
+}
+
+/// The commit that was the newest when a finding was written, and how far the project has moved
+/// since (D68).
+pub struct Commit {
+    /// The first seven characters of the commit hash.
+    pub hash: String,
+    /// The number of commits between it and HEAD.
+    pub behind: usize,
+}
 
 /// The snapshot the page is built from.
 pub struct Model {
@@ -27,6 +56,12 @@ pub struct Model {
     pub journal: Vec<Record>,
     /// The warnings of `store::all`.
     pub warnings: Vec<String>,
+    /// The folders of the map of the code; empty when the project has no map.
+    pub map: Vec<MapEntry>,
+    /// The milestones of `todo`; empty when `todo` is not installed or has none.
+    pub milestones: Vec<Milestone>,
+    /// By entry ID, the commit a finding was written at; only for findings of a git project.
+    pub commits: HashMap<String, Commit>,
 }
 
 impl Model {
@@ -59,6 +94,9 @@ impl Model {
             changed,
             journal,
             warnings,
+            map: Vec::new(),
+            milestones: Vec::new(),
+            commits: HashMap::new(),
         })
     }
 }

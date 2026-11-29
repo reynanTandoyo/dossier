@@ -13899,6 +13899,187 @@
 - note (2026-11-30, planner): added
 - note (2026-11-30, planner): done — checks passed: Windows 2754, WSL 2758; tag and install follow after CI
 
+### T-665 · Overview page 3: filter and theme, code map, start here, tags, where the work stands, the commit of a finding
+- status: open
+- owner: —
+- priority: P2 · type: milestone
+- goal: R-REPORT-1 and R-REPORT-2 hold for the third slice (D66, D68): the page carries one inline script for a search box, a filter by kind, expand and collapse all and a light and dark button, and is complete without it; it shows Start here, Where the work stands, Where the rules live in code and Tags; the card of a finding says which commit was the newest at its date and how many commits ago that was. Version 1.7.0 is released and installed.
+- why: The owner and his colleagues need to find things on a page of a hundred cards, and to see the milestones, the map of the code and the tags.
+- summary: The overview page gets a filter, a map of the code, the milestones, the tags and the commit of each finding.
+- note (2026-11-30, planner): added
+
+### T-666 · report: the stylesheet can force a theme and styles the controls
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-665
+- why: The filter and the theme button of the page need a forced theme and styles (R-REPORT-1).
+- summary: The page can be forced to light or dark, and the controls have a look.
+- files: src/report/style.css
+- read: src/report/style.css, src/report/mod.rs
+- steps:
+  1. src/report/style.css: the colours are variables on `:root` for light and, under `@media (prefers-color-scheme: dark)`, for dark. Add the same two sets as `:root[data-theme="light"]` and `:root[data-theme="dark"]` (the values of the existing light and dark sets, no new colours), so that a button can force a theme; the system setting stays the default when `data-theme` is not set. Make sure `:root[data-theme="light"]` also wins over the dark media query (put it after it).
+  2. Add styles for the controls the script will insert: `.toolbar` (a flex row with wrap and a gap, margin below), `.toolbar input[type="search"]` and `.toolbar select` and `.toolbar button` (use the variables for background, colour and border; padding 0.3rem 0.6rem; border radius 0.3rem; font inherit), and `.hidden { display: none !important; }`. No `url(`, no `@import`, no `http`.
+  3. Run cargo test --lib report:: (the stylesheet is built into the page; a test looks for forbidden words in the page).
+- accept: style.css has the data-theme sets and the toolbar styles and the page tests pass.
+- verify: cargo test --lib report::
+- note (2026-11-30, planner): added
+
+### T-667 · report: one inline script for the search box, the kind filter, expand all and the theme button
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-665
+- why: A page of a hundred cards needs a filter; the owner wants a page like the one of todo (R-REPORT-1).
+- summary: The page can be filtered and folded, and switched between light and dark; without the script it is still complete.
+- files: src/report/script.js, src/report/mod.rs, tests/cmd_report.rs
+- read: docs/requirements.md, docs/design.md, src/report/mod.rs, src/report/style.css
+- steps:
+  1. src/report/script.js (new): one self-invoking function, plain JavaScript, no library, no network, no `eval`, no `Function(`, no `innerHTML`, no `outerHTML`, no `document.write`, no `fetch`, no `XMLHttpRequest`, no `import`, no `http`. It runs when the document is ready (`DOMContentLoaded`, or at once when it is already loaded) and: (a) inserts at the top of `main` a `div.toolbar` with a search box (`input type=search`, placeholder `Filter entries`), a `select` for the kind (`All kinds` and the badges DEC, ASM, FND, LES, USE, HOW, TOOL, INV, DIG, with the value the badge text), a button `Expand all`, a button `Collapse all` and a button `Light or dark`; (b) the search box and the select filter the cards, which are the elements `details[id^="e-"]` that have a `span.kind` in their summary: a card is hidden (class `hidden`) when its `textContent` in lower case does not contain the lower-case search text, or when the kind select is not `All kinds` and its `span.kind` text is different; a `section` whose cards are all hidden gets the class `hidden` too, and a section that has no cards is never hidden; (c) `Expand all` opens and `Collapse all` closes every card (`open` property) that is not hidden; (d) `Light or dark` sets `document.documentElement.dataset.theme` to `dark` or `light` (the opposite of what is shown now: read `matchMedia("(prefers-color-scheme: dark)")` when no theme is set) and stores it with `localStorage.setItem("dossier-theme", ...)` inside try/catch; at the start a stored theme is applied, also inside try/catch, and a storage that throws changes nothing; (e) when the address has a hash that names a card (`#e-DEC-001`), open that card and every `details` around it and scroll it into view. Create every element with `createElement` and `textContent`; set attributes with `setAttribute`.
+  2. src/report/mod.rs: `const SCRIPT: &str = include_str!("script.js");` and in `page` put `<script>\n{SCRIPT}</script>\n` directly before `</body>`. Update the doc comment of the module and of `page` (R-REPORT-1). Update the test `the_page_is_one_file_that_loads_nothing_from_outside`: the forbidden words are now `http`, `src=`, `<link`, `@import` and `url(`, and the page holds exactly one `<script>` (count of `<script` is 1). Add a test on `SCRIPT` as text: it holds none of `eval(`, `Function(`, `innerHTML`, `outerHTML`, `document.write`, `fetch(`, `XMLHttpRequest`, `import `, `http`, and it holds `localStorage` only inside a `try`.
+  3. tests/cmd_report.rs: the tests that say the page holds no `<script` (the escaping test of T-651 and the others that look for it) now say: the page holds exactly one `<script` (the inline script) and no `<script src`; the title `<script>alert(1)</script>` still appears only as `&lt;script&gt;alert(1)&lt;/script&gt;` and never as `<script>alert(1)`. Nothing else in the file changes.
+  4. Run cargo test --lib report:: and cargo test --test cmd_report.
+- accept: The page holds one inline script and no external one, and the page tests pass.
+- verify: cargo test --test cmd_report
+- note (2026-11-30, planner): added
+
+### T-668 · gitcommit: the commit that was the newest at a time
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-665
+- why: The page says which commit was the newest when a finding was written, without storing it (D68).
+- summary: The library can tell which commit was the newest at a given time and how many commits came after.
+- files: src/gitcommit.rs
+- read: docs/requirements.md, src/gitcommit.rs
+- steps:
+  1. src/gitcommit.rs: add `pub fn commit_at(root: &Path, time: &str) -> Option<(String, usize)>`: with `git -C <root> rev-list -1 --before=<time> HEAD` take the newest commit that is not newer than `time` (an RFC 3339 time such as `2026-11-20T10:00:00+01:00`; pass it to git as it is); its first seven characters are the hash; then `git -C <root> rev-list --count <full hash>..HEAD` is the number of commits since. `Some((hash7, n))`; `None` when git cannot be run, `root` is not inside a git work tree, git prints nothing (no commit before that time) or a number cannot be read. Run git with `std::process::Command` as the other functions of the file do, no shell. Add a doc comment (D68, R-REPORT-2).
+  2. Unit tests in the file, in a temporary folder with `git init` and commits made with `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` set (see how the other tests of the file make a repository; set `user.name` and `user.email` with `git -c`): a time between two commits gives the first commit and 1 commit since; a time after the last commit gives that commit and 0; a time before the first commit gives None; a folder that is not a repository gives None. A test that cannot run git (git not found) returns early.
+  3. Run cargo test --lib gitcommit::.
+- accept: commit_at gives the hash and the number of commits since, and None outside a repository.
+- verify: cargo test --lib gitcommit::
+- note (2026-11-30, planner): added
+
+### T-669 · report: Where the rules live in code
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-665
+- why: A newcomer wants to know which decisions and findings are about which part of the code (R-REPORT-2).
+- summary: The page shows the folders of the map of the code, each with the entries that name code in it.
+- files: src/report/codemap.rs
+- read: docs/design.md, src/report/mod.rs, src/report/model.rs
+- steps:
+  1. src/report/codemap.rs, `render(model: &Model) -> String`: the part *Where the rules live in code*: for every entry of `model.map` (in its order) `<h3><code>{folder}</code></h3>`, `<p>{description}</p>` and, when entries are bound to the folder, a `<ul>` with one `<li><a href="#{anchor}">{ID}</a> {title}</li>` per entry (`super::anchor`), sorted by ID. An entry is bound to a folder when it is approved and one of the values of its field `code` (comma-separated, `entry.list("code")`) has a path that is the folder or starts with `{folder}/`; the path is the value up to `::`, with `\` written as `/`, and a trailing `/` of the folder is ignored. An entry is listed under every folder it is bound to, once. `super::section("codemap", "Where the rules live in code", <body>)`; an empty string when `model.map` is empty. Use `super::section` for the part, `super::escape` for every value that is not a fixed word, and the test helpers `super::testkit::{item, model}` (a test sets `m.map`, `m.milestones` and `m.commits` on the model it gets).
+  2. Unit tests in the file: an empty map gives an empty string; a folder with a description and no entry shows only these; an entry with `code: src/remote/forward.rs::TERMINAL` is listed under `src/remote` and not under `src/rem`; an entry with a code pointer in two folders is listed under both; a draft entry is not listed; a description or title holding `<b>` is escaped; a pointer written with `\` matches.
+  3. Run cargo test --lib report::codemap.
+- accept: codemap::render lists each map folder with the approved entries whose code pointers lie in it.
+- verify: cargo test --lib report::codemap
+- note (2026-11-30, planner): added
+
+### T-670 · report: Start here
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-665
+- why: On a page of a hundred cards a newcomer needs the entries that the others lean on (R-REPORT-2).
+- summary: The page lists the ten entries that most other entries link to.
+- files: src/report/starthere.rs
+- read: docs/design.md, src/report/mod.rs, src/links.rs
+- steps:
+  1. src/report/starthere.rs, `render`: the part *Start here*: for every approved item count the other approved items that name it (case ignored) in one of the fields of `crate::links::LINK_FIELDS` (contradicts, refines, refined-by, related); an item counts once for each item that names it, and an item that names itself is ignored. Take the 10 items with the highest count (at least 1), by count and then by ID, as `<ul>` with `<li><span class="kind">{PREFIX}</span><a href="#{anchor}">{ID}</a> {title} <span class="muted">linked from {n}</span></li>` (`Kind::of_id(id).map_or("", Kind::prefix)` for the prefix, `super::anchor`). `super::section("start-here", "Start here", <body>)`; an empty string when no item is named by another. Use `super::section` for the part, `super::escape` for every value that is not a fixed word, and the test helpers `super::testkit::{item, model}` (a test sets `m.map`, `m.milestones` and `m.commits` on the model it gets).
+  2. Unit tests in the file: no link gives an empty string; the item that three others name comes before the one that one names, with `linked from 3`; ties are by ID; at most 10 items are shown; a draft item is neither listed nor counted; a link to an item that does not exist is ignored; an item naming itself is ignored; a title holding `<b>` is escaped.
+  3. Run cargo test --lib report::starthere.
+- accept: starthere::render lists the most linked approved entries with how many entries link to each.
+- verify: cargo test --lib report::starthere
+- note (2026-11-30, planner): added
+
+### T-671 · report: Tags
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-665
+- why: The tags show what the dossier is about and which words an LLM can reuse (R-REPORT-2, D67).
+- summary: The page lists the tags in use with how many entries carry each.
+- files: src/report/tags.rs
+- read: docs/design.md, src/report/mod.rs, src/cmd/topics.rs
+- steps:
+  1. src/report/tags.rs, `render`: the part *Tags*: the values of the field `tags` (`entry.list("tags")`) of the approved entries, trimmed and in lower case, each counted once per entry; sorted by count, highest first, then by name; the first 60 as `<ul class="counts">` with `<li>{tag} <strong>{n}</strong></li>`; when there are more, `<p class="muted">and {k} more tags</p>` after the list. `super::section("tags", "Tags", <body>)`; an empty string when no approved entry has a tag. Use `super::section` for the part, `super::escape` for every value that is not a fixed word, and the test helpers `super::testkit::{item, model}` (a test sets `m.map`, `m.milestones` and `m.commits` on the model it gets).
+  2. Unit tests in the file: no tag gives an empty string; the tag of two entries is `2` and comes before a tag of one entry, ties by name; `SSH` and `ssh` are one tag; a tag written twice in one entry counts once; a draft's tags are not counted; with 65 different tags 60 are listed and `and 5 more tags` follows; a tag holding `<b>` is escaped.
+  3. Run cargo test --lib report::tags.
+- accept: tags::render lists the tags of the approved entries with their counts.
+- verify: cargo test --lib report::tags
+- note (2026-11-30, planner): added
+
+### T-672 · report: Where the work stands
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-665
+- why: The owner after a week away wants to see which milestones are open and which are finished (R-REPORT-2).
+- summary: The page lists the milestones of todo with how far each is, and links a finished one to its digest.
+- files: src/report/work.rs
+- read: docs/design.md, src/report/mod.rs, src/report/model.rs
+- steps:
+  1. src/report/work.rs, `render`: the part *Where the work stands*: the milestones of `model.milestones`. The ones that are not finished (`done < total`) first, newest first (the higher task number first: the number after `T-`), each `<li><code>{id}</code> {title} <span class="muted">{done} of {total} done</span></li>` in one `<ul>`; then, when there are finished ones, `<details><summary>Finished milestones ({n})</summary>` with a `<ul>` of the 15 newest, each as above with ` · <a href="#{anchor}">digest</a>` added when an approved item of kind Digest has the field `milestone` equal to the ID (`super::anchor` of the digest ID). `super::section("work", "Where the work stands", <body>)`; an empty string when there is no milestone. Use `super::section` for the part, `super::escape` for every value that is not a fixed word, and the test helpers `super::testkit::{item, model}` (a test sets `m.map`, `m.milestones` and `m.commits` on the model it gets).
+  2. Unit tests in the file: no milestone gives an empty string; an open milestone is listed before a finished one and shows `2 of 5 done`; the open ones are newest first; a finished milestone with an approved digest has the digest link and one without has none; a draft digest gives no link; at most 15 finished ones are shown; a title holding `<b>` is escaped.
+  3. Run cargo test --lib report::work.
+- accept: work::render lists the open milestones first, then the finished ones with their digests.
+- verify: cargo test --lib report::work
+- note (2026-11-30, planner): added
+
+### T-673 · report: a finding says which commit was the newest at its date
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-665
+- why: Whoever reads a finding wants to know how old the code was that it was seen on (D68).
+- summary: A finding on the page says which commit was the newest when it was written and how many commits ago that was.
+- files: src/report/findings.rs
+- read: docs/design.md, src/report/findings.rs, src/report/model.rs
+- steps:
+  1. src/report/findings.rs: for a finding (a dead end too) whose ID is in `model.commits`, put `<p class="muted">code then: {hash}, {n}</p>` in front of its card, after the revisit-if line when there is one; `{n}` is `the current commit` when `behind` is 0, `1 commit ago` when it is 1 and `{behind} commits ago` otherwise. Nothing is written for a finding that is not in `model.commits`. Update the module comment (D68).
+  2. Unit tests in the file, using `m.commits.insert(id, Commit { hash, behind })` (`super::Commit`): a finding with 12 commits behind shows `code then: abc1234, 12 commits ago`; with 1 shows `1 commit ago`; with 0 shows `the current commit`; a finding that is not in the map shows no such line; a dead end shows the line after its revisit-if line.
+  3. Run cargo test --lib report::findings.
+- accept: findings::render shows code then: <hash>, <n> commits ago in front of a finding that has a commit.
+- verify: cargo test --lib report::findings
+- note (2026-11-30, planner): added
+
+### T-674 · report: load the map, the milestones and the commits of the findings
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-665
+- why: The parts of the third slice need data that the model does not hold yet (R-REPORT-2, D68).
+- summary: dossier report reads the map of the code, the milestones of todo and the commit of each finding.
+- depends: T-667, T-668
+- files: src/report/model.rs, tests/cmd_report.rs
+- read: docs/design.md, src/mapfile.rs, src/blockfile.rs, src/todo_bridge.rs, src/cmd/status.rs, src/gitcommit.rs
+- steps:
+  1. src/report/model.rs, `Model::load`: fill the three new fields (their doc comments say what they hold); none of them may make `load` fail. (a) `map`: `crate::mapfile::load(&ctx.dossier, &ctx.cfg.code)`; read src/mapfile.rs and src/blockfile.rs and take the folders and their descriptions in the way `mapfile::lines` builds its lines (use the blocks, do not parse the text of the lines, because a folder name may contain a space); when the map cannot be loaded or has no block, `map` is empty. (b) `milestones`: only when `crate::todo_bridge::available()`, one call of `crate::todo_bridge::json(&ctx.root, ...)` that gives every task of the project as JSON (see `todo list --help`, `todo schema` and how src/cmd/status.rs calls it); a milestone is a task whose type is `milestone`; its `done` and `total` count the tasks whose field `milestone` names it (direct children; a task counts as done when its status is `done`); when todo fails or answers something unexpected, `milestones` is empty. (c) `commits`: for the 200 newest approved findings (kind Finding, by `created`), `crate::gitcommit::commit_at(&ctx.root, <created>)`; for each `Some((hash, behind))` insert `Commit { hash, behind }` under the ID of the finding; a `None` inserts nothing. Update the doc comments of `load` and of the fields (R-REPORT-2, D68).
+  2. tests/cmd_report.rs: add tests with the helpers of the file: (a) after the map is made (see the tests of src/cmd/map.rs and how `map` writes map.md), the page has `Where the rules live in code` and the folder; (b) when `todo` can be run (skip the test when `todo --version` fails), in a project with a TODO.md that holds one milestone and two tasks of which one is done (make it with todo's own commands), the page has `Where the work stands` and `1 of 2 done`; (c) in a project folder that is a git repository with one commit made before the finding was written (`git init`, `git -c user.name=x -c user.email=x@example.com commit --allow-empty -m first`; skip when git cannot be run), the card of the finding has `code then: ` followed by seven hexadecimal characters; (d) in a project that is no git repository, has no map and no todo, the page is written without these parts and without an error. Invented text only.
+  3. Run cargo test --test cmd_report and cargo test --lib report::.
+- accept: The page shows the code map, the milestones and the commit lines when the project has them, and nothing breaks when it has not.
+- verify: cargo test --test cmd_report
+- note (2026-11-30, planner): added
+
+### T-675 · report: the third slice of the page, end to end
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-665
+- why: Each part was tested alone; one test must show that they work together (R-REPORT-2).
+- summary: A test reads the page of a small project and checks Start here, Tags, the script and the order of the parts.
+- depends: T-666, T-667, T-669, T-670, T-671, T-672, T-673, T-674
+- files: tests/cmd_report.rs
+- read: docs/design.md, docs/requirements.md
+- steps:
+  1. tests/cmd_report.rs: add tests of the whole third slice, built like the others of the file. In one project (with the helpers of the tests; skip nothing that needs todo or git): three approved decisions of which DEC-002 and DEC-003 are linked to DEC-001 (`link DEC-002 DEC-001`, `link DEC-003 DEC-001`), one of them with `--tags "ssh, windows"` and another with `--tags "ssh"`, and one with `--code src/pump.rs` (create the file as the other tests do). Then `report --html` and read the page: (a) `Start here` names DEC-001 with `linked from 2` and comes before `Last 7 days`; (b) `Tags` holds `ssh` with `<strong>2</strong>` before `windows`; (c) the page holds the toolbar script exactly once and no `<script src`; (d) the order of the parts is header, Needs you, Start here, Last 7 days, Decisions in force, Tags; (e) `report --html` run twice gives pages that differ only in the snapshot time (compare them with the `Snapshot of` and `A snapshot of` times removed); (f) the page still holds no `http`, `src=` or `<link`.
+  2. Run cargo test --test cmd_report.
+- accept: The page of a small project shows Start here and Tags in the right order with one inline script.
+- verify: cargo test --test cmd_report
+- note (2026-11-30, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
