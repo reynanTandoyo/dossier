@@ -709,9 +709,12 @@ project stands (D66). It is for the current project only and is a snapshot of on
   first, proposals, open assumptions with `settle-by`, lessons that owe a check, entries in
   force that contradict each other, entries changed after approval); *Last 7 days* (the events
   of the journal); *Decisions in force* grouped by topic, each with its decision and its
-  reason, and for what was ruled out the condition to look again (R-RULED-1). Later slices add
-  digests, assumptions and investigations, findings and dead ends, lessons, how-tos and tools,
-  and the code map.
+  reason, and for what was ruled out the condition to look again (R-RULED-1); *Digests*;
+  *Assumptions* by state; *Investigations* by state; *Findings and dead ends*; *How we work*
+  (lessons with their checks, how-tos, tools); and *More*, the entries no longer in force as
+  titles. Each approved entry is a card that opens to its sections, its links to other
+  entries (as links to their cards), its topic, tags, code pointers and task, and its folded
+  history. Later slices add a filter, the code map, a task view and a team page.
 - **R-REPORT-3 MUST** Every value of an entry is escaped for HTML, and the text of an entry is
   shown as plain text, never as markup. The page shows only approved entries in force, except
   *Needs you*, which names drafts and proposals by ID and title. It never shows entries of the

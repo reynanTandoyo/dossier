@@ -1829,8 +1829,13 @@ pub fn anchor(id: &str) -> String;                         // "e-DEC-043"
 pub fn section(id: &str, title: &str, body: &str) -> String; // "" when body is empty
 pub fn page(model: &Model) -> String;                      // the whole page, header first
 
-// report/header.rs, needs.rs, recent.rs, decisions.rs: each
+// report/header.rs, needs.rs, recent.rs, decisions.rs, digests.rs, assumptions.rs,
+// investigations.rs, findings.rs, knowledge.rs, more.rs: each
 pub fn render(model: &Model) -> String;                    // "" when the part has nothing to show
+
+// report/mod.rs: one entry as a card (<details id="e-<ID>">: badge, ID, title; a muted line of topic,
+// tags, code, task and who created it; the named sections, or all when none are named; Links; folded History)
+pub fn card(model: &Model, item: &Item, sections: &[&str]) -> String;
 ```
 
 `page` joins the parts in the order of R-REPORT-2 inside `<main>`, after the doctype, a `<head>`

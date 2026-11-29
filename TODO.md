@@ -13699,6 +13699,152 @@
 - note (2026-11-29, planner): added
 - note (2026-11-29, planner): done — checks passed: Windows 2714, WSL 2718; tag and install follow after CI
 
+### T-655 · Overview page 2: cards for every kind, digests, assumptions, investigations, findings, how we work, more
+- status: open
+- owner: —
+- priority: P2 · type: milestone
+- goal: R-REPORT-2 holds for the second slice (D66): the page shows each approved entry as a card with its sections, links to other cards, topic, tags, code pointers, task and folded history; and the parts Digests, Assumptions, Investigations, Findings and dead ends, How we work and More. Version 1.6.1 is released and installed.
+- why: The first slice shows only decisions; a newcomer also needs the findings, lessons, how-tos, tools, assumptions, investigations and digests.
+- summary: The overview page shows every kind of entry, not only decisions.
+- note (2026-11-29, planner): added
+
+### T-656 · report: decisions use the shared card
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-655
+- why: Every kind of entry now has the same card, with links and history (R-REPORT-2).
+- summary: The decisions on the page open to the same card as every other entry.
+- files: src/report/decisions.rs
+- read: docs/design.md, src/report/mod.rs, src/report/decisions.rs
+- steps:
+  1. src/report/decisions.rs: replace the card that this file builds itself (the <details> with <h4>Decision</h4> and <h4>Reason</h4>) by super::card(model, item, &["Decision", "Reason", "Rejected"]). The standing mark stays: put <span class="kind">standing</span> in front of the card as its own <p> line (<p><span class="kind">standing</span></p>) when the field standing is yes (case ignored), because the card builds the summary itself. The topic groups, their order and the *Ruled out* list stay as they are.
+  2. Change the existing tests only where the new card changes the text they look for (the card has a muted line with topic, tags and who created the entry, a *Links* list and a folded *History*); every rule they test stays: grouping by topic, alphabetical order, No topic last, drafts and superseded decisions left out, escaping, the ruled-out list, the anchor id="e-DEC-001". Add one test: a decision that names another approved decision in
+  3. elated shows a link <a href="#e-DEC-002">.
+  4. Run cargo test --lib report::decisions.
+- accept: decisions::render builds its cards with super::card and still groups by topic.
+- verify: cargo test --lib report::decisions
+- note (2026-11-29, planner): added
+
+### T-657 · report: Digests
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-655
+- why: A newcomer wants the story of a finished milestone in a few lines (R-REPORT-2).
+- summary: The page shows the approved digests of closed milestones.
+- files: src/report/digests.rs
+- read: docs/design.md, src/report/mod.rs, src/report/decisions.rs
+- steps:
+  1. src/report/digests.rs, `render(model: &Model) -> String`: the part *Digests*: the entries of kind Digest with status Approved, newest first, each as `super::card(model, item, &["Summary"])` inside `super::section("digests", "Digests", <body>)`; an empty string when there is none. Use super::card (docs/design.md section 26) for every entry, super::section for the part, super::escape for every value that is not a fixed word, and the test helpers super::testkit::{item, model}. Newest first means the newest created first, then the ID.
+  2. Unit tests in the file: no digest gives an empty string; two approved digests are listed newest first with their Summary text in a `<pre>`; a draft digest and a superseded digest are not shown; a summary holding `<script>` is escaped.
+  3. Run cargo test --lib report::digests.
+- accept: digests::render lists the approved digests newest first as cards.
+- verify: cargo test --lib report::digests
+- note (2026-11-29, planner): added
+
+### T-658 · report: Assumptions by state
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-655
+- why: What the project assumes, and what became of each assumption, is part of where it stands (R-REPORT-2).
+- summary: The page shows the assumptions grouped as open, confirmed and wrong.
+- files: src/report/assumptions.rs
+- read: docs/design.md, src/report/mod.rs, src/report/decisions.rs
+- steps:
+  1. src/report/assumptions.rs, `render`: the part *Assumptions*: the entries of kind Assumption with status Approved, grouped by their field `state` in the order `open`, `confirmed`, `wrong` and then any other value (or none) under `Other`; each group is `<h3>{State} ({n})</h3>` (the state with a capital first letter) and its cards in ID order, each `super::card(model, item, &["Assumption", "Reason", "Affects", "Confirmation"])`; for an open assumption put `<p class="muted">settle by: {settle-by}</p>` (or `names nothing that would settle it`) in front of its card. A group with no entry is left out. `super::section("assumptions", "Assumptions", <body>)`; an empty string when there is none. Use super::card (docs/design.md section 26) for every entry, super::section for the part, super::escape for every value that is not a fixed word, and the test helpers super::testkit::{item, model}. Newest first means the newest created first, then the ID.
+  2. Unit tests in the file: no assumption gives an empty string; assumptions of the three states are in the order open, confirmed, wrong with their counts in the headings; a state that is none of them goes under Other, last; an open one shows its settle-by line, and one without says it names nothing; a rejected assumption is not shown; text holding `<b>` is escaped.
+  3. Run cargo test --lib report::assumptions.
+- accept: assumptions::render groups the approved assumptions by state with their cards.
+- verify: cargo test --lib report::assumptions
+- note (2026-11-29, planner): added
+
+### T-659 · report: Investigations by state
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-655
+- why: What the team is looking into, and what it solved, is part of where it stands (R-REPORT-2).
+- summary: The page shows the investigations grouped as open, solved and given up.
+- files: src/report/investigations.rs
+- read: docs/design.md, src/report/mod.rs, src/report/decisions.rs
+- steps:
+  1. src/report/investigations.rs, `render`: the part *Investigations*: the entries of kind Investigation with status Approved, grouped by their field `state` in the order `open`, `solved`, `given up` and then any other value (or none) under `Other`; each group is `<h3>{State} ({n})</h3>` and its cards in ID order, each `super::card(model, item, &[])` (every section: Problem, Attempts, Solution). A group with no entry is left out. `super::section("investigations", "Investigations", <body>)`; an empty string when there is none. Use super::card (docs/design.md section 26) for every entry, super::section for the part, super::escape for every value that is not a fixed word, and the test helpers super::testkit::{item, model}. Newest first means the newest created first, then the ID.
+  2. Unit tests in the file: no investigation gives an empty string; an open, a solved and a given-up one are in that order; another state goes under Other, last; a draft is not shown; the Problem text is inside `<pre>` and escaped.
+  3. Run cargo test --lib report::investigations.
+- accept: investigations::render groups the approved investigations by state with their cards.
+- verify: cargo test --lib report::investigations
+- note (2026-11-29, planner): added
+
+### T-660 · report: Findings and dead ends
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-655
+- why: What was observed and what was tried and failed is what keeps a team from repeating itself (R-REPORT-2).
+- summary: The page shows the findings, and the dead ends with the condition to look again.
+- files: src/report/findings.rs
+- read: docs/design.md, src/report/mod.rs, src/report/decisions.rs
+- steps:
+  1. src/report/findings.rs, `render`: the part *Findings and dead ends*: the entries of kind Finding with status Approved, newest first. The ones whose field `outcome` (trimmed, case ignored) is `dead end` go under `<h3>Dead ends ({n})</h3>` and the others under `<h3>Findings ({n})</h3>`, findings first; a group with no entry is left out. Each is `super::card(model, item, &["Observation", "Evidence"])`; for a dead end that has a condition (`crate::ruled::condition(&entry)`) put `<p class="muted">revisit if: {condition}</p>` in front of its card. `super::section("findings", "Findings and dead ends", <body>)`; an empty string when there is none. Use super::card (docs/design.md section 26) for every entry, super::section for the part, super::escape for every value that is not a fixed word, and the test helpers super::testkit::{item, model}. Newest first means the newest created first, then the ID.
+  2. Unit tests in the file: no finding gives an empty string; findings are listed newest first with the counts in the heading; a dead end is under Dead ends and shows its revisit-if line when it has one and none when it has not; a draft finding is not shown; text holding `<script>` is escaped.
+  3. Run cargo test --lib report::findings.
+- accept: findings::render lists the approved findings and, apart, the dead ends with their revisit-if.
+- verify: cargo test --lib report::findings
+- note (2026-11-29, planner): added
+
+### T-661 · report: How we work (lessons, how-tos, tools)
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-655
+- why: A newcomer learns how the team works from its lessons, how-tos and tools (R-REPORT-2).
+- summary: The page shows the lessons with their checks, the how-tos and the tools.
+- files: src/report/knowledge.rs
+- read: docs/design.md, src/report/mod.rs, src/report/decisions.rs
+- steps:
+  1. src/report/knowledge.rs, `render`: the part *How we work*, `super::section("knowledge", "How we work", <body>)`, with three groups, each left out when empty: `<h3>Lessons ({n})</h3>`: the entries of kind Lesson with status Approved in ID order, each `super::card(model, item, &["Statement", "Valid for", "Evidence"])`, with `<p class="muted">check: {check} ({check-state, owed when missing})</p>` in front of the card when the field `check` is not empty; `<h3>How-tos ({n})</h3>`: kind Howto, approved, in ID order, each `super::card(model, item, &[])`; `<h3>Tools ({n})</h3>`: kind Tool, approved, in ID order, each `super::card(model, item, &[])` with `<p class="muted">location: {location}</p>` in front of the card when the field `location` is not empty. An empty string when there is none of the three. Use super::card (docs/design.md section 26) for every entry, super::section for the part, super::escape for every value that is not a fixed word, and the test helpers super::testkit::{item, model}. Newest first means the newest created first, then the ID.
+  2. Unit tests in the file: no entry gives an empty string; a lesson with a check shows `check: tests/x.rs::y (owed)` and with `check-state: checked` shows `(checked)`, a lesson without a check shows no check line; how-tos and tools are in their groups with counts; a tool shows its location; a draft lesson is not shown; text holding `<script>` is escaped.
+  3. Run cargo test --lib report::knowledge.
+- accept: knowledge::render shows the approved lessons, how-tos and tools as cards.
+- verify: cargo test --lib report::knowledge
+- note (2026-11-29, planner): added
+
+### T-662 · report: More, the entries no longer in force
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-655
+- why: What was replaced or ended is history, kept out of the way but findable (R-REPORT-2).
+- summary: The page lists the superseded, retired and rejected entries as titles in a fold.
+- files: src/report/more.rs
+- read: docs/design.md, src/report/mod.rs, src/report/decisions.rs
+- steps:
+  1. src/report/more.rs, `render`: the part *More*: the entries with status Superseded, Retired or Rejected, shown as titles only, in one `<details><summary>Entries no longer in force ({n})</summary>` with a `<ul>`; each `<li><span class="kind">{PREFIX}</span><code>{ID}</code> {title} <span class="muted">{what}</span></li>` where `what` is `superseded by {superseded-by}` (or `superseded` when the field is empty), `retired` or `rejected`; in ID order. `super::section("more", "More", <body>)`; an empty string when there is none. No card, no section text: these entries are not in force. Use super::card (docs/design.md section 26) for every entry, super::section for the part, super::escape for every value that is not a fixed word, and the test helpers super::testkit::{item, model}. Newest first means the newest created first, then the ID.
+  2. Unit tests in the file: no such entry gives an empty string; one superseded entry shows `superseded by DEC-009`, a retired one `retired`, a rejected one `rejected`; an approved entry, a draft and a declined decision are not listed; a title holding `<b>` is escaped; the count in the summary is right.
+  3. Run cargo test --lib report::more.
+- accept: more::render lists the superseded, retired and rejected entries as titles.
+- verify: cargo test --lib report::more
+- note (2026-11-29, planner): added
+
+### T-663 · report: the second slice of the page, end to end
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-655
+- why: Each part was tested alone; one test must show that the parts work together with the links between cards (R-REPORT-2, R-REPORT-3).
+- summary: A test reads the page of a small project and checks the new parts and the links between cards.
+- depends: T-656, T-657, T-658, T-659, T-660, T-661, T-662
+- files: tests/cmd_report.rs
+- read: docs/design.md, docs/requirements.md
+- steps:
+  1. tests/cmd_report.rs: add tests of the new parts, built like the others of the file. In one project write, with the helpers of the tests: an approved finding (`found`), a dead end (`found --dead-end ... --revisit-if "the solver is updated"`), an approved assumption, a lesson by a person with `--check "tests/pump.rs::seal"`, two decisions of which the second names the first with `link DEC-001 DEC-002`, and a decision that is then superseded (`supersede`). Then `report --html` and read the page: (a) `Findings and dead ends` holds the finding under `Findings (1)` and the dead end under `Dead ends (1)` with `revisit if: the solver is updated`; (b) `Assumptions` holds `Open (1)`; (c) `How we work` holds `Lessons (1)` and `check: tests/pump.rs::seal (owed)`; (d) the card of DEC-002 has a link `<a href="#e-DEC-001">`; (e) `More` names the superseded decision with `superseded by`; (f) every part of the page appears after `Decisions in force` in the order digests, assumptions, investigations, findings, how we work, more (for the parts that have entries); (g) the page still holds no `<script`, `http`, `src=` or `<link`.
+  2. Run cargo test --test cmd_report.
+- accept: The page shows the findings, dead ends, assumptions, lessons, linked cards and the superseded entries.
+- verify: cargo test --test cmd_report
+- note (2026-11-29, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
