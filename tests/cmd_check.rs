@@ -445,7 +445,7 @@ fn a_rests_on_field_of_a_file_block_is_checked_like_an_entry_link() {
 
 #[test]
 fn a_typed_link_naming_a_missing_entry_gives_link() {
-    for field in ["refines", "refined-by", "contradicts"] {
+    for field in ["refines", "refined-by", "contradicts", "distinct"] {
         let project = Project::new();
         decide(&project);
         let assignment = format!("{field}=DEC-099");
