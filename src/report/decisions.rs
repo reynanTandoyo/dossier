@@ -33,10 +33,10 @@ pub fn render(model: &Model) -> String {
 
     let mut body = String::new();
     for ((_, topic), items) in &groups {
-        body.push_str(&group(topic, items));
+        body.push_str(&group(model, topic, items));
     }
     if !unfiled.is_empty() {
-        body.push_str(&group("No topic", &unfiled));
+        body.push_str(&group(model, "No topic", &unfiled));
     }
     if !ruled_out.is_empty() {
         body.push_str(&ruled_out_list(&ruled_out));
@@ -45,42 +45,31 @@ pub fn render(model: &Model) -> String {
 }
 
 /// The heading of one topic, and a card for each decision of it.
-fn group(topic: &str, items: &[&Item]) -> String {
+fn group(model: &Model, topic: &str, items: &[&Item]) -> String {
     let mut out = format!("<h3>{}</h3>\n", super::escape(topic));
     for item in items {
-        out.push_str(&card(item));
+        out.push_str(&card(model, item));
     }
     out
 }
 
-/// The card of one decision: its ID and title, then its decision and its reason. A section that is
-/// missing or empty is left out with its heading.
-fn card(item: &Item) -> String {
-    let entry = &item.entry;
-    let id = entry.id();
-    let standing = if entry
+/// The card of one decision, the same card as every other entry (`super::card`): its decision and
+/// reason, its links and its history. A standing decision gets the standing mark on a line of its
+/// own in front of the card.
+fn card(model: &Model, item: &Item) -> String {
+    let mut out = String::new();
+    if item
+        .entry
         .field("standing")
         .is_some_and(|value| value.eq_ignore_ascii_case("yes"))
     {
-        "<span class=\"kind\">standing</span> "
-    } else {
-        ""
-    };
-    let mut out = format!(
-        "<details id=\"{}\"><summary><code>{}</code> {standing}{}</summary>\n",
-        super::anchor(&id),
-        super::escape(&id),
-        super::escape(&entry.title()),
-    );
-    for name in ["Decision", "Reason"] {
-        if let Some(text) = entry.section(name).filter(|text| !text.trim().is_empty()) {
-            out.push_str(&format!(
-                "<h4>{name}</h4><pre>{}</pre>\n",
-                super::escape(&text)
-            ));
-        }
+        out.push_str("<p><span class=\"kind\">standing</span></p>\n");
     }
-    out.push_str("</details>\n");
+    out.push_str(&super::card(
+        model,
+        item,
+        &["Decision", "Reason", "Rejected"],
+    ));
     out
 }
 
@@ -206,9 +195,9 @@ mod tests {
         ];
 
         let html = render(&model(items));
-        assert!(html.contains("<h4>Decision</h4><pre>Use the seal</pre>"));
-        assert!(html.contains("<h4>Reason</h4><pre>It holds\nunder load</pre>"));
-        assert!(html.contains("<h4>Decision</h4><pre>Keep the housing</pre>"));
+        assert!(html.contains("<h4>Decision</h4>\n<pre>Use the seal</pre>"));
+        assert!(html.contains("<h4>Reason</h4>\n<pre>It holds\nunder load</pre>"));
+        assert!(html.contains("<h4>Decision</h4>\n<pre>Keep the housing</pre>"));
         assert_eq!(html.matches("<h4>Reason</h4>").count(), 1);
     }
 
@@ -274,7 +263,7 @@ mod tests {
     }
 
     #[test]
-    fn a_standing_decision_shows_the_standing_mark_before_its_title() {
+    fn a_standing_decision_shows_the_standing_mark_before_its_card() {
         let items = vec![item(
             Kind::Decision,
             "DEC-001",
@@ -285,9 +274,39 @@ mod tests {
         )];
 
         let html = render(&model(items));
+        assert!(
+            html.contains(
+                "<p><span class=\"kind\">standing</span></p>\n<details id=\"e-DEC-001\">"
+            )
+        );
         assert!(html.contains(
-            "<summary><code>DEC-001</code> <span class=\"kind\">standing</span> Use metric units</summary>"
+            "<summary><span class=\"kind\">DEC</span><code>DEC-001</code> Use metric units</summary>"
         ));
+    }
+
+    #[test]
+    fn a_decision_that_names_an_approved_decision_links_to_its_card() {
+        let items = vec![
+            item(
+                Kind::Decision,
+                "DEC-001",
+                "approved",
+                "Pump seal",
+                &[("related", "DEC-002")],
+                &[("Decision", "Use the seal")],
+            ),
+            item(
+                Kind::Decision,
+                "DEC-002",
+                "approved",
+                "Pump housing",
+                &[],
+                &[("Decision", "Keep the housing")],
+            ),
+        ];
+
+        let html = render(&model(items));
+        assert!(html.contains("<li>linked: <a href=\"#e-DEC-002\">DEC-002</a> Pump housing</li>"));
     }
 
     #[test]
