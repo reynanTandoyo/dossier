@@ -11,7 +11,7 @@
 - task: T-387
 - code: src/cmd/session_end.rs
 - topic: hooks
-- related: DEC-044, FND-005
+- related: DEC-044, FND-005, FND-006
 - tags: cmd, windows, quoting, session-review
 - history: 2026-11-25T07:34:44+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T07:34:44+01:00 reyna via reyna - claude: approved
@@ -20,6 +20,7 @@
 - history: 2026-11-25T21:45:12+01:00 reyna via reyna - claude: changed — related DEC-044
 - history: 2026-11-25T21:45:12+01:00 reyna via reyna - claude: changed — related FND-005
 - history: 2026-11-27T19:12:38+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related FND-006
 
 ## Observation
 

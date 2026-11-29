@@ -13,9 +13,12 @@
 - supersedes: DEC-007
 - code: src/names.rs, src/cmd/approve.rs
 - tags: said-by, approval
+- related: DEC-052, DEC-054
 - history: 2026-11-26T21:40:49+01:00 reyna via reyna - claude: created
 - history: 2026-11-26T21:40:49+01:00 reyna via reyna - claude: approved
 - history: 2026-11-27T19:12:41+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related DEC-052
+- history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related DEC-054
 
 ## Decision
 

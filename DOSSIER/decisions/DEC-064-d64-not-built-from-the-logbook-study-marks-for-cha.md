@@ -10,8 +10,10 @@
 - valid-from: 2026-11-27T20:10:32+01:00
 - tags: logbook-study, handover, brief, code-pointer
 - topic: entries
+- related: DEC-054
 - history: 2026-11-27T20:10:32+01:00 reyna via reyna - claude: created
 - history: 2026-11-27T20:10:32+01:00 reyna via reyna - claude: approved
+- history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related DEC-054
 
 ## Decision
 

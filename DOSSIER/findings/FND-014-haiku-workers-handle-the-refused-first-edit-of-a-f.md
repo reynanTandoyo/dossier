@@ -12,9 +12,12 @@
 - topic: hooks
 - code: src/cmd/guard.rs
 - tags: worker, guard
+- related: DEC-051, FND-012
 - history: 2026-11-26T21:05:13+01:00 reyna via reyna - claude: created
 - history: 2026-11-26T21:05:13+01:00 reyna via reyna - claude: approved
 - history: 2026-11-27T19:12:39+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related DEC-051
+- history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related FND-012
 
 ## Observation
 

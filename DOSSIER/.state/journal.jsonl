@@ -485,3 +485,35 @@
 {"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"DIG-001","event":"approved","detail":""}
 {"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"DIG-002","event":"approved","detail":""}
 {"time":"2026-11-29T20:19:40+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"agents","id":"AGENTS","event":"changed","detail":"rules block written"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-052","event":"changed","detail":"related DEC-057"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-057","event":"changed","detail":"related DEC-052"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-054","event":"changed","detail":"related DEC-057"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-057","event":"changed","detail":"related DEC-054"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-052","event":"changed","detail":"related DEC-054"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-054","event":"changed","detail":"related DEC-052"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-014","event":"changed","detail":"related DEC-051"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-051","event":"changed","detail":"related FND-014"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-012","event":"changed","detail":"related FND-014"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-014","event":"changed","detail":"related FND-012"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-002","event":"changed","detail":"related FND-012"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-012","event":"changed","detail":"related FND-002"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-002","event":"changed","detail":"related FND-003"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-003","event":"changed","detail":"related FND-002"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-004","event":"changed","detail":"related DEC-036"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-036","event":"changed","detail":"related DEC-004"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-030","event":"changed","detail":"related DEC-036"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-036","event":"changed","detail":"related DEC-030"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-004","event":"changed","detail":"related FND-006"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-006","event":"changed","detail":"related FND-004"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-054","event":"changed","detail":"related DEC-064"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-064","event":"changed","detail":"related DEC-054"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-008","event":"changed","detail":"related FND-010"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"FND-010","event":"changed","detail":"related FND-008"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"LES-002","event":"changed","detail":"related DEC-043"}
+{"time":"2026-11-29T20:30:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-043","event":"changed","detail":"related LES-002"}
+{"time":"2026-11-29T20:30:51+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"LES-002","event":"changed","detail":"related DEC-010"}
+{"time":"2026-11-29T20:30:51+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-010","event":"changed","detail":"related LES-002"}
+{"time":"2026-11-29T20:30:51+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"LES-003","event":"changed","detail":"related DEC-017"}
+{"time":"2026-11-29T20:30:51+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-017","event":"changed","detail":"related LES-003"}
+{"time":"2026-11-29T20:31:11+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"reviewed","id":"LES-002","event":"reviewed","detail":""}
+{"time":"2026-11-29T20:31:11+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"reviewed","id":"LES-003","event":"reviewed","detail":""}

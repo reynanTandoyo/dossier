@@ -10,7 +10,7 @@
 - valid-from: 2026-11-25T07:33:27+01:00
 - code: Cargo.toml
 - topic: release
-- related: TOOL-003
+- related: TOOL-003, LES-003
 - tags: rust, release, windows, linux
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: approved
@@ -18,6 +18,7 @@
 - history: 2026-11-25T20:45:12+01:00 reyna via reyna - claude: changed — field topic
 - history: 2026-11-25T21:45:11+01:00 reyna via reyna - claude: changed — related TOOL-003
 - history: 2026-11-27T19:12:39+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T20:30:51+01:00 reyna via reyna - claude: changed — related LES-003
 
 ## Decision
 

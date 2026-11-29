@@ -10,7 +10,7 @@
 - valid-from: 2026-11-25T07:33:27+01:00
 - code: src/remote/
 - topic: remote
-- related: DEC-043, ASM-001, ASM-002
+- related: DEC-043, ASM-001, ASM-002, LES-002
 - tags: server, ssh, remote, linux
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: approved
@@ -20,6 +20,7 @@
 - history: 2026-11-25T21:45:12+01:00 reyna via reyna - claude: changed — related ASM-001
 - history: 2026-11-25T21:45:12+01:00 reyna via reyna - claude: changed — related ASM-002
 - history: 2026-11-27T19:12:39+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T20:30:51+01:00 reyna via reyna - claude: changed — related LES-002
 
 ## Decision
 

@@ -11,7 +11,7 @@
 - outcome: dead end
 - task: T-401
 - topic: todo
-- related: FND-013, TOOL-005
+- related: FND-013, TOOL-005, FND-008
 - tags: cargo, worktree, orchestration, test
 - history: 2026-11-25T07:34:44+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T07:34:44+01:00 reyna via reyna - claude: approved
@@ -19,6 +19,7 @@
 - history: 2026-11-25T21:45:11+01:00 reyna via reyna - claude: changed — related FND-013
 - history: 2026-11-25T21:45:11+01:00 reyna via reyna - claude: changed — related TOOL-005
 - history: 2026-11-27T19:12:39+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related FND-008
 
 ## Observation
 
