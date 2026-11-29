@@ -13486,10 +13486,8 @@
 - note (2026-11-29, worker-T-644): done — done by worker; full suite passed in its worktree
 
 ### T-645 · report: load the model and write the page
-- status: claimed
+- status: done
 - owner: worker-T-645
-- claimed: 2026-11-29T23:14+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-643
 - why: The command and the model are registered but do nothing yet (R-REPORT-1, R-REPORT-4, R-REPORT-5).
@@ -13504,7 +13502,11 @@
   4. Run cargo test --test cmd_report and cargo test --lib report::.
 - accept: report --html writes the page to .state/report/index.html with its .gitignore, or to --out, prints the path, and changes nothing else.
 - verify: cargo test --test cmd_report
+- verified: 2026-11-29
+- commit: ca0272a
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-645): done — report loads the model and writes the page; full suite 2705 passed
 
 ### T-646 · report: the header with the counts
 - status: done
@@ -13591,10 +13593,8 @@
 - note (2026-11-29, worker-T-649): done — done by worker; full suite passed in its worktree
 
 ### T-650 · Planner rules: dossier report --html gives an overview
-- status: claimed
+- status: done
 - owner: worker-T-650
-- claimed: 2026-11-29T23:14+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: An LLM whose person asks for an overview must know the command (D66).
@@ -13608,11 +13608,17 @@
   3. Run cargo test --test cmd_agents and cargo test --lib agents::.
 - accept: help planner names dossier report --html --open.
 - verify: cargo test --test cmd_agents
+- verified: 2026-11-29
+- commit: 86491ed
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-650): done — planner rule names report --html --open; full suite 2697 passed
 
 ### T-651 · report: the page as a whole, end to end
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-651
+- claimed: 2026-11-29T23:23+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: Each part of the page was tested alone; one test must show that they work together and that the page is safe (R-REPORT-2, R-REPORT-3).
