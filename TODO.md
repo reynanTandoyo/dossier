@@ -13577,3 +13577,9 @@
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+
+### T-633 · todo report --html: the page is 2.5 MB because the same chain lines are repeated (2435 rows for 514 tasks); link to an anchor instead of repeating. Found by a consultant on 2026-11-29; the todo repository is another project, so ask before touching it.
+- status: open
+- owner: —
+- priority: P3 · difficulty: 1
+- note (2026-11-29, planner): added
