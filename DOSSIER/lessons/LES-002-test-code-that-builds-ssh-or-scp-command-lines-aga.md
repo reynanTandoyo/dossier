@@ -2,7 +2,7 @@
 # LES-002 · Test code that builds ssh or scp command lines against a real sshd, not only aga
 
 - kind: lesson
-- status: draft
+- status: approved
 - created: 2026-11-25T07:34:45+01:00
 - author: reyna
 - via: reyna - claude
@@ -12,12 +12,15 @@
 - topic: remote
 - related: INV-001, FND-001
 - tags: ssh, scp, test, server
+- approved: 2026-11-29T19:48:06+01:00 by reyna
+- valid-from: 2026-11-29T19:48:06+01:00
 - history: 2026-11-25T07:34:45+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T20:40:57+01:00 reyna via reyna - claude: changed — field code
 - history: 2026-11-25T20:45:14+01:00 reyna via reyna - claude: changed — field topic
 - history: 2026-11-25T21:45:11+01:00 reyna via reyna - claude: changed — related INV-001
 - history: 2026-11-25T21:45:11+01:00 reyna via reyna - claude: changed — related FND-001
 - history: 2026-11-27T19:12:38+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T19:48:06+01:00 reyna via reyna - claude: approved
 
 ## Statement
 

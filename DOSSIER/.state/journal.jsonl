@@ -474,3 +474,13 @@
 {"time":"2026-11-27T21:27:15+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"set","id":"ASM-005","event":"changed","detail":"field settle-by"}
 {"time":"2026-11-27T21:34:43+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"agents","id":"AGENTS","event":"changed","detail":"rules block written"}
 {"time":"2026-11-27T21:46:22+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-002","event":"created","detail":"draft"}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"LES-001","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"LES-002","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"LES-003","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"TOOL-001","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"TOOL-002","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"TOOL-003","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"TOOL-004","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"TOOL-005","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"DIG-001","event":"approved","detail":""}
+{"time":"2026-11-29T19:48:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"DIG-002","event":"approved","detail":""}

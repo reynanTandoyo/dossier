@@ -2,13 +2,16 @@
 # DIG-002 · Digest of T-604: Entries say what comes next: revisit-if, settle-by, typed links, lesson checks and sweep
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-11-27T21:46:22+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-604
 - tasks: T-604, T-605, T-606, T-607, T-608, T-609, T-610, T-611, T-612, T-613, T-614, T-615, T-616, T-617, T-618, T-619, T-620, T-621, T-622, T-623
+- approved: 2026-11-29T19:48:06+01:00 by reyna
+- valid-from: 2026-11-29T19:48:06+01:00
 - history: 2026-11-27T21:46:22+01:00 reyna via reyna - claude: created
+- history: 2026-11-29T19:48:06+01:00 reyna via reyna - claude: approved
 
 ## Summary
 
