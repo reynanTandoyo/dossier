@@ -38,6 +38,7 @@ pub mod journal;
 pub mod links;
 pub mod lock;
 pub mod mapfile;
+pub mod namecheck;
 pub mod names;
 pub mod output;
 pub mod paths;
