@@ -228,3 +228,159 @@ fn out_outside_a_git_work_tree_gives_no_warning() {
         .success()
         .stderr(predicates::str::contains(NOT_FOR_COMMIT).not());
 }
+
+/// Invented texts for the page of one project: two decisions, a draft lesson and an assumption.
+const DECISION_SEALS: &str = "Seal clearance is fixed at two millimetres.";
+const DECISION_PUMPS: &str = "Pump speed is capped at 3000 rpm.";
+const PUMP_TITLE: &str = "<script>alert(1)</script>";
+const LESSON: &str = "Invented: the rig test needs a warm-up before the first speedline.";
+const LESSON_TITLE: &str = "Rig warm-up";
+const LESSON_VALID_FOR: &str = "An invented test rig with a tip Mach number above 1.1.";
+const LESSON_EVIDENCE: &str = "An invented comparison of two speedlines, section 1.";
+const ASSUMPTION: &str = "Invented: the inlet profile is uniform over the span.";
+
+/// A project with what the page shows: two approved decisions with different topics, one of them
+/// with a title that is markup; an LLM's draft lesson; and an approved assumption with settle-by.
+fn full_project() -> Project {
+    let project = Project::new();
+    project.stdout(
+        "anna",
+        &[
+            "decide",
+            DECISION_SEALS,
+            "--reason",
+            REASON,
+            "--topic",
+            "Seals",
+        ],
+    );
+    project.stdout(
+        "anna",
+        &[
+            "decide",
+            DECISION_PUMPS,
+            "--reason",
+            REASON,
+            "--topic",
+            "Pumps",
+            "--title",
+            PUMP_TITLE,
+        ],
+    );
+    project.stdout(
+        "anna-claude",
+        &[
+            "learn",
+            LESSON,
+            "--valid-for",
+            LESSON_VALID_FOR,
+            "--evidence",
+            LESSON_EVIDENCE,
+            "--title",
+            LESSON_TITLE,
+            "--confidence",
+            "simulated",
+        ],
+    );
+    project.stdout(
+        "anna",
+        &["assume", ASSUMPTION, "--reason", "No profile was sent."],
+    );
+    project.stdout(
+        "anna",
+        &["set", "ASM-001", "--field", "settle-by=the rig test"],
+    );
+    project
+}
+
+/// A project with only `init` run in it: no people, no entries.
+fn init_only() -> Project {
+    let project = Project {
+        dir: tempfile::TempDir::new().expect("a temporary project folder"),
+    };
+    project.stdout("anna", &["init", "--code", "P-001"]);
+    project
+}
+
+/// Runs `report --html` as anna and returns the page it wrote.
+fn page_of(project: &Project) -> String {
+    let path = printed(project, &["report", "--html"]);
+    std::fs::read_to_string(path).expect("the page exists")
+}
+
+/// The part of the page with the section `id`, from its opening tag to its closing tag.
+fn section_of<'a>(page: &'a str, id: &str) -> &'a str {
+    let opening = format!("<section id=\"{id}\">");
+    let start = page.find(&opening).expect("the section is on the page");
+    let end = start
+        + page[start..]
+            .find("</section>")
+            .expect("the section closes");
+    &page[start..end]
+}
+
+#[test]
+fn the_page_holds_the_header_needs_you_last_7_days_and_decisions_in_that_order() {
+    let project = full_project();
+    let page = page_of(&project);
+
+    assert!(page.contains("<h1>P-001 · overview</h1>"));
+    assert!(page.contains("<strong>2</strong> decision (2 approved)"));
+
+    let needs = section_of(&page, "needs");
+    assert!(
+        needs.contains("<code>LES-001</code>"),
+        "the draft is listed by ID"
+    );
+    assert!(needs.contains("<code>ASM-001</code>"));
+    assert!(needs.contains("settle by: the rig test"));
+
+    let recent = section_of(&page, "recent");
+    assert!(
+        recent.contains("<code>DEC-001</code>"),
+        "a decision event is listed"
+    );
+
+    let decisions = section_of(&page, "decisions");
+    assert_eq!(
+        decisions.matches("<h3>").count(),
+        2,
+        "one heading per topic"
+    );
+    assert!(decisions.contains("<h3>Seals</h3>"));
+    assert!(decisions.contains("<h3>Pumps</h3>"));
+    assert!(decisions.contains("id=\"e-DEC-001\""));
+
+    let starts: Vec<usize> = [
+        "<header",
+        "id=\"needs\"",
+        "id=\"recent\"",
+        "id=\"decisions\"",
+    ]
+    .iter()
+    .map(|part| page.find(part).expect("the part is on the page"))
+    .collect();
+    assert!(
+        starts.windows(2).all(|pair| pair[0] < pair[1]),
+        "the parts are in the order of R-REPORT-2"
+    );
+}
+
+#[test]
+fn the_page_escapes_the_markup_of_a_title_and_loads_nothing_from_outside() {
+    let project = full_project();
+    let page = page_of(&project);
+    assert!(page.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert!(!page.contains("<script"), "the page holds a script");
+    for forbidden in ["http", "src=", "<link"] {
+        assert!(!page.contains(forbidden), "the page holds {forbidden:?}");
+    }
+}
+
+#[test]
+fn a_project_with_only_init_has_the_header_and_nothing_needs_you() {
+    let page = page_of(&init_only());
+    assert!(page.contains("<h1>P-001 · overview</h1>"));
+    assert!(page.contains("<p>Nothing needs you.</p>"));
+    assert!(!page.contains("Decisions in force"));
+}
