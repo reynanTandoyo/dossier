@@ -13497,8 +13497,10 @@
 - note (2026-11-29, planner): added
 
 ### T-646 · report: the header with the counts
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-646
+- claimed: 2026-11-29T22:49+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: The first thing on the page says which project it is, when it was made and how big it is (R-REPORT-2).
@@ -13514,8 +13516,10 @@
 - note (2026-11-29, planner): added
 
 ### T-647 · report: Needs you
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-647
+- claimed: 2026-11-29T22:49+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: The owner after a week away first wants to know what waits for a person (R-REPORT-2).
@@ -13531,8 +13535,10 @@
 - note (2026-11-29, planner): added
 
 ### T-648 · report: Last 7 days
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-648
+- claimed: 2026-11-29T22:49+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: A person back after a week wants to see what happened in the project (R-REPORT-2).
@@ -13548,8 +13554,10 @@
 - note (2026-11-29, planner): added
 
 ### T-649 · report: Decisions in force by topic
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-649
+- claimed: 2026-11-29T22:49+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: A newcomer needs the rules of the project, grouped by what they are about (R-REPORT-2).
