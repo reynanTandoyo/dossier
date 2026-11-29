@@ -13304,10 +13304,8 @@
 - note (2026-11-29, planner): added
 
 ### T-636 · Planner rules: a tag may be a search word the text lacks
-- status: claimed
+- status: done
 - owner: worker-T-636
-- claimed: 2026-11-29T22:12+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-634
 - why: A search for multiplexing does not find the entry about one ssh connection per command; a tag with that word would (D67).
@@ -13320,13 +13318,15 @@
   3. Run cargo test --test cmd_agents and cargo test --lib agents::.
 - accept: help planner holds the sentence about a search word that the text lacks.
 - verify: cargo test --test cmd_agents
+- verified: 2026-11-29
+- commit: 7e6acb9
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-636): done — planner rule: a tag may be a search word the text lacks; full suite 2643 passed
 
 ### T-637 · Ranking benchmark: how well does search find entries, before and after a change
-- status: claimed
+- status: done
 - owner: worker-T-637
-- claimed: 2026-11-29T22:12+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-634
 - why: Tag words are about to count in the ranking (D67); without a measurement nobody can say whether that makes search better.
@@ -13340,7 +13340,11 @@
   4. Run cargo test --test ranking_bench, then cargo test --test ranking_bench -- --ignored --nocapture, and put the printed numbers into your final answer.
 - accept: cargo test --test ranking_bench -- --ignored --nocapture prints b@10, c@1 and c@3 and the missed queries.
 - verify: cargo test --test ranking_bench
+- verified: 2026-11-29
+- commit: c7bdbb2
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-637): done — benchmark baseline: b@10 139/146, c@1 11/18, c@3 14/18; full suite 2643 passed
 
 ### T-638 · Keywords 2: tag words count in the ranking, and the tags in use can be counted
 - status: open
@@ -13352,8 +13356,10 @@
 - note (2026-11-29, planner): added
 
 ### T-639 · select: a query word that matches the words of a tag counts like a tag
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-639
+- claimed: 2026-11-29T22:20+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-638
 - why: A word that only a tag holds finds nothing, and brief --task ignores the tags; the owner sees a tag as a weak link and wants it to help search (D67).
@@ -13374,8 +13380,10 @@
 - note (2026-11-29, planner): added
 
 ### T-640 · topics --tags: the tags in use with their counts, look-alikes marked
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-640
+- claimed: 2026-11-29T22:20+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-638
 - why: An LLM is told to reuse the tags in use and a tag used once can never connect two entries; it needs to see the tags and their counts (R-TOPIC-6).
