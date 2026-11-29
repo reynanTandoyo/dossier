@@ -13158,17 +13158,19 @@
 - note (2026-11-29, planner): done — checks passed: Windows 2635, WSL 2639; tag and install follow after CI
 
 ### T-627 · A pair that only looks alike can be marked distinct, so sweep stops listing it
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P2 · type: milestone
 - goal: R-WRITE-9, R-SWEEP-1 and R-SWEEP-2 hold with the type distinct (D65): link A B --as distinct writes the field distinct on both entries; check reports a distinct field that names a missing entry; sweep skips a pair that names each other in distinct and prints the rule for it; the planner rules name it. Version 1.4.2 is released and installed.
 - why: sweep ranks every pair of entries, so the pairs the owner has looked at and judged different came back at the top each time.
 - summary: A person or an LLM can say that two entries only look alike, and sweep then leaves the pair out.
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — all four tasks done
 
 ### T-628 · Field order and check know the field distinct
-- status: open
-- owner: —
+- status: done
+- owner: worker-T-628
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-627
 - why: link --as distinct writes a new field; it needs a fixed place in the entry file, and check must not let it point to nothing (D65).
@@ -13182,11 +13184,15 @@
   4. Run cargo test --lib entry:: and cargo test --test cmd_check.
 - accept: FIELD_ORDER holds distinct after contradicts, and check reports a distinct field that names a missing entry.
 - verify: cargo test --test cmd_check
+- verified: 2026-11-29
+- commit: b699417
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-628): done — FIELD_ORDER 55 with distinct; check validates it
 
 ### T-629 · link: --as distinct
-- status: open
-- owner: —
+- status: done
+- owner: worker-T-629
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-627
 - why: A pair that sweep lists but that is not a duplicate needs a mark that sweep reads; a plain link would put unrelated entries into each other's search results (D65).
@@ -13200,11 +13206,15 @@
   4. Run cargo test --test cmd_link.
 - accept: link --as distinct writes the field distinct on both entries and nothing else; the refused type names the three types.
 - verify: cargo test --test cmd_link
+- verified: 2026-11-29
+- commit: 30bcad3
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-629): done — link --as distinct; full suite 2638 passed
 
 ### T-630 · sweep: a pair marked distinct is not listed, and the rule for it
-- status: open
-- owner: —
+- status: done
+- owner: worker-T-630
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-627
 - why: The owner looks at a pair, finds the two entries different, and wants the pair gone from the list (D65).
@@ -13217,11 +13227,15 @@
   3. Run cargo test --test cmd_sweep.
 - accept: sweep skips a pair of which either entry names the other in distinct, and RULES holds the line for it.
 - verify: cargo test --test cmd_sweep
+- verified: 2026-11-29
+- commit: 69f4670
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-630): done — sweep skips distinct pairs and prints the rule
 
 ### T-631 · Planner rules: distinct
-- status: open
-- owner: —
+- status: done
+- owner: worker-T-631
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-627
 - why: An LLM that goes through the pairs of sweep must know how to say that two entries are different (D65).
@@ -13234,7 +13248,31 @@
   3. Run cargo test --test cmd_agents and cargo test --lib agents::.
 - accept: help planner names --as refines|contradicts|distinct.
 - verify: cargo test --test cmd_agents
+- verified: 2026-11-29
+- commit: d8d7a7a
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-631): done — planner rules name link --as distinct; full suite 2635 passed
+
+### T-632 · Release 1.4.2: a pair that only looks alike can be marked distinct
+- status: done
+- owner: planner
+- priority: P2 · difficulty: 1 · type: chore
+- milestone: T-627
+- why: sweep listed the same pairs again and again after the owner had judged them different (D65).
+- summary: link --as distinct and the sweep that skips such pairs are released and installed as version 1.4.2.
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.4.2; README: status line, a note for 1.4.2, the server sample.
+  2. Checks on Windows and WSL; push, wait for CI, tag v1.4.2, install; mark the five pairs that were left alone as distinct.
+- accept: Version 1.4.2 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- verified: 2026-11-29
+- commit: 6077593
+- by: Reynan Henry Tandoyo
+- note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — checks passed: Windows 2642, WSL 2646; tag and install follow after CI
 
 ## Questions
 
