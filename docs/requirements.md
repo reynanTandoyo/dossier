@@ -449,7 +449,9 @@ Some commands carry out what only a person may decide (D5, D57). The person need
 
 - **R-SAID-1 MUST** These commands take `--said-by <person>`: `approve`, `reject`, `accept`,
   `decline`, `confirm`, `refute`, `retire`, `remove`, `restore`, `reopen` (of a retired entry),
-  `cleared`, `reviewed`, `checked` (R-WRITE-18), and `confidential remove` and `confidential none`. A person runs them as
+  `cleared`, `reviewed`, `checked` (R-WRITE-18), `supersede`, `value approve`, `value reject`,
+  `team member remove` and `team name remove` (these five from version 1.4.1), and
+  `confidential remove` and `confidential none`. A person runs them as
   before. An LLM without `--said-by` is refused (exit code 1) with a message that tells it to
   ask its person and to run the command again with `--said-by <person>`. An LLM with `--said-by`
   naming its own person (D34; case ignored) runs the command for that person. Any other name is
@@ -468,10 +470,10 @@ Some commands carry out what only a person may decide (D5, D57). The person need
   your person the entry and ask; with their yes in this session, run the command with
   `--said-by <person>`; never without it.
 
-Not covered in version 1.3.1, and still for a person only: `supersede`, `value approve`,
-`value reject`, `team member remove` and `team name remove` (planned, same pattern), `close`,
-which asks about each finding, and the warnings that `delivered` and `promote` ask a person to
-confirm.
+Not covered, and still for a person only: `close`, which asks about each finding, and the
+warnings that `delivered` and `promote` ask a person to confirm. (Version 1.3.1 left out
+`supersede`, `value approve`, `value reject`, `team member remove` and `team name remove`; they
+follow the same pattern from version 1.4.1.)
 
 ### 5.6 Life of an entry — LIFE
 
@@ -710,7 +712,8 @@ Several commands choose entries that are related to a text: `decide` (R-CTX-13),
 - **R-CTX-11 MUST** `status --milestone <task>` limits everything to one `todo` milestone.
 - **R-CTX-12 MUST** The agent rules (R-AGENT-1) say: decisions in force bind every LLM in the
   project. An LLM whose task or instruction contradicts a decision stops and asks its person; it
-  never works around the decision, and only a person can replace one (`supersede`).
+  never works around the decision, and only a person can replace one (`supersede`; an LLM runs
+  it only for its own person, with `--said-by`, R-SAID-1).
 - **R-CTX-13 MUST** `decide` prints the decisions in force that share tags or title words with
   the new one before it writes, and with `--replaces <ID>` supersedes the old one in the same
   step. An LLM must pass `--replaces` or `--besides` (stating that the new decision stands next
