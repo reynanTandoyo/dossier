@@ -13909,10 +13909,8 @@
 - note (2026-11-30, planner): added
 
 ### T-666 · report: the stylesheet can force a theme and styles the controls
-- status: claimed
+- status: done
 - owner: worker-T-666
-- claimed: 2026-11-30T00:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: The filter and the theme button of the page need a forced theme and styles (R-REPORT-1).
@@ -13925,13 +13923,15 @@
   3. Run cargo test --lib report:: (the stylesheet is built into the page; a test looks for forbidden words in the page).
 - accept: style.css has the data-theme sets and the toolbar styles and the page tests pass.
 - verify: cargo test --lib report::
+- verified: 2026-11-30
+- commit: 8f612f4
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-666): done — done by worker; full suite passed in its worktree
 
 ### T-667 · report: one inline script for the search box, the kind filter, expand all and the theme button
-- status: claimed
+- status: done
 - owner: worker-T-667
-- claimed: 2026-11-30T00:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-665
 - why: A page of a hundred cards needs a filter; the owner wants a page like the one of todo (R-REPORT-1).
@@ -13945,13 +13945,15 @@
   4. Run cargo test --lib report:: and cargo test --test cmd_report.
 - accept: The page holds one inline script and no external one, and the page tests pass.
 - verify: cargo test --test cmd_report
+- verified: 2026-11-30
+- commit: 5d06006
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-667): done — done by worker; full suite passed in its worktree
 
 ### T-668 · gitcommit: the commit that was the newest at a time
-- status: claimed
+- status: done
 - owner: worker-T-668
-- claimed: 2026-11-30T00:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: The page says which commit was the newest when a finding was written, without storing it (D68).
@@ -13964,13 +13966,15 @@
   3. Run cargo test --lib gitcommit::.
 - accept: commit_at gives the hash and the number of commits since, and None outside a repository.
 - verify: cargo test --lib gitcommit::
+- verified: 2026-11-30
+- commit: f71df2a
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-668): done — done by worker; full suite passed in its worktree
 
 ### T-669 · report: Where the rules live in code
-- status: claimed
+- status: done
 - owner: worker-T-669
-- claimed: 2026-11-30T00:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: A newcomer wants to know which decisions and findings are about which part of the code (R-REPORT-2).
@@ -13983,13 +13987,15 @@
   3. Run cargo test --lib report::codemap.
 - accept: codemap::render lists each map folder with the approved entries whose code pointers lie in it.
 - verify: cargo test --lib report::codemap
+- verified: 2026-11-30
+- commit: 04d2ca3
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-669): done — done by worker; full suite passed in its worktree
 
 ### T-670 · report: Start here
-- status: claimed
+- status: done
 - owner: worker-T-670
-- claimed: 2026-11-30T00:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: On a page of a hundred cards a newcomer needs the entries that the others lean on (R-REPORT-2).
@@ -14002,13 +14008,15 @@
   3. Run cargo test --lib report::starthere.
 - accept: starthere::render lists the most linked approved entries with how many entries link to each.
 - verify: cargo test --lib report::starthere
+- verified: 2026-11-30
+- commit: d10c15c
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-670): done — done by worker; full suite passed in its worktree
 
 ### T-671 · report: Tags
-- status: claimed
+- status: done
 - owner: worker-T-671
-- claimed: 2026-11-30T00:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: The tags show what the dossier is about and which words an LLM can reuse (R-REPORT-2, D67).
@@ -14021,13 +14029,15 @@
   3. Run cargo test --lib report::tags.
 - accept: tags::render lists the tags of the approved entries with their counts.
 - verify: cargo test --lib report::tags
+- verified: 2026-11-30
+- commit: ca6896b
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-671): done — done by worker; full suite passed in its worktree
 
 ### T-672 · report: Where the work stands
-- status: claimed
+- status: done
 - owner: worker-T-672
-- claimed: 2026-11-30T00:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: The owner after a week away wants to see which milestones are open and which are finished (R-REPORT-2).
@@ -14040,13 +14050,15 @@
   3. Run cargo test --lib report::work.
 - accept: work::render lists the open milestones first, then the finished ones with their digests.
 - verify: cargo test --lib report::work
+- verified: 2026-11-30
+- commit: 45bf5b6
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-672): done — done by worker; full suite passed in its worktree
 
 ### T-673 · report: a finding says which commit was the newest at its date
-- status: claimed
+- status: done
 - owner: worker-T-673
-- claimed: 2026-11-30T00:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: Whoever reads a finding wants to know how old the code was that it was seen on (D68).
@@ -14059,11 +14071,17 @@
   3. Run cargo test --lib report::findings.
 - accept: findings::render shows code then: <hash>, <n> commits ago in front of a finding that has a commit.
 - verify: cargo test --lib report::findings
+- verified: 2026-11-30
+- commit: 6643ce2
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-673): done — done by worker; full suite passed in its worktree
 
 ### T-674 · report: load the map, the milestones and the commits of the findings
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-674
+- claimed: 2026-11-30T00:47+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-665
 - why: The parts of the third slice need data that the model does not hold yet (R-REPORT-2, D68).
@@ -14106,8 +14124,10 @@
 - note (2026-11-30, planner): added
 
 ### T-677 · The names-check command: registered, with help line and examples
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-677
+- claimed: 2026-11-30T00:47+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-676
 - why: A new command is registered in the shared command lists; the later task fills in what it does.
@@ -14125,8 +14145,10 @@
 - note (2026-11-30, planner): added
 
 ### T-678 · namecheck: the private list of terms and the search for them as whole words
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-678
+- claimed: 2026-11-30T00:47+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-676
 - why: The names check needs a list that is never committed and a search that finds a name in every common spelling but not inside a longer word (R-NAMES-1, R-NAMES-2).
