@@ -44,7 +44,7 @@ pub enum Action {
         /// The term, such as NT-450 or a customer's name
         term: String,
     },
-    /// Removes a confidential term of the project; a person at a terminal
+    /// Removes a confidential term of the project; a person, or an LLM with --said-by
     Remove {
         /// The term as listed; any spelling of its separators and case finds it
         term: String,
@@ -54,7 +54,7 @@ pub enum Action {
     },
     /// Lists the confidential terms, and whether a person stated there are none
     List,
-    /// States that the project has no confidential terms; a person at a terminal, with --yes
+    /// States that the project has no confidential terms; a person, or an LLM with --said-by, with --yes
     None {
         /// Confirms the statement; without it nothing is written
         #[arg(long)]

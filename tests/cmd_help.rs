@@ -3,7 +3,7 @@
 //! no dossier, so each test runs in an empty temporary folder.
 
 use assert_cmd::Command;
-use predicates::str::contains;
+use predicates::str::{contains, starts_with};
 use serde_json::Value;
 use std::path::Path;
 
@@ -163,4 +163,27 @@ fn help_nosuch_is_a_usage_error() {
     help(folder.path(), &["nosuch"])
         .code(2)
         .stderr(contains("unknown help topic 'nosuch'"));
+}
+
+#[test]
+fn help_overview_holds_no_line_that_mentions_a_terminal() {
+    let folder = tempfile::tempdir().unwrap();
+    let output = help(folder.path(), &[])
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let text = String::from_utf8(output).expect("the standard output is UTF-8");
+    assert!(text.lines().count() > 0, "{text}");
+    for line in text.lines() {
+        assert!(!line.to_lowercase().contains("terminal"), "{line}");
+    }
+}
+
+#[test]
+fn help_approve_starts_with_its_description_without_a_terminal() {
+    let folder = tempfile::tempdir().unwrap();
+    help(folder.path(), &["approve"])
+        .success()
+        .stdout(starts_with("approve: Approves drafts"));
 }
