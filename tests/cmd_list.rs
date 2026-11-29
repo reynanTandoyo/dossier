@@ -1,7 +1,8 @@
 //! Runs the built program for `list`: approved entries by default, the filters, `--wide` with who
 //! and when, the JSON data, the marks of entries that are not plainly approved (and `not tested
 //! with` on a how-to, as `show` marks it), the state of an investigation (`[open]`, `[solved]` or
-//! `[given up]`), its `--state` filter, the `--topic` filter of list and search, and a broken
+//! `[given up]`), its `--state` filter, the `--topic` filter of list and search, the tags of each
+//! entry after its title as `#tag` words and the tags and topic in the JSON rows, and a broken
 //! entry file that gives a warning while the list still works. Each test runs in its own
 //! temporary project folder (common::Project), with the clock fixed at 2026-11-20T10:00:00+01:00
 //! unless a test gives another time.
@@ -132,7 +133,9 @@ fn json_gives_one_object_per_entry_with_null_where_a_value_is_missing() {
                 "title": FINDING_TITLE,
                 "author": "anna",
                 "created": "2026-11-20T10:00:00+01:00",
-                "approved": "2026-11-20T10:00:00+01:00 by anna"
+                "approved": "2026-11-20T10:00:00+01:00 by anna",
+                "tags": [],
+                "topic": null
             },
             {
                 "id": "LES-001",
@@ -141,7 +144,9 @@ fn json_gives_one_object_per_entry_with_null_where_a_value_is_missing() {
                 "title": LESSON_TITLE,
                 "author": "anna",
                 "created": LATER,
-                "approved": null
+                "approved": null,
+                "tags": [],
+                "topic": null
             }
         ])
     );
@@ -712,5 +717,105 @@ fn topic_filters_list_and_search_by_a_topic_ignoring_case() {
     assert_eq!(
         project.stdout("anna", &["search", "pump", "--topic", "rig"]),
         "FND-001  Pump seal leaks at speed  — # FND-001 · Pump seal leaks at speed\n1 match\n"
+    );
+}
+
+/// anna writes DEC-001, a decision titled First choice, with the tags `tags`; it is approved at once.
+fn decision_with_tags(project: &Project, tags: &str) {
+    project
+        .run(
+            "anna",
+            &[
+                "decide",
+                "Invented first choice of the rig speed.",
+                "--reason",
+                "An invented reason for the first choice.",
+                "--title",
+                "First choice",
+                "--tags",
+                tags,
+            ],
+        )
+        .success();
+}
+
+#[test]
+fn the_tags_of_an_entry_follow_its_title_as_hash_words() {
+    let project = Project::new();
+    decision_with_tags(&project, "ssh, windows");
+
+    assert_eq!(
+        project.stdout("anna", &["list"]),
+        "DEC-001  decision  First choice  #ssh #windows\n1 entry\n"
+    );
+}
+
+#[test]
+fn a_repeated_tag_is_shown_once_ignoring_case() {
+    let project = Project::new();
+    decision_with_tags(&project, "ssh, SSH, windows");
+
+    assert_eq!(
+        project.stdout("anna", &["list"]),
+        "DEC-001  decision  First choice  #ssh #windows\n1 entry\n"
+    );
+}
+
+#[test]
+fn an_entry_without_tags_has_no_hash_in_its_line() {
+    let project = project_with_two_entries();
+
+    let stdout = project.stdout("anna", &["list", "--drafts"]);
+    assert!(!stdout.contains('#'), "no tags, no hash words: {stdout}");
+}
+
+#[test]
+fn json_gives_the_tags_and_the_topic_of_a_decision() {
+    let project = Project::new();
+    decision_with_tags(&project, "ssh, windows");
+    project
+        .run("anna", &["set", "DEC-001", "--field", "topic=rig"])
+        .success();
+
+    let stdout = project.stdout("anna", &["list", "--json"]);
+    let value: Value = serde_json::from_str(&stdout).expect("the JSON parses");
+    assert_eq!(value["data"][0]["id"], "DEC-001");
+    assert_eq!(value["data"][0]["tags"], json!(["ssh", "windows"]));
+    assert_eq!(value["data"][0]["topic"], "rig");
+}
+
+#[test]
+fn a_howto_shows_its_tags_before_its_purpose() {
+    let project = Project::new();
+    let purpose = format!("Purpose={HOWTO_PURPOSE}");
+    let steps = format!("Steps={HOWTO_STEPS}");
+    let tested = format!("Tested with={HOWTO_TESTED}");
+    project
+        .run(
+            "anna",
+            &[
+                "add",
+                "howto",
+                "--title",
+                HOWTO_TITLE,
+                "--field",
+                "software=MeshTool 2.4",
+                "--field",
+                "tags=mesh, export",
+                "--section",
+                &purpose,
+                "--section",
+                &steps,
+                "--section",
+                &tested,
+            ],
+        )
+        .success();
+
+    assert_eq!(
+        project.stdout("anna", &["list", "--kind", "howto"]),
+        format!(
+            "HOW-001  howto  {HOWTO_TITLE}  #mesh #export  — {HOWTO_PURPOSE}  (tested with {HOWTO_TESTED})\n1 entry\n"
+        )
     );
 }

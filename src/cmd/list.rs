@@ -1,5 +1,6 @@
-//! The `list` command: one line per entry the filter chooses, then a count (R-READ-2). `--wide`
-//! adds who created an entry and when, and who approved it and when (R-HIST-6).
+//! The `list` command: one line per entry the filter chooses, then a count (R-READ-2), with the
+//! tags of each entry after its title as `#tag` words (D67). `--wide` adds who created an entry
+//! and when, and who approved it and when (R-HIST-6).
 
 use crate::approval::{self, Mark};
 use crate::cli::Global;
@@ -52,9 +53,9 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
 }
 
 /// One line of the list: `<ID>  <kind>  <marks> <title>`, the marks only when there are some (see
-/// `mark`). A how-to or a tool adds what it is for and what it was tested with (see
-/// `purpose_and_tests`). With `wide`, the creation and approval follow in parentheses. `today` is
-/// the day of the run, YYYY-MM-DD.
+/// `mark`). The tags follow the title (see `tag_words`). A how-to or a tool adds what it is for and
+/// what it was tested with (see `purpose_and_tests`). With `wide`, the creation and approval follow
+/// in parentheses. `today` is the day of the run, YYYY-MM-DD.
 fn line(ctx: &Ctx, item: &Item, today: &str, wide: bool) -> String {
     let entry = &item.entry;
     let mark = mark(ctx, item, today).map_or_else(String::new, |mark| format!("{mark} "));
@@ -64,11 +65,32 @@ fn line(ctx: &Ctx, item: &Item, today: &str, wide: bool) -> String {
         entry.kind().map_or("-", Kind::name),
         entry.title()
     );
+    text.push_str(&tag_words(entry));
     text.push_str(&purpose_and_tests(entry));
     if wide {
         text.push_str(&format!("  ({})", created_and_approved(entry)));
     }
     text
+}
+
+/// The tags of an entry (field `tags`) as `#tag` words, each once in the order written (a later
+/// repeat, ignoring case, is dropped), joined with a space and set after two spaces:
+/// `  #ssh #windows`. Empty when the entry has no tags (R-READ-2, D67).
+fn tag_words(entry: &Entry) -> String {
+    let mut kept: Vec<String> = Vec::new();
+    for tag in entry.list("tags") {
+        if !kept
+            .iter()
+            .any(|seen| seen.to_lowercase() == tag.to_lowercase())
+        {
+            kept.push(tag);
+        }
+    }
+    if kept.is_empty() {
+        return String::new();
+    }
+    let words: Vec<String> = kept.iter().map(|tag| format!("#{tag}")).collect();
+    format!("  {}", words.join(" "))
 }
 
 /// For a how-to or a tool: `  — <first line of Purpose>` and `  (tested with <first line of Tested
@@ -223,8 +245,8 @@ fn rests_on_mark(entry: &Entry) -> Option<String> {
     (!ids.is_empty()).then(|| format!("[rests on {}]", ids.join(", ")))
 }
 
-/// The data of one entry: its ID, kind, status, title, author, creation and approval. A value
-/// the entry does not have is `null`.
+/// The data of one entry: its ID, kind, status, title, author, creation and approval, its tags (a
+/// list, empty when there are none) and its topic. A value the entry does not have is `null`.
 fn row(item: &Item) -> serde_json::Value {
     let entry = &item.entry;
     json!({
@@ -235,6 +257,8 @@ fn row(item: &Item) -> serde_json::Value {
         "author": entry.field("author"),
         "created": entry.field("created"),
         "approved": entry.field("approved"),
+        "tags": entry.list("tags"),
+        "topic": entry.field("topic"),
     })
 }
 
