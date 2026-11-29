@@ -384,3 +384,125 @@ fn a_project_with_only_init_has_the_header_and_nothing_needs_you() {
     assert!(page.contains("<p>Nothing needs you.</p>"));
     assert!(!page.contains("Decisions in force"));
 }
+
+/// Invented texts of the second slice: a finding, a dead end with its revisit-if condition, an
+/// assumption, a lesson with a check, and four decisions (the third is superseded by the fourth).
+const FINDING: &str = "Invented: the seal leaked less at the lower clearance.";
+const DEAD_END: &str = "Invented: the coarse mesh gave no usable speedline.";
+const REVISIT_IF: &str = "the solver is updated";
+const SLICE_ASSUMPTION: &str = "Invented: the rig humidity stays under 40 percent.";
+const SLICE_LESSON: &str = "Invented: the pump test needs the seal fitted before the run.";
+const CHECK: &str = "tests/pump.rs::seal";
+const FIRST_DECISION: &str = "Invented: the seal gap is fixed at three millimetres.";
+const SECOND_DECISION: &str = "Invented: the seal housing is machined in one set-up.";
+const THIRD_DECISION: &str = "Invented: the pump is run at 2500 rpm.";
+const FOURTH_DECISION: &str = "Invented: the pump is run at 2800 rpm.";
+
+/// A project with one entry of each part of the second slice, written by anna: a finding, a dead
+/// end, an assumption, a lesson with a check, decisions 1 and 2 linked, and decision 3 superseded
+/// by decision 4.
+fn slice_project() -> Project {
+    let project = Project::new();
+    project.stdout("anna", &["found", FINDING]);
+    project.stdout(
+        "anna",
+        &["found", DEAD_END, "--dead-end", "--revisit-if", REVISIT_IF],
+    );
+    project.stdout(
+        "anna",
+        &[
+            "assume",
+            SLICE_ASSUMPTION,
+            "--reason",
+            "No humidity log was kept.",
+        ],
+    );
+    project.stdout(
+        "anna",
+        &[
+            "learn",
+            SLICE_LESSON,
+            "--valid-for",
+            LESSON_VALID_FOR,
+            "--evidence",
+            LESSON_EVIDENCE,
+            "--confidence",
+            "measured",
+            "--check",
+            CHECK,
+        ],
+    );
+    project.stdout("anna", &["decide", FIRST_DECISION, "--reason", REASON]);
+    project.stdout("anna", &["decide", SECOND_DECISION, "--reason", REASON]);
+    project.stdout("anna", &["link", "DEC-001", "DEC-002"]);
+    project.stdout("anna", &["decide", THIRD_DECISION, "--reason", REASON]);
+    project.stdout("anna", &["decide", FOURTH_DECISION, "--reason", REASON]);
+    project.stdout("anna", &["supersede", "DEC-003", "--by", "DEC-004"]);
+    project
+}
+
+/// The position of `needle` in `text`; the test fails when the text does not hold it.
+fn at(text: &str, needle: &str) -> usize {
+    text.find(needle)
+        .unwrap_or_else(|| panic!("the page lacks {needle:?}"))
+}
+
+/// The card of `id` within `text`: from its opening tag to the next card or to the end of the part.
+fn card_of<'a>(text: &'a str, id: &str) -> &'a str {
+    let opening = format!("<details id=\"e-{id}\">");
+    let start = at(text, &opening);
+    let rest = &text[start + opening.len()..];
+    let end = [rest.find("<details id=\"e-"), rest.find("</section>")]
+        .into_iter()
+        .flatten()
+        .min()
+        .unwrap_or(rest.len());
+    &text[start..start + opening.len() + end]
+}
+
+#[test]
+fn the_second_slice_holds_its_parts_in_order_and_links_the_cards() {
+    let project = slice_project();
+    let page = page_of(&project);
+
+    // Findings and dead ends: the finding under its heading, the dead end under its own, with the
+    // revisit-if line before its card.
+    let findings = section_of(&page, "findings");
+    let dead_heading = at(findings, "<h3>Dead ends (1)</h3>");
+    assert!(at(findings, "<h3>Findings (1)</h3>") < at(findings, "id=\"e-FND-001\""));
+    assert!(at(findings, "id=\"e-FND-001\"") < dead_heading);
+    assert!(dead_heading < at(findings, "revisit if: the solver is updated"));
+    assert!(at(findings, "revisit if: the solver is updated") < at(findings, "id=\"e-FND-002\""));
+
+    // Assumptions: the approved assumption is open.
+    let assumptions = section_of(&page, "assumptions");
+    assert!(at(assumptions, "<h3>Open (1)</h3>") < at(assumptions, "id=\"e-ASM-001\""));
+
+    // How we work: the lesson under its heading, with its check still owed.
+    let knowledge = section_of(&page, "knowledge");
+    assert!(knowledge.contains("<h3>Lessons (1)</h3>"));
+    assert!(knowledge.contains("<p class=\"muted\">check: tests/pump.rs::seal (owed)</p>"));
+
+    // Decisions: the card of DEC-002 links to DEC-001 by its anchor.
+    let decisions = section_of(&page, "decisions");
+    assert!(card_of(decisions, "DEC-002").contains("<a href=\"#e-DEC-001\">"));
+
+    // More: the superseded decision names its replacement.
+    let more = section_of(&page, "more");
+    assert!(more.contains("<code>DEC-003</code>"));
+    assert!(more.contains("superseded by DEC-004"));
+
+    // The parts that have entries come in the order of R-REPORT-2, after the decisions.
+    let order = ["decisions", "assumptions", "findings", "knowledge", "more"]
+        .map(|id| at(&page, &format!("<section id=\"{id}\">")));
+    assert!(
+        order.windows(2).all(|pair| pair[0] < pair[1]),
+        "the parts are in the order of R-REPORT-2"
+    );
+
+    // Still no script, no outside address and no outside file.
+    assert!(!page.contains("<script"), "the page holds a script");
+    for forbidden in ["http", "src=", "<link"] {
+        assert!(!page.contains(forbidden), "the page holds {forbidden:?}");
+    }
+}
