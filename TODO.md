@@ -13454,13 +13454,15 @@
 - note (2026-11-29, planner): done — checks passed: Windows 2649, WSL 2653; tag and install follow after CI
 
 ### T-643 · Overview page 1: dossier report --html with header, needs you, last 7 days and decisions
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P2 · type: milestone
 - goal: R-REPORT-1 to R-REPORT-5 hold for the first slice (D66): dossier report --html writes one self-contained page for the current project to DOSSIER/.state/report/index.html (or --out), with its own .gitignore; the page shows a header with counts, Needs you, Last 7 days and Decisions in force by topic; all values are escaped; nothing is written but the page. Version 1.6.0 is released and installed.
 - why: The owner and his colleagues need one page that shows where the project stands, like the todo report does for tasks.
 - summary: A person can open one HTML page and see the counts, what needs them, what happened this week and the decisions in force.
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — all tasks done
 
 ### T-644 · The report command: registered, with help line and examples
 - status: done
@@ -13615,10 +13617,8 @@
 - note (2026-11-29, worker-T-650): done — planner rule names report --html --open; full suite 2697 passed
 
 ### T-651 · report: the page as a whole, end to end
-- status: claimed
+- status: done
 - owner: worker-T-651
-- claimed: 2026-11-29T23:23+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: Each part of the page was tested alone; one test must show that they work together and that the page is safe (R-REPORT-2, R-REPORT-3).
@@ -13631,7 +13631,11 @@
   2. Run cargo test --test cmd_report.
 - accept: The page of a small project shows the header, Needs you, Last 7 days and the decisions, escaped, with nothing loaded from outside.
 - verify: cargo test --test cmd_report
+- verified: 2026-11-29
+- commit: 475a95f
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-651): done — end-to-end test of the page; full suite 2709 passed
 
 ### T-652 · Release 1.5.0: tag words count in the ranking, topics --tags
 - status: done
@@ -13654,10 +13658,8 @@
 - note (2026-11-29, planner): done — checks passed: Windows 2666, WSL 2670; tag and install follow after CI
 
 ### T-653 · tx: a hint when an entry gets a new tag that looks like one in use
-- status: claimed
+- status: done
 - owner: worker-T-653
-- claimed: 2026-11-29T23:16+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-638
 - why: A tag used once can never connect two entries; the commonest cause is a second spelling of a tag in use (R-WRITE-19, D58, D67).
@@ -13671,7 +13673,31 @@
   4. Run cargo test --test cmd_new_tag, cargo test --lib tx::, then the full checks (if a test outside the two files changes its result, stop and report).
 - accept: Writing an entry with --tags ssh-session after ssh is in use gives the warning that names ssh; reusing ssh gives none.
 - verify: cargo test --test cmd_new_tag
+- verified: 2026-11-29
+- commit: 978ce65
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-653): done — hint for a new tag that looks like one in use; full suite 2701 passed
+
+### T-654 · Release 1.6.0: dossier report --html, a hint for a new tag
+- status: done
+- owner: planner
+- priority: P2 · difficulty: 1 · type: chore
+- milestone: T-643
+- why: The owner and his colleagues need one page that shows where the project stands (D66); LLMs should reuse tags instead of inventing near-duplicates (R-WRITE-19).
+- summary: Version 1.6.0 is released and installed: the overview page for the current project and the warning for a new tag that looks like one in use.
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.6.0; README: status line, a note for 1.6.0, the server sample.
+  2. Checks on Windows and WSL; push, wait for CI, tag v1.6.0, install.
+- accept: Version 1.6.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- verified: 2026-11-29
+- commit: 26ea586
+- by: Reynan Henry Tandoyo
+- note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — checks passed: Windows 2714, WSL 2718; tag and install follow after CI
 
 ## Questions
 

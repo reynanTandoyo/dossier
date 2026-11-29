@@ -12,7 +12,7 @@
 - code: src/remote/ssh.rs
 - topic: remote
 - related: FND-011, DEC-010, LES-002
-- tags: ssh, windows, remote
+- tags: ssh, windows, remote, multiplexing
 - history: 2026-11-25T07:33:28+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T07:33:28+01:00 reyna via reyna - claude: approved
 - history: 2026-11-25T20:40:47+01:00 reyna via reyna - claude: changed — field code
@@ -21,6 +21,7 @@
 - history: 2026-11-25T21:45:12+01:00 reyna via reyna - claude: changed — related DEC-010
 - history: 2026-11-27T19:12:40+01:00 reyna via reyna - claude: changed — field tags
 - history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related LES-002
+- history: 2026-11-29T23:16:49+01:00 reyna via reyna - claude: changed — field tags
 
 ## Decision
 

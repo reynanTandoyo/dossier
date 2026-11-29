@@ -539,3 +539,5 @@
 {"time":"2026-11-29T22:10:36+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"decide","id":"DEC-068","event":"created","detail":"approved"}
 {"time":"2026-11-29T22:10:36+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"decide","id":"DEC-069","event":"created","detail":"approved"}
 {"time":"2026-11-29T22:44:15+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"agents","id":"AGENTS","event":"changed","detail":"rules block written"}
+{"time":"2026-11-29T23:13:11+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"agents","id":"AGENTS","event":"changed","detail":"rules block written"}
+{"time":"2026-11-29T23:16:49+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"set","id":"DEC-043","event":"changed","detail":"field tags"}
