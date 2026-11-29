@@ -14078,10 +14078,8 @@
 - note (2026-11-30, worker-T-673): done — done by worker; full suite passed in its worktree
 
 ### T-674 · report: load the map, the milestones and the commits of the findings
-- status: claimed
+- status: done
 - owner: worker-T-674
-- claimed: 2026-11-30T00:47+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-665
 - why: The parts of the third slice need data that the model does not hold yet (R-REPORT-2, D68).
@@ -14095,11 +14093,17 @@
   3. Run cargo test --test cmd_report and cargo test --lib report::.
 - accept: The page shows the code map, the milestones and the commit lines when the project has them, and nothing breaks when it has not.
 - verify: cargo test --test cmd_report
+- verified: 2026-11-30
+- commit: dd6e659
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-674): done — model loads map, milestones (one todo call per milestone) and commits; full suite passed in its worktree
 
 ### T-675 · report: the third slice of the page, end to end
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-675
+- claimed: 2026-11-30T00:56+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: Each part was tested alone; one test must show that they work together (R-REPORT-2).
