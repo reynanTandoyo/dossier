@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.4.0**
+**Status: v1.4.1**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1289,6 +1289,15 @@ Entries now say what comes next (decisions D59 to D63).
 After an upgrade, run `dossier agents install --yes` once in each project: the planner rules now
 explain these options.
 
+### What version 1.4.1 changes
+
+An LLM now carries out the last decisions that still needed a terminal, after its person's yes in
+the session, with `--said-by <person>` (decision D57): `supersede`, `value approve`, `value reject`,
+`team member remove` and `team name remove`. The entry, its history and the journal name the person
+and the LLM, and a worker session is still refused. The one-line help texts of `approve`,
+`remove`, `accept`, `decline` and `refute` no longer say that a terminal is needed. Only `close` and
+the warnings that `delivered` and `promote` ask a person to confirm are left for a person.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1499,7 +1508,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.4.0
+dossier on the server: 1.4.1
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
