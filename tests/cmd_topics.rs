@@ -1,8 +1,8 @@
 //! Runs the built program for `topics` (docs/design.md section 21.2, R-TOPIC-4): each topic of the
 //! project's list with the number of approved entries that name it, then the approved decisions,
 //! findings and lessons that name no topic. Also `topics add`, which a person runs, or an LLM with
-//! `--said-by <person>` (D52). Each
-//! test runs in its own temporary project folder with the clock fixed by `common::Project`
+//! `--said-by <person>` (D52). With `--tags` it lists the tags in use with their counts (R-TOPIC-6).
+//! Each test runs in its own temporary project folder with the clock fixed by `common::Project`
 //! (2026-11-20T10:00:00+01:00).
 
 mod common;
@@ -41,6 +41,158 @@ fn add_finding(project: &Project, title: &str, topic: Option<&str>) {
         args.extend(["--field", field.as_str()]);
     }
     project.stdout("anna", &args);
+}
+
+/// Adds an invented finding as anna, approved at once, with the tags given (comma-separated).
+fn add_tagged_finding(project: &Project, title: &str, tags: &str) {
+    project.stdout(
+        "anna",
+        &[
+            "found",
+            "An invented observation for a test.",
+            "--title",
+            title,
+            "--tags",
+            tags,
+        ],
+    );
+}
+
+#[test]
+fn the_tags_are_counted_once_per_entry_most_used_first_and_look_alikes_are_marked() {
+    let project = Project::new();
+    add_tagged_finding(&project, "The first seal leaks", "ssh, windows");
+    add_tagged_finding(&project, "The second seal leaks", "SSH");
+    add_tagged_finding(&project, "The team note", "team, team-dossier");
+
+    assert_eq!(
+        project.stdout("anna", &["topics", "--tags"]),
+        "ssh  2\nteam  1  (like: team-dossier)\nteam-dossier  1  (like: team)\nwindows  1\n"
+    );
+}
+
+#[test]
+fn json_of_the_tags_gives_the_same_numbers_and_the_like_lists() {
+    let project = Project::new();
+    add_tagged_finding(&project, "The first seal leaks", "ssh, windows");
+    add_tagged_finding(&project, "The second seal leaks", "SSH");
+    add_tagged_finding(&project, "The team note", "team, team-dossier");
+    add_finding(&project, "A note without a tag", None);
+
+    let output = project.stdout("anna", &["topics", "--tags", "--json"]);
+    let value: serde_json::Value =
+        serde_json::from_str(output.trim_end()).expect("one line of JSON");
+    assert_eq!(value["schema"], "dossier.topics.v1");
+    assert_eq!(value["ok"], true);
+    assert_eq!(
+        value["data"],
+        json!({
+            "tags": [
+                {"name": "ssh", "entries": 2, "like": []},
+                {"name": "team", "entries": 1, "like": ["team-dossier"]},
+                {"name": "team-dossier", "entries": 1, "like": ["team"]},
+                {"name": "windows", "entries": 1, "like": []},
+            ],
+            "without": 1,
+        })
+    );
+}
+
+#[test]
+fn a_decision_without_tags_is_counted_on_the_no_tags_line() {
+    let project = Project::new();
+    add_tagged_finding(&project, "The first seal leaks", "ssh");
+    project.stdout(
+        "anna",
+        &[
+            "decide",
+            "Use the transient runs for the last three points.",
+            "--reason",
+            "Steady runs converged where the transient run already showed rotating stall.",
+            "--rejected",
+            "Steady runs with a finer mesh: same result, three times the cost.",
+        ],
+    );
+
+    assert_eq!(
+        project.stdout("anna", &["topics", "--tags"]),
+        "ssh  1\n(no tags)  1\n"
+    );
+}
+
+#[test]
+fn a_dossier_without_any_tag_says_how_to_give_them() {
+    let project = Project::new();
+
+    assert_eq!(
+        project.stdout("anna", &["topics", "--tags"]),
+        "no tags yet: give entries tags with --tags\n"
+    );
+    let output = project.stdout("anna", &["topics", "--tags", "--json"]);
+    let value: serde_json::Value =
+        serde_json::from_str(output.trim_end()).expect("one line of JSON");
+    assert_eq!(value["data"], json!({"tags": [], "without": 0}));
+}
+
+#[test]
+fn the_tags_of_a_draft_are_not_counted() {
+    let project = Project::new();
+    add_tagged_finding(&project, "The first seal leaks", "pumps");
+    project.stdout(
+        "anna",
+        &[
+            "found",
+            "The old reader is slow",
+            "--title",
+            "Slow reader",
+            "--tags",
+            "rig",
+            "--later",
+        ],
+    );
+
+    assert_eq!(project.stdout("anna", &["topics", "--tags"]), "pumps  1\n");
+}
+
+#[test]
+fn tags_with_add_are_refused_with_code_2_and_nothing_is_written() {
+    let project = Project::new();
+    project_has_topics(&project, &["pumps"]);
+    let before = project.read("DOSSIER/dossier.toml");
+
+    project
+        .run("anna", &["topics", "--tags", "add", "pumps"])
+        .failure()
+        .code(2)
+        .stderr(contains("--tags cannot be used with add"));
+    project
+        .run("anna", &["topics", "add", "pumps", "--tags"])
+        .failure()
+        .code(2);
+
+    assert_eq!(project.read("DOSSIER/dossier.toml"), before);
+    assert!(!project.stdout("", &["log"]).contains("topic added"));
+}
+
+#[test]
+fn the_topics_list_is_the_same_whatever_the_tags_of_the_entries() {
+    let project = Project::new();
+    project_has_topics(&project, &["pumps"]);
+    project.stdout(
+        "anna",
+        &[
+            "found",
+            "The first seal leaks",
+            "--title",
+            "Seal leak",
+            "--topic",
+            "pumps",
+            "--tags",
+            "ssh, windows",
+        ],
+    );
+
+    assert_eq!(project.stdout("anna", &["topics"]), "pumps  1\n");
 }
 
 #[test]

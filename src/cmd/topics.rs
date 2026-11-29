@@ -1,7 +1,8 @@
-//! The `topics` command (docs/design.md section 21.2, R-TOPIC-1 to 5): prints the topics of the
+//! The `topics` command (docs/design.md section 21.2, R-TOPIC-1 to 6): prints the topics of the
 //! project's list, one per line, each with the number of approved entries that name it, and adds
 //! a topic to it with `topics add` (a person, or an LLM with `--said-by <person>`). The list is the
-//! top-level `topics` key of dossier.toml.
+//! top-level `topics` key of dossier.toml. With `--tags` it lists the tags in use with their counts
+//! instead (R-TOPIC-6, D67).
 
 use crate::cli::Global;
 use crate::config;
@@ -12,9 +13,11 @@ use crate::journal;
 use crate::lock;
 use crate::names::Who;
 use crate::output::Output;
+use crate::select;
 use crate::store;
 use crate::time;
 use serde_json::json;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// The settings file inside a DOSSIER folder (format.md §10).
 const SETTINGS: &str = "dossier.toml";
@@ -27,6 +30,9 @@ const SETTINGS_ID: &str = "SETTINGS";
 pub struct Args {
     #[command(subcommand)]
     pub action: Option<Action>,
+    /// List the tags in use with their counts instead of the topics (R-TOPIC-6)
+    #[arg(long)]
+    pub tags: bool,
 }
 
 /// What `topics` does besides listing the topics.
@@ -42,11 +48,15 @@ pub enum Action {
     },
 }
 
-/// Runs `topics`: with no action the topics of the settings with their entry counts, with `add` a
-/// topic is added to the list.
+/// Runs `topics`: with no action the topics of the settings with their entry counts, with
+/// `--tags` the tags in use instead, with `add` a topic is added to the list.
 pub fn run(args: &Args, g: &Global) -> Result<Output> {
     match &args.action {
+        None if args.tags => tag_list(&Ctx::load(g, "topics")?),
         None => list(&Ctx::load(g, "topics")?),
+        Some(Action::Add { .. }) if args.tags => {
+            Err(Error::new(Code::Usage, "--tags cannot be used with add"))
+        }
         Some(Action::Add { name, said_by }) => {
             let ctx = Ctx::load(g, "topics add")?;
             add(&ctx, name, said_by.as_deref())
@@ -54,16 +64,28 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
     }
 }
 
+/// The approved entries of the items: drafts are left out.
+fn approved_entries(items: &[store::Item]) -> Vec<&Entry> {
+    items
+        .iter()
+        .map(|item| &item.entry)
+        .filter(|entry| entry.status() == Some(Status::Approved))
+        .collect()
+}
+
+/// Passes the warnings of `store::all` on with the output.
+fn with_warnings(output: Output, warnings: Vec<String>) -> Output {
+    warnings
+        .into_iter()
+        .fold(output, |output, warning| output.warn(warning))
+}
+
 /// The topics of the settings, each with the approved entries that name it, then the approved
 /// decisions, findings and lessons that name no topic. Drafts are left out. Warnings of
 /// `store::all` are passed on.
 fn list(ctx: &Ctx) -> Result<Output> {
     let (items, warnings) = store::all(&ctx.dossier);
-    let approved: Vec<&Entry> = items
-        .iter()
-        .map(|item| &item.entry)
-        .filter(|entry| entry.status() == Some(Status::Approved))
-        .collect();
+    let approved = approved_entries(&items);
     let counts: Vec<(&str, usize)> = ctx
         .cfg
         .topics
@@ -95,11 +117,79 @@ fn list(ctx: &Ctx) -> Result<Output> {
         .map(|(name, entries)| json!({"name": name, "entries": entries}))
         .collect();
     let data = json!({"topics": topics, "without": without});
-    Ok(warnings
-        .into_iter()
-        .fold(Output::with(text, data), |output, warning| {
-            output.warn(warning)
-        }))
+    Ok(with_warnings(Output::with(text, data), warnings))
+}
+
+/// The tags in use by the approved entries, each with the number of entries that carry it, the
+/// most used first, then by name (R-TOPIC-6, D67). A tag that has a word stem in common with
+/// another tag, such as `team` and `team-dossier`, lists that tag as `like`. Then the approved
+/// decisions, findings and lessons that have no tags, as `without`. Warnings of `store::all` are
+/// passed on.
+fn tag_list(ctx: &Ctx) -> Result<Output> {
+    let (items, warnings) = store::all(&ctx.dossier);
+    let approved = approved_entries(&items);
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for entry in &approved {
+        for tag in tags_of(entry) {
+            *counts.entry(tag).or_insert(0) += 1;
+        }
+    }
+    let mut tags: Vec<(String, usize)> = counts.into_iter().collect();
+    tags.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let stems: Vec<HashSet<String>> = tags
+        .iter()
+        .map(|(tag, _)| select::stems(tag).into_iter().collect())
+        .collect();
+    let likes: Vec<Vec<String>> = (0..tags.len())
+        .map(|i| {
+            let mut like: Vec<String> = (0..tags.len())
+                .filter(|&j| j != i && !stems[i].is_disjoint(&stems[j]))
+                .map(|j| tags[j].0.clone())
+                .collect();
+            like.sort();
+            like
+        })
+        .collect();
+    let without = approved
+        .iter()
+        .filter(|entry| is_counted_without_topic(entry) && entry.list("tags").is_empty())
+        .count();
+
+    let mut lines: Vec<String> = tags
+        .iter()
+        .zip(&likes)
+        .map(|((tag, entries), like)| {
+            if like.is_empty() {
+                format!("{tag}  {entries}")
+            } else {
+                format!("{tag}  {entries}  (like: {})", like.join(", "))
+            }
+        })
+        .collect();
+    if without > 0 {
+        lines.push(format!("(no tags)  {without}"));
+    }
+    let text = if lines.is_empty() {
+        "no tags yet: give entries tags with --tags".to_string()
+    } else {
+        lines.join("\n")
+    };
+    let listed: Vec<serde_json::Value> = tags
+        .iter()
+        .zip(&likes)
+        .map(|((tag, entries), like)| json!({"name": tag, "entries": entries, "like": like}))
+        .collect();
+    let data = json!({"tags": listed, "without": without});
+    Ok(with_warnings(Output::with(text, data), warnings))
+}
+
+/// The tags of the entry: its `tags` values in lower case, each once.
+fn tags_of(entry: &Entry) -> BTreeSet<String> {
+    entry
+        .list("tags")
+        .iter()
+        .map(|tag| tag.to_lowercase())
+        .collect()
 }
 
 /// Whether the entry names the topic, ignoring case: one of the values of its `topic` field.
