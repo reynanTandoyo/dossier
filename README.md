@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.4.1**
+**Status: v1.4.2**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1298,6 +1298,20 @@ and the LLM, and a worker session is still refused. The one-line help texts of `
 `remove`, `accept`, `decline` and `refute` no longer say that a terminal is needed. Only `close` and
 the warnings that `delivered` and `promote` ask a person to confirm are left for a person.
 
+### What version 1.4.2 adds
+
+`dossier sweep` ranks every pair of entries that look alike, so the pairs you had already judged
+came back at the top each time. Now a pair can be marked as not the same (decision D65):
+
+```
+dossier link FND-007 DEC-023 --as distinct
+```
+
+Both entries get the field `distinct` naming the other, and `sweep` no longer lists the pair.
+Nothing else shows the mark: it is not a link, so it adds nothing to search results. The rules
+that `sweep` prints and `dossier help planner` now name it next to `--as refines` and
+`--as contradicts`. After an upgrade, run `dossier agents install --yes` once in each project.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1508,7 +1522,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.4.1
+dossier on the server: 1.4.2
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
