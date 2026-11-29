@@ -13647,6 +13647,26 @@
 - note (2026-11-29, planner): added
 - note (2026-11-29, planner): done — checks passed: Windows 2666, WSL 2670; tag and install follow after CI
 
+### T-653 · tx: a hint when an entry gets a new tag that looks like one in use
+- status: claimed
+- owner: worker-T-653
+- claimed: 2026-11-29T23:16+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-638
+- why: A tag used once can never connect two entries; the commonest cause is a second spelling of a tag in use (R-WRITE-19, D58, D67).
+- summary: A command that writes an entry with a new tag that looks like a tag in use says so, and names the tags to reuse.
+- files: src/tx.rs, tests/cmd_new_tag.rs
+- read: docs/requirements.md, src/select.rs, src/cmd/topics.rs
+- steps:
+  1. src/tx.rs: add `fn new_tag_hints(ctx: &Ctx, queued: &[Queued]) -> Vec<String>`. It looks only at queued changes that write a new `.md` file (`Action::Put` whose `old` is None; use the helper that reads the text of a written .md, `written_md`) and whose text parses with `Entry::parse` and has `tags` (`entry.list("tags")`); it returns an empty vector, without reading the dossier, when no such change has tags. Otherwise read `store::all(&ctx.dossier)` once; the tags in use are the lower-case, trimmed values of the field `tags` of every entry read, except the entries whose ID is the ID of a queued change; a tag of a new entry is new when it is not in use. For each new tag (once, in the order written, lower case) the look-alikes are the tags in use, other than the tag itself, that share a stem with it (`crate::select::stems(tag)` of each; two tags share a stem when their stem sets intersect), sorted by name; when there is at least one, one hint `new tag <tag>: tags in use that look like it: <a>, <b>; dossier topics --tags counts them`. No look-alike: no hint. Add a doc comment naming R-WRITE-19.
+  2. In `write`: after `credential_found` and before the dry-run branch, `let hints = new_tag_hints(ctx, &tx.queued);` and add each hint as a warning (`output.warn(hint)`) to the output of both the dry run and the real run (fold them into `output` before the dry-run warnings and before `commit_team`). Nothing else in `write` changes. Update the doc comment of `write`.
+  3. tests/cmd_new_tag.rs (new, built like tests/cmd_decide.rs, with the helpers of tests/common): (a) a decision written with `--tags ssh`, then a second decision with `--tags ssh-session`: the second command succeeds and its stderr holds `new tag ssh-session: tags in use that look like it: ssh`; (b) a third decision with `--tags ssh` (a tag in use) gives no such warning; (c) a new tag with no look-alike, `--tags pumps`, gives none; (d) the same hint appears for an LLM's draft (a lesson written by anna-claude) and with `--dry-run`; (e) `set <ID> --field "tags=ssh-agent"` on an existing entry gives no hint; (f) the entry with the new tag is written all the same, with the tag in its file. Invented text only.
+  4. Run cargo test --test cmd_new_tag, cargo test --lib tx::, then the full checks (if a test outside the two files changes its result, stop and report).
+- accept: Writing an entry with --tags ssh-session after ssh is in use gives the warning that names ssh; reusing ssh gives none.
+- verify: cargo test --test cmd_new_tag
+- note (2026-11-29, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.

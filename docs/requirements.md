@@ -383,6 +383,12 @@ Every write command needs a name (D13) and prints one line such as `DEC-012: add
   entry that is not a lesson, and a lesson that names no check when none is given. `checked` is
   a person's decision (R-SAID-1). When the lesson is approved, its approved text is recorded
   again, so the change is not taken for a hand change (R-LIFE-6).
+- **R-WRITE-19 SHOULD** When a command writes a new entry (any kind, any status) whose `tags`
+  hold a tag that no other entry of the dossier has, and that shares a word stem with tags that
+  are in use (`team-dossier` and `team` share `team`), the command adds one warning per such tag:
+  `new tag <tag>: tags in use that look like it: <a>, <b>; dossier topics --tags counts them`.
+  A new tag with no look-alike gives no warning; changing an existing entry gives none. The
+  entry is written all the same (D58, D67).
 - **R-WRITE-10 SHOULD** `--dry-run` on every write command prints what would be written and
   changes nothing.
 - **R-WRITE-11 SHOULD** When a new lesson or how-to is added, `dossier` prints the titles of up
