@@ -72,6 +72,7 @@ fn groups(model: &Model) -> Vec<(&'static str, Vec<String>)> {
         .filter(|item| {
             item.entry.kind() == Some(Kind::Assumption)
                 && item.entry.status() == Some(Status::Approved)
+                && item.entry.field("state").as_deref() == Some("open")
         })
         .map(|item| {
             let settle = trimmed(item, SETTLE_BY);
@@ -392,5 +393,29 @@ mod tests {
         for id in ["DEC-030", "ASM-003", "LES-004"] {
             assert!(!page.contains(id), "{id} is listed");
         }
+    }
+
+    #[test]
+    fn a_confirmed_or_wrong_assumption_is_not_open() {
+        let page = render(&model(vec![
+            item(
+                Kind::Assumption,
+                "ASM-001",
+                "approved",
+                "Confirmed",
+                &[("state", "confirmed")],
+                &[],
+            ),
+            item(
+                Kind::Assumption,
+                "ASM-002",
+                "approved",
+                "Wrong",
+                &[("state", "wrong")],
+                &[],
+            ),
+        ]));
+        assert!(page.contains("<p>Nothing needs you.</p>"));
+        assert!(!page.contains("Open assumptions"));
     }
 }
