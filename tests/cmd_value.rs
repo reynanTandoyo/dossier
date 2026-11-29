@@ -174,9 +174,7 @@ fn approving_and_rejecting_need_a_person_at_a_terminal_and_a_proposal() {
         .assert()
         .failure()
         .code(1)
-        .stderr(contains(
-            "value approve is for a person; anna-claude is an LLM",
-        ));
+        .stderr(contains("--said-by anna"));
     project
         .run("anna", &["value", "approve", "design.massflow"])
         .failure()
@@ -192,6 +190,143 @@ fn approving_and_rejecting_need_a_person_at_a_terminal_and_a_proposal() {
         .failure()
         .code(1)
         .stderr(contains("design.speed has no proposed value"));
+}
+
+#[test]
+fn an_llm_without_said_by_cannot_approve_and_nothing_changes() {
+    let project = Project::new();
+    project
+        .run("anna", &["value", "set", "design.massflow", "12.1 kg/s"])
+        .success();
+    project
+        .run(
+            "anna-claude",
+            &["value", "set", "design.massflow", "12.9 kg/s"],
+        )
+        .success();
+    let before = values_text(&project);
+    project
+        .run("anna-claude", &["value", "approve", "design.massflow"])
+        .failure()
+        .code(1)
+        .stderr(contains("--said-by anna"));
+    assert_eq!(values_text(&project), before);
+}
+
+#[test]
+fn an_llm_with_said_by_its_person_approves_without_a_terminal_and_the_journal_names_both() {
+    let project = Project::new();
+    project
+        .run("anna", &["value", "set", "design.massflow", "12.1 kg/s"])
+        .success();
+    project
+        .run(
+            "anna-claude",
+            &["value", "set", "design.massflow", "12.9 kg/s"],
+        )
+        .success();
+    project
+        .run(
+            "anna-claude",
+            &["value", "approve", "design.massflow", "--said-by", "anna"],
+        )
+        .success()
+        .stdout(contains("design.massflow: approved — 12.9 kg/s"));
+    let text = values_text(&project);
+    assert!(text.contains("- value: 12.9\n"), "{text}");
+    assert!(!text.contains("- proposed:"), "{text}");
+    let newest = text
+        .lines()
+        .rfind(|line| line.starts_with("- history:"))
+        .expect("the value has history");
+    assert_eq!(
+        newest,
+        format!("- history: {NOW} anna via anna-claude: set — 12.9 kg/s")
+    );
+
+    let records = project.entry_journal();
+    let last = records.last().expect("the change is in the journal");
+    assert_eq!(last.person, "anna");
+    assert_eq!(last.name, "anna-claude");
+    assert!(last.llm, "{last:?}");
+}
+
+#[test]
+fn an_llm_acts_only_for_the_person_it_acts_for() {
+    let project = Project::new();
+    project
+        .run("anna", &["value", "set", "design.massflow", "12.1 kg/s"])
+        .success();
+    project
+        .run(
+            "anna-claude",
+            &["value", "set", "design.massflow", "12.9 kg/s"],
+        )
+        .success();
+    let before = values_text(&project);
+    project
+        .run(
+            "anna-claude",
+            &["value", "approve", "design.massflow", "--said-by", "ben"],
+        )
+        .failure()
+        .code(1)
+        .stderr(contains("acts for anna only"));
+    assert_eq!(values_text(&project), before);
+}
+
+#[test]
+fn a_worker_decides_nothing_even_with_said_by() {
+    let project = Project::new();
+    project
+        .run("anna", &["value", "set", "design.massflow", "12.1 kg/s"])
+        .success();
+    project
+        .run(
+            "anna-claude",
+            &["value", "set", "design.massflow", "12.9 kg/s"],
+        )
+        .success();
+    let before = values_text(&project);
+    project
+        .command("anna-claude", NOW)
+        .env("DOSSIER_ROLE", "worker")
+        .args(["value", "approve", "design.massflow", "--said-by", "anna"])
+        .assert()
+        .failure()
+        .code(1)
+        .stderr(contains("a worker decides nothing"));
+    assert_eq!(values_text(&project), before);
+}
+
+#[test]
+fn an_llm_with_said_by_its_person_rejects_the_proposal() {
+    let project = Project::new();
+    project
+        .run("anna", &["value", "set", "design.massflow", "12.1 kg/s"])
+        .success();
+    project
+        .run(
+            "anna-claude",
+            &["value", "set", "design.massflow", "12.9 kg/s"],
+        )
+        .success();
+    project
+        .run(
+            "anna-claude",
+            &["value", "reject", "design.massflow", "--said-by", "anna"],
+        )
+        .success()
+        .stdout(contains("design.massflow: rejected — 12.9 kg/s"));
+    let text = values_text(&project);
+    assert!(text.contains("- value: 12.1\n"), "{text}");
+    assert!(!text.contains("- proposed:"), "{text}");
+    assert!(
+        text.contains(&format!(
+            "- history: {NOW} anna via anna-claude: rejected — 12.9 kg/s"
+        )),
+        "{text}"
+    );
 }
 
 #[test]

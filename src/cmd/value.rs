@@ -59,15 +59,21 @@ pub enum Action {
         /// The name of the value
         name: String,
     },
-    /// Approves the proposed value, which comes into force (a person at a terminal)
+    /// Approves the proposed value, which comes into force (a person, or an LLM with --said-by)
     Approve {
         /// The name of the value
         name: String,
+        /// The person who decided this; needed when an LLM runs the command (D57)
+        #[arg(long, value_name = "PERSON")]
+        said_by: Option<String>,
     },
-    /// Rejects the proposed value (a person at a terminal)
+    /// Rejects the proposed value (a person, or an LLM with --said-by)
     Reject {
         /// The name of the value
         name: String,
+        /// The person who decided this; needed when an LLM runs the command (D57)
+        #[arg(long, value_name = "PERSON")]
+        said_by: Option<String>,
     },
 }
 
@@ -127,8 +133,8 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
             },
         ),
         Action::Show { name } => show(&ctx, name),
-        Action::Approve { name } => approve(&ctx, g, name),
-        Action::Reject { name } => reject(&ctx, g, name),
+        Action::Approve { name, said_by } => approve(&ctx, g, name, said_by.as_deref()),
+        Action::Reject { name, said_by } => reject(&ctx, g, name, said_by.as_deref()),
     }
 }
 
@@ -224,10 +230,10 @@ fn show(ctx: &Ctx, name: &str) -> Result<Output> {
     Ok(Output::with(lines.join("\n"), data))
 }
 
-/// Approves the proposed value: it comes into force, named by the person who approves it.
-fn approve(ctx: &Ctx, g: &Global, name: &str) -> Result<Output> {
+/// Approves the proposed value: it comes into force, named by the person who approves it (D57).
+fn approve(ctx: &Ctx, g: &Global, name: &str, said_by: Option<&str>) -> Result<Output> {
     let who = names::resolve(&ctx.cfg, g.agent.as_deref())?;
-    person_at_terminal(&who, "value approve")?;
+    person_at_terminal(&who, "value approve", said_by)?;
     tx::write(ctx, |tx| {
         let (mut file, old) = values::load(&tx.ctx().dossier, &tx.ctx().cfg.code)?;
         let now = tx.time().to_string();
@@ -236,10 +242,10 @@ fn approve(ctx: &Ctx, g: &Global, name: &str) -> Result<Output> {
     })
 }
 
-/// Rejects the proposed value: the proposal is removed and its history line kept.
-fn reject(ctx: &Ctx, g: &Global, name: &str) -> Result<Output> {
+/// Rejects the proposed value: the proposal is removed and its history line kept (D57).
+fn reject(ctx: &Ctx, g: &Global, name: &str, said_by: Option<&str>) -> Result<Output> {
     let who = names::resolve(&ctx.cfg, g.agent.as_deref())?;
-    person_at_terminal(&who, "value reject")?;
+    person_at_terminal(&who, "value reject", said_by)?;
     tx::write(ctx, |tx| {
         let (mut file, old) = values::load(&tx.ctx().dossier, &tx.ctx().cfg.code)?;
         let now = tx.time().to_string();
@@ -535,15 +541,11 @@ fn attached_key(ctx: &Ctx, typed: &str) -> Option<String> {
     attached.then_some(stored)
 }
 
-/// Refuses an LLM (Code::NeedsPerson) and a run with no terminal (Code::NeedsTerminal).
-fn person_at_terminal(who: &Who, command: &str) -> Result<()> {
-    if who.is_llm {
-        return Err(Error::new(
-            Code::NeedsPerson,
-            format!("{command} is for a person; {} is an LLM", who.name),
-        ));
-    }
-    if !term::is_terminal() {
+/// Checks who acts with names::said_by_gate (D57), then refuses a run with no terminal
+/// (Code::NeedsTerminal) unless an LLM carries out its person's decision with `said_by`.
+fn person_at_terminal(who: &Who, command: &str, said_by: Option<&str>) -> Result<()> {
+    let said = names::said_by_gate(who, said_by, command)?;
+    if !said && !term::is_terminal() {
         return Err(Error::new(
             Code::NeedsTerminal,
             "this command must be run by a person at a terminal",
