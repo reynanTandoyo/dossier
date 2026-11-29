@@ -25,6 +25,42 @@ pub fn commit(repo: &Path, path: &Path, message: &str) -> Result<bool> {
     Ok(true)
 }
 
+/// The newest commit of `root` that is not newer than `time` (an RFC 3339 time such as
+/// `2026-11-20T10:00:00+01:00`, passed to git as it is), as its first seven characters, and the
+/// number of commits of HEAD since it (D68, R-REPORT-2). None when git cannot be run, `root` is
+/// not inside a git work tree, no commit is that old, or git's count is not a number.
+pub fn commit_at(root: &Path, time: &str) -> Option<(String, usize)> {
+    if !inside_work_tree(root) {
+        return None;
+    }
+    let output = git(root)
+        .args(["rev-list", "-1"])
+        .arg(format!("--before={time}"))
+        .arg("HEAD")
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let hash = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if hash.is_empty() {
+        return None;
+    }
+    let count = git(root)
+        .args(["rev-list", "--count"])
+        .arg(format!("{hash}..HEAD"))
+        .output()
+        .ok()?;
+    if !count.status.success() {
+        return None;
+    }
+    let since = String::from_utf8_lossy(&count.stdout)
+        .trim()
+        .parse::<usize>()
+        .ok()?;
+    Some((hash.chars().take(7).collect(), since))
+}
+
 /// A `git` command that runs in `repo` with its standard input closed.
 fn git(repo: &Path) -> Command {
     let mut command = Command::new("git");
@@ -122,6 +158,31 @@ mod tests {
             .collect()
     }
 
+    /// Makes an empty commit in `dir` with `subject`, dated `when` (an RFC 3339 time) as author
+    /// and as committer.
+    fn commit_on(dir: &Path, subject: &str, when: &str) {
+        let output = git(dir)
+            .args(["commit", "-q", "--allow-empty", "-m", subject])
+            .env("GIT_AUTHOR_DATE", when)
+            .env("GIT_COMMITTER_DATE", when)
+            .output()
+            .expect("git commit runs");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    /// The full hash that `rev` names in `dir`.
+    fn full_hash(dir: &Path, rev: &str) -> String {
+        let output = git(dir)
+            .args(["rev-parse", rev])
+            .output()
+            .expect("git rev-parse runs");
+        String::from_utf8_lossy(&output.stdout).trim().to_string()
+    }
+
     #[test]
     fn outside_a_repository_nothing_happens() {
         let folder = tempfile::tempdir().expect("temporary folder");
@@ -207,5 +268,75 @@ mod tests {
             error.message
         );
         assert!(subjects(repo.path()).is_empty());
+    }
+
+    #[test]
+    fn a_time_between_two_commits_gives_the_first_commit_and_one_since() {
+        if !git_installed() {
+            return;
+        }
+        let folder = tempfile::tempdir().expect("temporary folder");
+        init_repository(folder.path());
+        commit_on(
+            folder.path(),
+            "T-668 test: first",
+            "2026-11-10T10:00:00+01:00",
+        );
+        commit_on(
+            folder.path(),
+            "T-668 test: second",
+            "2026-11-20T10:00:00+01:00",
+        );
+        let first = full_hash(folder.path(), "HEAD~1");
+
+        let found = commit_at(folder.path(), "2026-11-15T10:00:00+01:00");
+        let short: String = first.chars().take(7).collect();
+        assert_eq!(found, Some((short, 1)));
+    }
+
+    #[test]
+    fn a_time_after_the_last_commit_gives_that_commit_and_zero() {
+        if !git_installed() {
+            return;
+        }
+        let folder = tempfile::tempdir().expect("temporary folder");
+        init_repository(folder.path());
+        commit_on(
+            folder.path(),
+            "T-668 test: first",
+            "2026-11-10T10:00:00+01:00",
+        );
+        commit_on(
+            folder.path(),
+            "T-668 test: second",
+            "2026-11-20T10:00:00+01:00",
+        );
+        let last = full_hash(folder.path(), "HEAD");
+
+        let found = commit_at(folder.path(), "2026-12-01T10:00:00+01:00");
+        let short: String = last.chars().take(7).collect();
+        assert_eq!(found, Some((short, 0)));
+    }
+
+    #[test]
+    fn a_time_before_the_first_commit_gives_none() {
+        if !git_installed() {
+            return;
+        }
+        let folder = tempfile::tempdir().expect("temporary folder");
+        init_repository(folder.path());
+        commit_on(
+            folder.path(),
+            "T-668 test: first",
+            "2026-11-10T10:00:00+01:00",
+        );
+
+        assert_eq!(commit_at(folder.path(), "2026-11-01T10:00:00+01:00"), None);
+    }
+
+    #[test]
+    fn a_folder_that_is_not_a_repository_gives_none() {
+        let folder = tempfile::tempdir().expect("temporary folder");
+        assert_eq!(commit_at(folder.path(), "2026-11-20T10:00:00+01:00"), None);
     }
 }
