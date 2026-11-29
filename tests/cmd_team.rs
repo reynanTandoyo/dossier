@@ -476,7 +476,7 @@ fn member_remove_needs_a_person_at_a_terminal() {
         .failure()
         .code(1)
         .stderr(contains("must be run by a person at a terminal"));
-    // An LLM is refused even at a terminal (DOSSIER_ANSWERS stands in for one).
+    // An LLM without --said-by is refused even at a terminal (DOSSIER_ANSWERS stands in for one).
     project
         .command("anna-claude", NOW)
         .env("DOSSIER_ANSWERS", "yes")
@@ -484,7 +484,7 @@ fn member_remove_needs_a_person_at_a_terminal() {
         .assert()
         .failure()
         .code(1)
-        .stderr(contains("is for a person; anna-claude is an LLM"));
+        .stderr(contains("--said-by anna"));
 
     assert_eq!(members_of(&team.dossier), owned(&["anna", "tony"]));
     assert_eq!(team_journal(&team).len(), before);
@@ -532,6 +532,100 @@ fn member_remove_by_a_person_at_a_terminal_removes_the_member_and_journals_it() 
         .stderr(contains("nobody is not a member"));
     assert_eq!(members_of(&team.dossier), owned(&["anna"]));
     assert_eq!(team_journal(&team).len(), before + 1);
+}
+
+#[test]
+fn member_remove_by_an_llm_without_said_by_is_refused_and_nothing_changes() {
+    let project = Project::new();
+    let team = linked_team(&project);
+    project
+        .run("anna", &["team", "member", "add", "tony"])
+        .success();
+    let before = team_journal(&team).len();
+
+    project
+        .command("anna-claude", NOW)
+        .args(["team", "member", "remove", "tony"])
+        .assert()
+        .failure()
+        .code(1)
+        .stderr(contains("--said-by anna"));
+
+    assert_eq!(members_of(&team.dossier), owned(&["anna", "tony"]));
+    assert_eq!(team_journal(&team).len(), before);
+}
+
+#[test]
+fn member_remove_by_an_llm_with_said_by_its_person_removes_the_member_and_journals_both() {
+    let project = Project::new();
+    let team = linked_team(&project);
+    project
+        .run("anna", &["team", "member", "add", "tony"])
+        .success();
+    let before = team_journal(&team).len();
+
+    // No terminal and no answers: the person's yes is given in the session, so nothing is asked.
+    project
+        .command("anna-claude", NOW)
+        .args(["team", "member", "remove", "tony", "--said-by", "anna"])
+        .assert()
+        .success()
+        .stdout("removed member tony\n")
+        .stderr("");
+    assert_eq!(members_of(&team.dossier), owned(&["anna"]));
+
+    let records = team_journal(&team);
+    assert_eq!(records.len(), before + 1);
+    let record = records
+        .last()
+        .expect("the removal is in the team's journal");
+    assert_eq!(record.detail, "member tony removed");
+    assert_eq!(record.person, "anna");
+    assert_eq!(record.name, "anna-claude");
+    assert!(record.llm);
+}
+
+#[test]
+fn member_remove_by_an_llm_said_by_another_person_is_refused_and_nothing_changes() {
+    let project = Project::new();
+    let team = linked_team(&project);
+    project
+        .run("anna", &["team", "member", "add", "tony"])
+        .success();
+    let before = team_journal(&team).len();
+
+    project
+        .command("anna-claude", NOW)
+        .args(["team", "member", "remove", "tony", "--said-by", "ben"])
+        .assert()
+        .failure()
+        .code(1)
+        .stderr(contains("acts for anna only"));
+
+    assert_eq!(members_of(&team.dossier), owned(&["anna", "tony"]));
+    assert_eq!(team_journal(&team).len(), before);
+}
+
+#[test]
+fn member_remove_by_an_llm_in_a_worker_session_is_refused_and_nothing_changes() {
+    let project = Project::new();
+    let team = linked_team(&project);
+    project
+        .run("anna", &["team", "member", "add", "tony"])
+        .success();
+    let before = team_journal(&team).len();
+
+    project
+        .command("anna-claude", NOW)
+        .env("DOSSIER_ROLE", "worker")
+        .args(["team", "member", "remove", "tony", "--said-by", "anna"])
+        .assert()
+        .failure()
+        .code(1)
+        .stderr(contains("a worker decides nothing"));
+
+    assert_eq!(members_of(&team.dossier), owned(&["anna", "tony"]));
+    assert_eq!(team_journal(&team).len(), before);
 }
 
 #[test]
@@ -853,7 +947,7 @@ fn name_remove_needs_a_person_at_a_terminal() {
         .failure()
         .code(1)
         .stderr(contains("must be run by a person at a terminal"));
-    // An LLM is refused even at a terminal (DOSSIER_ANSWERS stands in for one).
+    // An LLM without --said-by is refused even at a terminal (DOSSIER_ANSWERS stands in for one).
     project
         .command("anna-claude", NOW)
         .env("DOSSIER_ANSWERS", "yes")
@@ -861,7 +955,7 @@ fn name_remove_needs_a_person_at_a_terminal() {
         .assert()
         .failure()
         .code(1)
-        .stderr(contains("is for a person; anna-claude is an LLM"));
+        .stderr(contains("--said-by anna"));
 
     assert_eq!(names_of(&team.dossier), owned(&["Dr. Weber"]));
     assert_eq!(team_journal(&team).len(), before);
@@ -926,6 +1020,35 @@ fn name_remove_by_a_person_at_a_terminal_removes_the_name_and_journals_it() {
         .stderr(contains("nobody is not a plain name"));
     assert_eq!(names_of(&team.dossier), owned(&[]));
     assert_eq!(team_journal(&team).len(), before + 1);
+}
+
+#[test]
+fn name_remove_by_an_llm_with_said_by_its_person_removes_the_name_and_journals_both() {
+    let project = Project::new();
+    let team = linked_team(&project);
+    project
+        .run("anna", &["team", "name", "add", "Dr. Weber"])
+        .success();
+    let before = team_journal(&team).len();
+
+    project
+        .command("anna-claude", NOW)
+        .args(["team", "name", "remove", "Dr. Weber", "--said-by", "anna"])
+        .assert()
+        .success()
+        .stdout("removed name Dr. Weber\n")
+        .stderr("");
+    assert_eq!(names_of(&team.dossier), owned(&[]));
+
+    let records = team_journal(&team);
+    assert_eq!(records.len(), before + 1);
+    let record = records
+        .last()
+        .expect("the removal is in the team's journal");
+    assert_eq!(record.detail, "name Dr. Weber removed");
+    assert_eq!(record.person, "anna");
+    assert_eq!(record.name, "anna-claude");
+    assert!(record.llm);
 }
 
 #[test]

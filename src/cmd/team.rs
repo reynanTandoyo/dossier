@@ -84,10 +84,13 @@ pub enum MemberAction {
         /// The username, such as tony: one word, with no space
         username: String,
     },
-    /// Removes a member; a person at a terminal does it
+    /// Removes a member; a person does it, or an LLM with --said-by
     Remove {
         /// The username of the member, in any case
         username: String,
+        /// The person who decided this; needed when an LLM runs the command (D57)
+        #[arg(long, value_name = "PERSON")]
+        said_by: Option<String>,
     },
 }
 
@@ -100,10 +103,13 @@ pub enum NameAction {
         /// The name as entries write it: not empty, and without a tab or a line break
         name: String,
     },
-    /// Removes a plain name; a person at a terminal does it
+    /// Removes a plain name; a person does it, or an LLM with --said-by
     Remove {
         /// The name, in any case
         name: String,
+        /// The person who decided this; needed when an LLM runs the command (D57)
+        #[arg(long, value_name = "PERSON")]
+        said_by: Option<String>,
     },
 }
 
@@ -315,7 +321,9 @@ fn member(ctx: Ctx, g: &Global, action: &MemberAction) -> Result<Output> {
     let who = names::resolve(&ctx.cfg, g.agent.as_deref())?;
     match action {
         MemberAction::Add { username } => add_member(&ctx, &who, username),
-        MemberAction::Remove { username } => remove_member(&ctx, &who, username),
+        MemberAction::Remove { username, said_by } => {
+            remove_member(&ctx, &who, username, said_by.as_deref())
+        }
     }
 }
 
@@ -345,18 +353,15 @@ fn add_member(ctx: &Ctx, who: &Who, username: &str) -> Result<Output> {
     )
 }
 
-/// Removes `username` from the members. Only a person may do it, at a terminal (R-TEAM-7): an
-/// LLM is Code::NeedsPerson, a run without a terminal Code::NeedsTerminal. The member must exist
-/// (Code::NotFound, names compared ignoring case). The last member stays: nobody could add a
-/// member after it, so it is Code::Refused. With --dry-run nothing is written.
-fn remove_member(ctx: &Ctx, who: &Who, username: &str) -> Result<Output> {
-    if who.is_llm {
-        return Err(Error::new(
-            Code::NeedsPerson,
-            format!("team member remove is for a person; {} is an LLM", who.name),
-        ));
-    }
-    if !term::is_terminal() {
+/// Removes `username` from the members. A person does it at a terminal, or an LLM carries out its
+/// person's decision with `said_by` (R-TEAM-7, D57): names::said_by_gate refuses an LLM without
+/// it, or with another person's name (Code::NeedsPerson), and a run without a terminal and without
+/// `said_by` is Code::NeedsTerminal. The member must exist (Code::NotFound, names compared ignoring
+/// case). The last member stays: nobody could add a member after it, so it is Code::Refused. With
+/// --dry-run nothing is written.
+fn remove_member(ctx: &Ctx, who: &Who, username: &str, said_by: Option<&str>) -> Result<Output> {
+    let said = names::said_by_gate(who, said_by, "team member remove")?;
+    if !said && !term::is_terminal() {
         return Err(Error::new(
             Code::NeedsTerminal,
             "team member remove must be run by a person at a terminal",
@@ -405,7 +410,7 @@ fn plain_name(ctx: Ctx, g: &Global, action: &NameAction) -> Result<Output> {
     let who = names::resolve(&ctx.cfg, g.agent.as_deref())?;
     match action {
         NameAction::Add { name } => add_name(&ctx, &who, name),
-        NameAction::Remove { name } => remove_name(&ctx, &who, name),
+        NameAction::Remove { name, said_by } => remove_name(&ctx, &who, name, said_by.as_deref()),
     }
 }
 
@@ -436,18 +441,13 @@ fn add_name(ctx: &Ctx, who: &Who, name: &str) -> Result<Output> {
     )
 }
 
-/// Removes the plain name `name` from the team's names. Only a person may do it, at a terminal
-/// (R-TEAM-7), as for the members: an LLM is Code::NeedsPerson, a run without a terminal
-/// Code::NeedsTerminal. The name must be listed (Code::NotFound, names compared ignoring case).
-/// With --dry-run nothing is written.
-fn remove_name(ctx: &Ctx, who: &Who, name: &str) -> Result<Output> {
-    if who.is_llm {
-        return Err(Error::new(
-            Code::NeedsPerson,
-            format!("team name remove is for a person; {} is an LLM", who.name),
-        ));
-    }
-    if !term::is_terminal() {
+/// Removes the plain name `name` from the team's names. As for the members, a person does it at a
+/// terminal, or an LLM carries out its person's decision with `said_by` (R-TEAM-7, D57): see
+/// `remove_member` for the refusals. The name must be listed (Code::NotFound, names compared
+/// ignoring case). With --dry-run nothing is written.
+fn remove_name(ctx: &Ctx, who: &Who, name: &str, said_by: Option<&str>) -> Result<Output> {
+    let said = names::said_by_gate(who, said_by, "team name remove")?;
+    if !said && !term::is_terminal() {
         return Err(Error::new(
             Code::NeedsTerminal,
             "team name remove must be run by a person at a terminal",
