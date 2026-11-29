@@ -317,6 +317,11 @@ pub fn of(command: &str) -> Option<[&'static str; 3]> {
             "dossier confidential add 'Example Customer'",
             "dossier confidential scan",
         ],
+        "names-check" => [
+            "dossier names-check",
+            "dossier names-check --all",
+            "dossier names-check --install-hook",
+        ],
         "promote" => [
             "dossier promote LES-004",
             "dossier promote FND-007 --as lesson",

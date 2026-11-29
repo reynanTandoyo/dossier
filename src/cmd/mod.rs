@@ -43,6 +43,7 @@ pub mod link;
 pub mod list;
 pub mod log;
 pub mod map;
+pub mod names_check;
 pub mod pack;
 pub mod people;
 pub mod problem;

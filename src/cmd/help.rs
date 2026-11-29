@@ -21,7 +21,7 @@ pub struct Args {
 
 /// Every command of all phases of docs/design.md, in the order of the help overview, each with a
 /// description of at most five words.
-pub const COMMANDS: [(&str, &str); 94] = [
+pub const COMMANDS: [(&str, &str); 95] = [
     ("init", "Creates the dossier folder here"),
     ("where", "Shows folders and project code"),
     ("people", "Adds or extends a person"),
@@ -86,6 +86,7 @@ pub const COMMANDS: [(&str, &str); 94] = [
     ("skill", "Installs the Claude Code skill"),
     ("team", "Shows or changes team settings"),
     ("confidential", "Manages confidential terms"),
+    ("names-check", "Checks a commit for names"),
     ("promote", "Copies an entry to the team"),
     ("close", "Sorts findings for promotion"),
     ("howto", "Records a how-to"),

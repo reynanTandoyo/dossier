@@ -572,6 +572,7 @@ fn help_without_a_topic_lists_every_command_in_order() {
             "skill",
             "team",
             "confidential",
+            "names-check",
             "promote",
             "close",
             "howto",
