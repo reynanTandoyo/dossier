@@ -529,7 +529,7 @@ follow the same pattern from version 1.4.1.)
 - **R-TEAM-5 SHOULD** `dossier team summary` shows the team dossier: entries per kind and status,
   drafts waiting, entries due for review, and the newest ten entries.
 - **R-TEAM-7 MUST** Only members write to the team dossier. `team member add <person> [--llm
-  <name>]…` and `team member remove <person>` (a person at a terminal) keep the list of members
+  <name>]…` and `team member remove <person>` (a person, or an LLM with `--said-by`, R-SAID-1) keep the list of members
   in the team settings, each change with who and when (D29). (Owner, 2026-11-21.)
 - **R-TEAM-6 SHOULD** When the team dossier is a git repository, every command that changes it
   also commits the change with a subject naming the command and the entry. `dossier` never

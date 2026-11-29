@@ -782,7 +782,7 @@ Since version 1.0, guard also refuses the first edit of a file in a session when
 | `confirm` | `<ID> --by <who and how>` | a person: an assumption to confirmed |
 | `refute` | `<ID> --by <who and how>` | a person at a terminal: an assumption to wrong; marks what rests on it and prints it |
 | `cleared` | `<ID or path> --assumption <ID> --note <t>` | a person: removes one `rests-on` mark |
-| `value` | `set <name> <value> [--dimensionless] [--source <t>] [--note <t>] [--key] [--said-by <person>]`, `show <name>`, `approve <name>`, `reject <name>` | key values; approve and reject: a person at a terminal |
+| `value` | `set <name> <value> [--dimensionless] [--source <t>] [--note <t>] [--key] [--said-by <person>]`, `show <name>`, `approve <name>`, `reject <name>` | key values; approve and reject: a person, or an LLM with `--said-by <person>` (D57) |
 | `values` | `[<prefix>] [--on <date>]` | the values in force |
 | `attach` | `<task> <path>… --role <role> [--note <t>] [--from <path>…]`, or `<task> --moved <old> <new>` | adds or moves files of a task |
 | `detach` | `<task> <path>` | sets `detached` |
@@ -931,7 +931,7 @@ pub fn documents(root: &Path) -> Result<Vec<Doc>>;
 | Command | Arguments | Result |
 |---|---|---|
 | `init` | also `--team-dossier`, `--with-team <path>`, `--past`, `--in <folder>` | a team dossier; a project linked to its team and registered in `projects.md`; a finished project |
-| `team` | (none), `use <path>`, `member add <username>`, `member remove <username>`, `name add <name>`, `name remove <name>` | the team settings; removing needs a person at a terminal |
+| `team` | (none), `use <path>`, `member add <username>`, `member remove <username>`, `name add <name>`, `name remove <name>` | the team settings; removing needs a person, or an LLM with `--said-by <person>` (D57) |
 | `confidential` | `add <term>`, `remove <term>`, `list`, `none --yes`, `scan` | confidential terms; remove and none: a person at a terminal |
 | `promote` | `<ID> [--as lesson\|howto]` | copies a project entry into the team dossier as a draft, after the check |
 | `close` | — | a decider at a terminal sorts the approved findings, lessons and how-tos not yet promoted |
