@@ -13463,10 +13463,8 @@
 - note (2026-11-29, planner): added
 
 ### T-644 · The report command: registered, with help line and examples
-- status: claimed
+- status: done
 - owner: worker-T-644
-- claimed: 2026-11-29T22:50+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-643
 - why: A new command is registered in the shared command lists; the next task fills in what it does.
@@ -13481,11 +13479,17 @@
   5. Run cargo test --test cmd_agents and cargo test --test cmd_help, then the full checks.
 - accept: report is a registered command with a help line and examples and still answers not available yet.
 - verify: cargo test --test cmd_agents && cargo test --test cmd_help
+- verified: 2026-11-29
+- commit: bc34dcf
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-644): done — done by worker; full suite passed in its worktree
 
 ### T-645 · report: load the model and write the page
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-645
+- claimed: 2026-11-29T23:14+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-643
 - why: The command and the model are registered but do nothing yet (R-REPORT-1, R-REPORT-4, R-REPORT-5).
@@ -13503,10 +13507,8 @@
 - note (2026-11-29, planner): added
 
 ### T-646 · report: the header with the counts
-- status: claimed
+- status: done
 - owner: worker-T-646
-- claimed: 2026-11-29T22:49+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: The first thing on the page says which project it is, when it was made and how big it is (R-REPORT-2).
@@ -13519,13 +13521,15 @@
   3. Run cargo test --lib report::header.
 - accept: header::render gives the code, the snapshot time and one count line per kind.
 - verify: cargo test --lib report::header
+- verified: 2026-11-29
+- commit: 6229111
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-646): done — done by worker; full suite passed in its worktree
 
 ### T-647 · report: Needs you
-- status: claimed
+- status: done
 - owner: worker-T-647
-- claimed: 2026-11-29T22:49+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: The owner after a week away first wants to know what waits for a person (R-REPORT-2).
@@ -13538,13 +13542,15 @@
   3. Run cargo test --lib report::needs.
 - accept: needs::render lists the six groups, and says Nothing needs you. when all are empty.
 - verify: cargo test --lib report::needs
+- verified: 2026-11-29
+- commit: b54fe33
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-647): done — done by worker; full suite passed in its worktree
 
 ### T-648 · report: Last 7 days
-- status: claimed
+- status: done
 - owner: worker-T-648
-- claimed: 2026-11-29T22:49+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: A person back after a week wants to see what happened in the project (R-REPORT-2).
@@ -13557,13 +13563,15 @@
   3. Run cargo test --lib report::recent.
 - accept: recent::render groups the events of the last 7 days by date, newest first, and folds the older ones.
 - verify: cargo test --lib report::recent
+- verified: 2026-11-29
+- commit: 37f73a2
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-648): done — done by worker; full suite passed in its worktree
 
 ### T-649 · report: Decisions in force by topic
-- status: claimed
+- status: done
 - owner: worker-T-649
-- claimed: 2026-11-29T22:49+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: A newcomer needs the rules of the project, grouped by what they are about (R-REPORT-2).
@@ -13576,11 +13584,17 @@
   3. Run cargo test --lib report::decisions.
 - accept: decisions::render groups the approved decisions by topic with their decision and reason, and lists what was ruled out.
 - verify: cargo test --lib report::decisions
+- verified: 2026-11-29
+- commit: 71dbe5e
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-649): done — done by worker; full suite passed in its worktree
 
 ### T-650 · Planner rules: dossier report --html gives an overview
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-650
+- claimed: 2026-11-29T23:14+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-643
 - why: An LLM whose person asks for an overview must know the command (D66).
