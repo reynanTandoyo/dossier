@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.4.3**
+**Status: v1.5.0**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1327,6 +1327,28 @@ that `sweep` prints and `dossier help planner` now name it next to `--as refines
 
 After an upgrade, run `dossier agents install --yes` once in each project.
 
+### What version 1.5 adds
+
+Tags now help search (decision D67). A tag is a weak link: it groups entries that are about the
+same thing.
+
+- **Tag words count in the ranking.** A search word that has the stem of a word of a tag counts
+  three times its weight, in `search`, `decide`, `learn` and `brief --task`: a tag
+  `multiplexing` makes an entry about one ssh connection per command findable by that word, and
+  the tag `team-dossier` is found by `team` and by `dossier`. It counts only for a word that
+  the title and the text of the entry do not hold; a word that is in the text counts as text, so
+  nothing is counted twice. Before this, a tag counted only when the search itself named tags.
+- **`dossier topics --tags`** lists the tags in use with their counts, the most used first, and
+  marks tags that look alike, such as `team` and `team-dossier` (`(like: team-dossier)`). A tag
+  used once can never connect two entries; the list shows which tags are worth reusing. The
+  rules for LLMs (`dossier help planner`) name this command.
+- For developers: `cargo test --test ranking_bench -- --ignored --nocapture` showed the effect
+  on this project's own dossier: the pairs of related entries found among the first ten rose
+  from 139 to 141 of 146, and the searches of the fixture found their entry in the first three
+  results as often as before (14 of 18).
+
+After an upgrade, run `dossier agents install --yes` once in each project.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1537,7 +1559,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.4.3
+dossier on the server: 1.5.0
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
