@@ -1,6 +1,7 @@
 //! *Findings and dead ends* on the overview page (R-REPORT-2): the approved findings, dead ends
 //! apart. Each entry is a card; a dead end with a condition to look again shows that condition
-//! before its card.
+//! before its card. A finding that has a commit in the model (D68) says which commit was the
+//! newest at its date, and how many commits ago that was, before its card.
 
 use super::{Model, card, escape, section};
 use crate::entry::{Kind, Status};
@@ -59,9 +60,28 @@ fn group(model: &Model, heading: &str, mut items: Vec<&Item>) -> String {
                 escape(&condition)
             ));
         }
+        out.push_str(&code_then(model, item));
         out.push_str(&card(model, item, &["Observation", "Evidence"]));
     }
     out
+}
+
+/// The muted line that says which commit was the newest when the entry was written, and how far
+/// the project has moved since (D68): `code then: <hash>, the current commit`, `1 commit ago` or
+/// `<n> commits ago`. Empty when the model has no commit for the entry.
+fn code_then(model: &Model, item: &Item) -> String {
+    let Some(commit) = model.commits.get(&item.entry.id()) else {
+        return String::new();
+    };
+    let behind = match commit.behind {
+        0 => "the current commit".to_string(),
+        1 => "1 commit ago".to_string(),
+        n => format!("{n} commits ago"),
+    };
+    format!(
+        "<p class=\"muted\">code then: {}, {behind}</p>\n",
+        escape(&commit.hash)
+    )
 }
 
 /// The time an entry was created; `None` when the field is missing or does not parse.
@@ -73,6 +93,7 @@ fn created(item: &Item) -> Option<DateTime<FixedOffset>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::report::Commit;
     use crate::report::testkit::{item, model};
 
     #[test]
@@ -228,5 +249,86 @@ mod tests {
         assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
         assert!(html.contains("revisit if: &lt;script&gt;x&lt;/script&gt;"));
         assert!(html.contains("<pre>&lt;script&gt;y&lt;/script&gt;</pre>"));
+    }
+
+    /// A model with one approved finding `FND-001` whose commit is `abc1234`, `behind` commits
+    /// before HEAD.
+    fn with_commit(behind: usize) -> Model {
+        let mut m = model(vec![item(
+            Kind::Finding,
+            "FND-001",
+            "approved",
+            "Seal wear",
+            &[],
+            &[("Observation", "It wore")],
+        )]);
+        m.commits.insert(
+            "FND-001".to_string(),
+            Commit {
+                hash: "abc1234".to_string(),
+                behind,
+            },
+        );
+        m
+    }
+
+    #[test]
+    fn a_finding_says_which_commit_was_newest_at_its_date() {
+        let html = render(&with_commit(12));
+        assert!(html.contains("<p class=\"muted\">code then: abc1234, 12 commits ago</p>"));
+        let html = render(&with_commit(1));
+        assert!(html.contains("<p class=\"muted\">code then: abc1234, 1 commit ago</p>"));
+        let html = render(&with_commit(0));
+        assert!(html.contains("<p class=\"muted\">code then: abc1234, the current commit</p>"));
+        let line = html.find("code then:").expect("the commit line");
+        assert!(line < html.find("id=\"e-FND-001\"").expect("FND-001 has a card"));
+    }
+
+    #[test]
+    fn a_finding_that_is_not_in_the_commit_map_shows_no_such_line() {
+        let m = model(vec![item(
+            Kind::Finding,
+            "FND-001",
+            "approved",
+            "Seal wear",
+            &[],
+            &[("Observation", "It wore")],
+        )]);
+        assert!(!render(&m).contains("code then"));
+    }
+
+    #[test]
+    fn a_dead_end_shows_the_commit_line_after_its_revisit_if_line() {
+        let mut m = model(vec![item(
+            Kind::Finding,
+            "FND-001",
+            "approved",
+            "Seal wear",
+            &[
+                ("outcome", "dead end"),
+                ("revisit-if", "The supplier ships a seal"),
+            ],
+            &[("Observation", "It wore")],
+        )]);
+        m.commits.insert(
+            "FND-001".to_string(),
+            Commit {
+                hash: "abc1234".to_string(),
+                behind: 3,
+            },
+        );
+        let html = render(&m);
+        let revisit = html
+            .find("<p class=\"muted\">revisit if: The supplier ships a seal</p>")
+            .expect("the revisit-if line");
+        let code = html
+            .find("<p class=\"muted\">code then: abc1234, 3 commits ago</p>")
+            .expect("the commit line");
+        let card = html.find("id=\"e-FND-001\"").expect("FND-001 has a card");
+        assert!(
+            revisit < code,
+            "the commit line comes after the revisit-if line"
+        );
+        assert!(code < card, "and before the card");
     }
 }
