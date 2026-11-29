@@ -55,6 +55,7 @@ pub mod refute;
 pub mod reject;
 pub mod remove;
 pub mod reopen;
+pub mod report;
 pub mod restore;
 pub mod retire;
 pub mod retitle;

@@ -137,6 +137,11 @@ pub fn of(command: &str) -> Option<[&'static str; 3]> {
             "dossier status --milestone T-130",
             "dossier status --since last --keep",
         ],
+        "report" => [
+            "dossier report --html",
+            "dossier report --html --open",
+            "dossier report --html --out overview.html",
+        ],
         "review-task" => [
             "dossier review-task T-042",
             "dossier review-task T-043 --json",

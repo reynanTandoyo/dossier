@@ -136,6 +136,28 @@ fn help_sweep_prints_the_description_and_three_example_lines() {
 }
 
 #[test]
+fn help_report_prints_the_description_and_three_example_lines() {
+    let folder = tempfile::tempdir().unwrap();
+    let output = help(folder.path(), &["report"])
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let text = String::from_utf8(output).expect("the standard output is UTF-8");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 6, "{text}");
+    assert_eq!(lines[0], "report: Writes an overview page");
+    assert_eq!(lines[1], "Examples (PowerShell):");
+    assert_eq!(lines[4], "Example (Linux shell):");
+    for example in [lines[2], lines[3], lines[5]] {
+        assert!(
+            example.trim_start().starts_with("dossier report"),
+            "{example}"
+        );
+    }
+}
+
+#[test]
 fn help_as_json_gives_the_command_description_and_its_three_examples() {
     let folder = tempfile::tempdir().unwrap();
     let output = help(folder.path(), &["decide", "--json"])

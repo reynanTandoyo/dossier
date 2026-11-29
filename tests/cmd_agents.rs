@@ -529,6 +529,7 @@ fn help_without_a_topic_lists_every_command_in_order() {
             "reopen",
             "brief",
             "status",
+            "report",
             "check",
             "agents",
             "help",

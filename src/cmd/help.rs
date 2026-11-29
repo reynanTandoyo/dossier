@@ -21,7 +21,7 @@ pub struct Args {
 
 /// Every command of all phases of docs/design.md, in the order of the help overview, each with a
 /// description of at most five words.
-pub const COMMANDS: [(&str, &str); 93] = [
+pub const COMMANDS: [(&str, &str); 94] = [
     ("init", "Creates the dossier folder here"),
     ("where", "Shows folders and project code"),
     ("people", "Adds or extends a person"),
@@ -51,6 +51,7 @@ pub const COMMANDS: [(&str, &str); 93] = [
     ("reopen", "Reopens an entry for revision"),
     ("brief", "Gives session or task context"),
     ("status", "Shows the project's current state"),
+    ("report", "Writes an overview page"),
     ("check", "Lists problems, one line each"),
     ("agents", "Installs or checks AGENTS.md rules"),
     ("help", "Shows overview or agent rules"),
