@@ -371,7 +371,13 @@ fn the_page_escapes_the_markup_of_a_title_and_loads_nothing_from_outside() {
     let project = full_project();
     let page = page_of(&project);
     assert!(page.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
-    assert!(!page.contains("<script"), "the page holds a script");
+    assert!(!page.contains("<script>alert(1)"), "the title is markup");
+    assert_eq!(
+        page.matches("<script").count(),
+        1,
+        "the page holds more than the inline script"
+    );
+    assert!(!page.contains("<script src"), "the page loads a script");
     for forbidden in ["http", "src=", "<link"] {
         assert!(!page.contains(forbidden), "the page holds {forbidden:?}");
     }
@@ -500,8 +506,13 @@ fn the_second_slice_holds_its_parts_in_order_and_links_the_cards() {
         "the parts are in the order of R-REPORT-2"
     );
 
-    // Still no script, no outside address and no outside file.
-    assert!(!page.contains("<script"), "the page holds a script");
+    // One inline script, no outside address and no outside file.
+    assert_eq!(
+        page.matches("<script").count(),
+        1,
+        "the page holds more than the inline script"
+    );
+    assert!(!page.contains("<script src"), "the page loads a script");
     for forbidden in ["http", "src=", "<link"] {
         assert!(!page.contains(forbidden), "the page holds {forbidden:?}");
     }

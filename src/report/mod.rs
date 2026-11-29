@@ -2,7 +2,9 @@
 //! self-contained HTML page for the current project, built from a `Model` that is read once.
 //! Every part of the page is one module with one `render` function; `page` joins them in the
 //! order of R-REPORT-2. Values of an entry are always escaped (`escape`), and the page loads
-//! nothing from outside.
+//! nothing from outside. The page is complete without a script; it carries one inline script
+//! (`script.js`) for controls only: a search box, a filter by kind, expand and collapse all and
+//! a light and dark button (R-REPORT-1).
 
 mod assumptions;
 mod codemap;
@@ -28,6 +30,9 @@ use crate::store::Item;
 
 /// The stylesheet of the page: light and dark by the system setting, no external file.
 const STYLE: &str = include_str!("style.css");
+
+/// The one inline script of the page: controls only, plain JavaScript, nothing from outside.
+const SCRIPT: &str = include_str!("script.js");
 
 /// `text` with `&`, `<`, `>`, `"` and `'` written as character references, so that the text of an
 /// entry can never become markup.
@@ -63,7 +68,8 @@ pub fn section(id: &str, title: &str, body: &str) -> String {
 
 /// The whole page: the doctype, a head with the title `<code> · overview` and the stylesheet, and
 /// in `<main>` the header, *Needs you*, *Last 7 days* and *Decisions in force*, each left out
-/// when it has nothing to show.
+/// when it has nothing to show. Directly before `</body>` is the one inline `<script>` of the
+/// controls (R-REPORT-1); the page is complete without it.
 pub fn page(model: &Model) -> String {
     let parts = [
         header::render(model),
@@ -87,7 +93,7 @@ pub fn page(model: &Model) -> String {
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
          <title>{} · overview</title>\n<style>\n{STYLE}</style>\n</head>\n<body>\n<main>\n{body}\
          <p class=\"note\">A snapshot of {}. Ask your LLM to run <code>dossier report --html</code> \
-         for a new one.</p>\n</main>\n</body>\n</html>\n",
+         for a new one.</p>\n</main>\n<script>\n{SCRIPT}</script>\n</body>\n</html>\n",
         escape(&model.code),
         escape(&model.generated),
     )
@@ -297,9 +303,39 @@ mod tests {
         assert!(page.starts_with("<!doctype html>"));
         assert!(page.contains("<title>P-001 · overview</title>"));
         assert!(page.contains("A snapshot of 2026-11-29T10:00:00+01:00"));
-        for forbidden in ["http", "src=", "<link", "<script", "@import", "url("] {
+        for forbidden in ["http", "src=", "<link", "@import", "url("] {
             assert!(!page.contains(forbidden), "{forbidden} in the page");
         }
+        assert_eq!(page.matches("<script").count(), 1, "one script");
+        assert!(page.contains("<script>\n(function"));
+        assert!(page.contains("</script>\n</body>"));
+    }
+
+    #[test]
+    fn the_script_builds_no_markup_and_reaches_nothing_outside() {
+        for forbidden in [
+            "eval(",
+            "Function(",
+            "innerHTML",
+            "outerHTML",
+            "document.write",
+            "fetch(",
+            "XMLHttpRequest",
+            "import ",
+            "http",
+        ] {
+            assert!(!SCRIPT.contains(forbidden), "{forbidden} in the script");
+        }
+        // Every use of the storage sits inside a `try` block: after the last `try {` before it
+        // there is no `catch`.
+        let mut seen = 0;
+        for (at, _) in SCRIPT.match_indices("localStorage") {
+            seen += 1;
+            let before = &SCRIPT[..at];
+            let open = before.rfind("try {").expect("a try before the storage");
+            assert!(!before[open..].contains("catch"), "storage outside a try");
+        }
+        assert!(seen > 0, "the script keeps the theme");
     }
 
     #[test]
