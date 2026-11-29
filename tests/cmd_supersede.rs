@@ -8,6 +8,9 @@ mod common;
 use common::Project;
 use predicates::str::contains;
 
+/// The fixed clock of `common::Project`, as it appears in the fields and history lines.
+const NOW: &str = "2026-11-20T10:00:00+01:00";
+
 /// The text of the entry file with `id`.
 fn entry_text(project: &Project, id: &str) -> String {
     std::fs::read_to_string(project.entry_file(id)).expect("the entry file")
@@ -163,7 +166,7 @@ fn an_llm_cannot_supersede_and_nothing_is_written() {
         .run("anna-claude", &["supersede", "DEC-001", "--by", "DEC-002"])
         .failure()
         .code(1)
-        .stderr(contains("supersede is for a person; anna-claude is an LLM"));
+        .stderr(contains("--said-by anna"));
 
     assert_eq!(entry_text(&project, "DEC-001"), old_before);
     assert!(!entry_text(&project, "DEC-002").contains("- supersedes:"));
@@ -265,4 +268,107 @@ fn the_time_of_the_run_is_the_valid_until_time() {
     let old = entry_text(&project, "DEC-001");
     assert!(old.contains("\n- valid-until: 2026-12-01T08:30:00+01:00\n"));
     assert!(old.contains("- history: 2026-12-01T08:30:00+01:00 anna: superseded — by DEC-002"));
+}
+
+#[test]
+fn an_llm_with_said_by_supersedes_for_its_person_without_a_terminal_or_a_question() {
+    let project = Project::new();
+    decide(&project, "Use the transient runs.");
+    decide(&project, "Use the transient runs with a finer tail.");
+
+    // No answers are prepared and no terminal is attached, so nothing can be asked: the entry is
+    // superseded as the person decided (D57).
+    project
+        .command("anna-claude", NOW)
+        .args([
+            "supersede",
+            "DEC-001",
+            "--by",
+            "DEC-002",
+            "--said-by",
+            "anna",
+        ])
+        .assert()
+        .success()
+        .stdout("DEC-001: superseded by DEC-002\n")
+        .stderr("");
+
+    let old = entry_text(&project, "DEC-001");
+    assert!(old.contains("\n- status: superseded\n"));
+    assert!(old.contains("\n- superseded-by: DEC-002\n"));
+    assert_eq!(
+        history_lines(&old).last().copied(),
+        Some("- history: 2026-11-20T10:00:00+01:00 anna via anna-claude: superseded — by DEC-002")
+    );
+    let new = entry_text(&project, "DEC-002");
+    assert!(new.contains("\n- supersedes: DEC-001\n"));
+    assert_eq!(
+        history_lines(&new).last().copied(),
+        Some(
+            "- history: 2026-11-20T10:00:00+01:00 anna via anna-claude: changed — supersedes DEC-001"
+        )
+    );
+
+    let journal = supersede_journal(&project);
+    assert_eq!(journal.len(), 2, "one journal line per file: {journal:?}");
+    for line in &journal {
+        assert!(line.contains("\"person\":\"anna\""), "{line}");
+        assert!(line.contains("\"name\":\"anna-claude\""), "{line}");
+        assert!(line.contains("\"llm\":true"), "{line}");
+    }
+}
+
+#[test]
+fn an_llm_with_said_by_for_another_person_cannot_supersede_and_nothing_is_written() {
+    let project = Project::new();
+    decide(&project, "Use the transient runs.");
+    decide(&project, "Use the transient runs with a finer tail.");
+    let old_before = entry_text(&project, "DEC-001");
+    let new_before = entry_text(&project, "DEC-002");
+
+    project
+        .command("anna-claude", NOW)
+        .args([
+            "supersede",
+            "DEC-001",
+            "--by",
+            "DEC-002",
+            "--said-by",
+            "ben",
+        ])
+        .assert()
+        .code(1)
+        .stderr(contains("acts for anna only"));
+
+    assert_eq!(entry_text(&project, "DEC-001"), old_before);
+    assert_eq!(entry_text(&project, "DEC-002"), new_before);
+    assert!(supersede_journal(&project).is_empty());
+}
+
+#[test]
+fn a_worker_session_supersedes_nothing_even_with_said_by() {
+    let project = Project::new();
+    decide(&project, "Use the transient runs.");
+    decide(&project, "Use the transient runs with a finer tail.");
+    let old_before = entry_text(&project, "DEC-001");
+    let new_before = entry_text(&project, "DEC-002");
+
+    project
+        .command("anna-claude", NOW)
+        .env("DOSSIER_ROLE", "worker")
+        .args([
+            "supersede",
+            "DEC-001",
+            "--by",
+            "DEC-002",
+            "--said-by",
+            "anna",
+        ])
+        .assert()
+        .code(1)
+        .stderr(contains("a worker decides nothing"));
+
+    assert_eq!(entry_text(&project, "DEC-001"), old_before);
+    assert_eq!(entry_text(&project, "DEC-002"), new_before);
+    assert!(supersede_journal(&project).is_empty());
 }

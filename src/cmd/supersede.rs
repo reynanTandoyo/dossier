@@ -1,12 +1,14 @@
 //! The `supersede` command: replaces an approved entry with a newer approved entry of the same
 //! kind. The old entry is closed with the time it was superseded and points to the new one, and
 //! the new one points back. Nothing is deleted or overwritten: both files keep their history
-//! (R-LIFE-4, R-ENTRY-14, D20). Only a person can do it.
+//! (R-LIFE-4, R-ENTRY-14, D20). A person does it; an LLM carries out its person's decision with
+//! `--said-by <person>` (R-SAID-1, D57).
 
 use crate::cli::Global;
 use crate::ctx::Ctx;
 use crate::entry::{Entry, Kind, Status};
 use crate::error::{Code, Error, Result};
+use crate::names;
 use crate::output::Output;
 use crate::store::{self, Item};
 use crate::tx::{self, Change};
@@ -20,19 +22,19 @@ pub struct Args {
     /// The newer entry that replaces it; it must be approved and of the same kind
     #[arg(long)]
     pub by: String,
+    /// The person who decided this; needed when an LLM runs the command (D57)
+    #[arg(long, value_name = "PERSON")]
+    pub said_by: Option<String>,
 }
 
 /// Runs `supersede`: closes the old entry and links it with the new one in one transaction. The
-/// output is `<old ID>: superseded by <new ID>`.
+/// output is `<old ID>: superseded by <new ID>`. Checks who acts with names::said_by_gate (D57):
+/// an LLM runs it with `--said-by <person>` for its person, without a terminal and without a
+/// question.
 pub fn run(args: &Args, g: &Global) -> Result<Output> {
     let ctx = Ctx::load(g, "supersede")?;
     let who = ctx.writer()?.clone();
-    if who.is_llm {
-        return Err(Error::new(
-            Code::NeedsPerson,
-            format!("supersede is for a person; {} is an LLM", who.name),
-        ));
-    }
+    names::said_by_gate(&who, args.said_by.as_deref(), "supersede")?;
     tx::write(&ctx, |tx| {
         let old = store::get(&tx.ctx().dossier, &args.old)?;
         let new = store::get(&tx.ctx().dossier, &args.by)?;
