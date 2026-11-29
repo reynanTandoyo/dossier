@@ -10,8 +10,11 @@
 - valid-from: 2026-11-29T20:33:43+01:00
 - tags: sweep,link
 - topic: search
+- related: DEC-063, DEC-053
 - history: 2026-11-29T20:33:43+01:00 reyna via reyna - claude: created
 - history: 2026-11-29T20:33:43+01:00 reyna via reyna - claude: approved
+- history: 2026-11-29T21:03:10+01:00 reyna via reyna - claude: changed — related DEC-063
+- history: 2026-11-29T21:03:10+01:00 reyna via reyna - claude: changed — related DEC-053
 
 ## Decision
 

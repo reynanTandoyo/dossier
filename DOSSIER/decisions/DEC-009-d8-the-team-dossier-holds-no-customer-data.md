@@ -12,6 +12,7 @@
 - topic: team
 - related: DEC-032, DEC-030
 - tags: team-dossier, customer-data, confidential
+- distinct: DEC-004
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: approved
 - history: 2026-11-25T20:40:54+01:00 reyna via reyna - claude: changed — field code
@@ -19,6 +20,7 @@
 - history: 2026-11-25T21:45:13+01:00 reyna via reyna - claude: changed — related DEC-032
 - history: 2026-11-25T21:45:14+01:00 reyna via reyna - claude: changed — related DEC-030
 - history: 2026-11-27T19:12:39+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T21:02:58+01:00 reyna via reyna - claude: changed — distinct DEC-004
 
 ## Decision
 

@@ -14,10 +14,12 @@
 - code: src/agents
 - related: DEC-056
 - tags: agent-rules, worker
+- distinct: FND-014
 - history: 2026-11-26T20:04:51+01:00 reyna via reyna - claude: created
 - history: 2026-11-26T20:04:51+01:00 reyna via reyna - claude: approved
 - history: 2026-11-26T20:04:57+01:00 reyna via reyna - claude: changed — related DEC-056
 - history: 2026-11-27T19:12:41+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T21:02:58+01:00 reyna via reyna - claude: changed — distinct FND-014
 
 ## Decision
 

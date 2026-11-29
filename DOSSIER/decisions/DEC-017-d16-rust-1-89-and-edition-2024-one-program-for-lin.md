@@ -12,6 +12,7 @@
 - topic: release
 - related: TOOL-003, LES-003
 - tags: rust, release, windows, linux
+- distinct: FND-011
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: approved
 - history: 2026-11-25T20:40:54+01:00 reyna via reyna - claude: changed — field code
@@ -19,6 +20,7 @@
 - history: 2026-11-25T21:45:11+01:00 reyna via reyna - claude: changed — related TOOL-003
 - history: 2026-11-27T19:12:39+01:00 reyna via reyna - claude: changed — field tags
 - history: 2026-11-29T20:30:51+01:00 reyna via reyna - claude: changed — related LES-003
+- history: 2026-11-29T21:02:58+01:00 reyna via reyna - claude: changed — distinct FND-011
 
 ## Decision
 

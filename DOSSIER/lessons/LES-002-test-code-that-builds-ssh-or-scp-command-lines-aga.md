@@ -14,7 +14,8 @@
 - tags: ssh, scp, test, server
 - approved: 2026-11-29T19:48:06+01:00 by reyna
 - valid-from: 2026-11-29T19:48:06+01:00
-- reviewed: 2026-11-29T20:31:11+01:00 by reyna
+- reviewed: 2026-11-29T21:03:03+01:00 by reyna
+- distinct: DEC-047
 - history: 2026-11-25T07:34:45+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T20:40:57+01:00 reyna via reyna - claude: changed — field code
 - history: 2026-11-25T20:45:14+01:00 reyna via reyna - claude: changed — field topic
@@ -25,6 +26,8 @@
 - history: 2026-11-29T20:30:50+01:00 reyna via reyna - claude: changed — related DEC-043
 - history: 2026-11-29T20:30:51+01:00 reyna via reyna - claude: changed — related DEC-010
 - history: 2026-11-29T20:31:11+01:00 reyna via reyna - claude: reviewed
+- history: 2026-11-29T21:02:58+01:00 reyna via reyna - claude: changed — distinct DEC-047
+- history: 2026-11-29T21:03:03+01:00 reyna via reyna - claude: reviewed
 
 ## Statement
 

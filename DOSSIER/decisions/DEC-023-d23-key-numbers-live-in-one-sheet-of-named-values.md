@@ -11,11 +11,13 @@
 - code: src/values.rs
 - topic: entries
 - tags: value, unit
+- distinct: FND-007
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: created
 - history: 2026-11-25T07:33:27+01:00 reyna via reyna - claude: approved
 - history: 2026-11-25T20:40:55+01:00 reyna via reyna - claude: changed — field code
 - history: 2026-11-25T20:45:12+01:00 reyna via reyna - claude: changed — field topic
 - history: 2026-11-27T19:12:40+01:00 reyna via reyna - claude: changed — field tags
+- history: 2026-11-29T21:02:58+01:00 reyna via reyna - claude: changed — distinct FND-007
 
 ## Decision
 

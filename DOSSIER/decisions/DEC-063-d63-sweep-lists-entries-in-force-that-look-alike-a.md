@@ -10,11 +10,12 @@
 - valid-from: 2026-11-27T20:10:32+01:00
 - tags: sweep, duplicate, contradiction, link
 - topic: search
-- related: DEC-061, DEC-048
+- related: DEC-061, DEC-048, DEC-065
 - history: 2026-11-27T20:10:32+01:00 reyna via reyna - claude: created
 - history: 2026-11-27T20:10:32+01:00 reyna via reyna - claude: approved
 - history: 2026-11-27T20:10:36+01:00 reyna via reyna - claude: changed — related DEC-061
 - history: 2026-11-27T20:10:36+01:00 reyna via reyna - claude: changed — related DEC-048
+- history: 2026-11-29T21:03:10+01:00 reyna via reyna - claude: changed — related DEC-065
 
 ## Decision
 
