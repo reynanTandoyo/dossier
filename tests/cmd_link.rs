@@ -1,7 +1,8 @@
 //! Runs the built program for `link`: each of two entries gets the other's ID in its `related`
 //! field, once, with one history line; a second link changes nothing. With `--as refines` or
-//! `--as contradicts` the IDs go to the fields of that type instead (D61). Each test runs in its own
-//! temporary project folder with the clock fixed by `common::Project` (2026-11-20T10:00:00+01:00).
+//! `--as contradicts` the IDs go to the fields of that type instead (D61). With `--as distinct` the
+//! IDs go to the field `distinct` (D65). Each test runs in its own temporary project folder with
+//! the clock fixed by `common::Project` (2026-11-20T10:00:00+01:00).
 
 mod common;
 
@@ -359,7 +360,7 @@ fn an_unknown_type_is_refused_and_nothing_is_written() {
         )
         .failure()
         .code(1)
-        .stderr(contains("--as takes refines or contradicts"));
+        .stderr(contains("--as takes refines, contradicts or distinct"));
 
     assert_eq!(text_of(&project, "DEC-001"), decision);
     assert_eq!(text_of(&project, "FND-001"), finding);
@@ -385,5 +386,92 @@ fn a_plain_link_after_a_contradiction_still_adds_the_related_field() {
     assert_eq!(
         field_of(&project, "DEC-001", "contradicts").as_deref(),
         Some("FND-001")
+    );
+}
+
+#[test]
+fn distinct_marks_both_entries_and_names_no_related_entry() {
+    let project = Project::new();
+    decision_and_finding(&project);
+    let decision_before = text_of(&project, "DEC-001");
+    let finding_before = text_of(&project, "FND-001");
+
+    project
+        .run("anna", &["link", "DEC-001", "FND-001", "--as", "distinct"])
+        .success()
+        .stdout("DEC-001 and FND-001: marked distinct\n");
+
+    // Taking away the new history line and the new field line gives back the old text.
+    let decision_after = text_of(&project, "DEC-001");
+    let history = format!("- history: {WHEN} anna: changed — distinct FND-001\n");
+    assert_eq!(decision_after.matches(&history).count(), 1);
+    assert_eq!(
+        decision_after
+            .replacen(&history, "", 1)
+            .replacen("- distinct: FND-001\n", "", 1),
+        decision_before
+    );
+    assert_eq!(
+        field_of(&project, "DEC-001", "distinct").as_deref(),
+        Some("FND-001")
+    );
+
+    let finding_after = text_of(&project, "FND-001");
+    let history = format!("- history: {WHEN} anna: changed — distinct DEC-001\n");
+    assert_eq!(finding_after.matches(&history).count(), 1);
+    assert_eq!(
+        finding_after
+            .replacen(&history, "", 1)
+            .replacen("- distinct: DEC-001\n", "", 1),
+        finding_before
+    );
+    assert_eq!(
+        field_of(&project, "FND-001", "distinct").as_deref(),
+        Some("DEC-001")
+    );
+
+    assert_eq!(related_of(&project, "DEC-001"), None);
+    assert_eq!(related_of(&project, "FND-001"), None);
+}
+
+#[test]
+fn a_second_distinct_link_in_either_order_changes_nothing() {
+    let project = Project::new();
+    decision_and_finding(&project);
+    project.stdout("anna", &["link", "DEC-001", "FND-001", "--as", "distinct"]);
+    let decision = text_of(&project, "DEC-001");
+    let finding = text_of(&project, "FND-001");
+    let journal = journal_lines(&project);
+
+    project
+        .run("anna", &["link", "FND-001", "DEC-001", "--as", "distinct"])
+        .success()
+        .stdout("already linked\n");
+
+    assert_eq!(text_of(&project, "DEC-001"), decision);
+    assert_eq!(text_of(&project, "FND-001"), finding);
+    assert_eq!(journal_lines(&project), journal, "no journal line is added");
+}
+
+#[test]
+fn a_plain_link_after_a_distinct_mark_keeps_the_distinct_lines() {
+    let project = Project::new();
+    decision_and_finding(&project);
+    project.stdout("anna", &["link", "DEC-001", "FND-001", "--as", "distinct"]);
+
+    project
+        .run("anna", &["link", "DEC-001", "FND-001"])
+        .success()
+        .stdout("DEC-001 and FND-001: linked\n");
+
+    assert_eq!(related_of(&project, "DEC-001").as_deref(), Some("FND-001"));
+    assert_eq!(related_of(&project, "FND-001").as_deref(), Some("DEC-001"));
+    assert_eq!(
+        field_of(&project, "DEC-001", "distinct").as_deref(),
+        Some("FND-001")
+    );
+    assert_eq!(
+        field_of(&project, "FND-001", "distinct").as_deref(),
+        Some("DEC-001")
     );
 }

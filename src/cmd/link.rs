@@ -1,7 +1,7 @@
 //! The `link` command: adds each of two entries to the other's field of the link type (R-WRITE-9,
-//! D61). The type is `related` unless `--as` names `refines` or `contradicts`. An entry that does
-//! not name the other yet gets its ID and one history line; an entry that does is left alone, and
-//! when both already name each other nothing is written.
+//! D61, D65). The type is `related` unless `--as` names `refines`, `contradicts` or `distinct`. An
+//! entry that does not name the other yet gets its ID and one history line; an entry that does is
+//! left alone, and when both already name each other nothing is written.
 
 use crate::cli::Global;
 use crate::ctx::Ctx;
@@ -23,8 +23,9 @@ pub struct Args {
     pub a: String,
     /// The ID of the other entry, such as FND-007
     pub b: String,
-    /// The type of the link: refines (the first entry narrows the second) or contradicts; without
-    /// it a plain related link (R-WRITE-9)
+    /// The type of the link: refines (the first entry narrows the second), contradicts, or distinct
+    /// (the two look alike but are not the same; `sweep` stops listing the pair, D65); without it a
+    /// plain related link (R-WRITE-9)
     #[arg(long = "as", value_name = "TYPE")]
     pub as_type: Option<String>,
 }
@@ -56,10 +57,15 @@ fn kind_of(as_type: Option<&str>) -> Result<Kind> {
             b: "contradicts",
             name: "contradicts",
         },
+        Some("distinct") => Kind {
+            a: "distinct",
+            b: "distinct",
+            name: "distinct",
+        },
         Some(_) => {
             return Err(Error::new(
                 Code::BadValue,
-                "--as takes refines or contradicts",
+                "--as takes refines, contradicts or distinct",
             ));
         }
     };
@@ -67,9 +73,10 @@ fn kind_of(as_type: Option<&str>) -> Result<Kind> {
 }
 
 /// Runs `link`: refuses two equal IDs and an unknown type, then adds each entry to the other's
-/// field of the type in one transaction. The output is `<A> and <B>: linked` for a plain link,
-/// `<A> refines <B>` or `<A> contradicts <B>`, or `already linked` when both entries already name
-/// each other in that field.
+/// field of the type in one transaction (R-WRITE-9, D65). The output is `<A> and <B>: linked` for
+/// a plain link, `<A> and <B>: marked distinct` for `distinct`, `<A> refines <B>` or
+/// `<A> contradicts <B>`, or `already linked` when both entries already name each other in that
+/// field.
 pub fn run(args: &Args, g: &Global) -> Result<Output> {
     let ctx = Ctx::load(g, "link")?;
     if bare_id(&args.a).eq_ignore_ascii_case(bare_id(&args.b)) {
@@ -107,6 +114,7 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
         }
         let text = match kind.name {
             "related" => format!("{id_a} and {id_b}: linked"),
+            "distinct" => format!("{id_a} and {id_b}: marked distinct"),
             name => format!("{id_a} {name} {id_b}"),
         };
         Ok(Output::with(
