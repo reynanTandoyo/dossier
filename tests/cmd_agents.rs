@@ -85,7 +85,8 @@ fn help_planner_tells_the_llm_to_give_tags_and_to_reuse_them() {
     dossier(folder.path(), &["help", "planner"])
         .success()
         .stdout(contains("two to five tags with `--tags`"))
-        .stdout(contains("Reuse the tags already in use"));
+        .stdout(contains("Reuse the tags already in use"))
+        .stdout(contains("dossier topics --tags"));
 }
 
 #[test]
