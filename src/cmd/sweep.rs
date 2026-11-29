@@ -1,6 +1,7 @@
-//! The `sweep` command (docs/design.md section 25.6, R-SWEEP-1, R-SWEEP-2, D63, D7): lists the
-//! pairs of approved decisions, findings, lessons and how-tos in force that look alike and that
-//! no link names yet, then the rules for judging them. The pairs come from the rule of
+//! The `sweep` command (docs/design.md section 25.6, R-SWEEP-1, R-SWEEP-2, D63, D65, D7): lists
+//! the pairs of approved decisions, findings, lessons and how-tos in force that look alike and
+//! that no link names yet, then the rules for judging them. A pair marked `distinct` (D65) counts
+//! as named. The pairs come from the rule of
 //! `search --similar` (select.rs), so no model is needed to list them (D7); a person judges each
 //! pair (D5, D57). The command takes no lock and writes nothing (D63), so it does not use tx::write.
 
@@ -18,12 +19,13 @@ use std::collections::BTreeMap;
 const TAG_FIELDS: [&str; 5] = ["machine", "analysis", "software", "tags", "topic"];
 
 /// The fields that name another entry. A pair where either entry names the other in one of them
-/// is not listed (R-SWEEP-1).
-const NAMING_FIELDS: [&str; 6] = [
+/// is not listed (R-SWEEP-1); `distinct` is one of them (D65).
+const NAMING_FIELDS: [&str; 7] = [
     "related",
     "refines",
     "refined-by",
     "contradicts",
+    "distinct",
     "supersedes",
     "superseded-by",
 ];
@@ -40,6 +42,7 @@ Judge each pair with your person; change nothing without their yes:
 - Both hold but pull against each other: dossier link <A> <B> --as contradicts, and ask which one holds.
 - One narrows the other: dossier link <narrower> <wider> --as refines.
 - They are only about the same thing: dossier link <A> <B>.
+- They only look alike and are not about the same thing: dossier link <A> <B> --as distinct.
 - The same lesson under other conditions (Valid for) is not a duplicate.
 - Advice that depends on its context is not a contradiction.";
 
@@ -52,8 +55,9 @@ pub struct Args {
 }
 
 /// Runs `sweep` (R-SWEEP-1): lists at most `args.limit` pairs of approved decisions, findings,
-/// lessons and how-tos that look alike and name neither the other, the highest score first, then
-/// the rules for judging them (R-SWEEP-2). The reads of the store become warnings of the output.
+/// lessons and how-tos that look alike and name neither the other (a `distinct` mark counts, D65),
+/// the highest score first, then the rules for judging them (R-SWEEP-2). The reads of the store
+/// become warnings of the output.
 pub fn run(args: &Args, g: &Global) -> Result<Output> {
     let ctx = Ctx::load(g, "sweep")?;
     let (items, warnings) = store::all(&ctx.dossier);

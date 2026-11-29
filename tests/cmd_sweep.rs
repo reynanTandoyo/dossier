@@ -1,8 +1,9 @@
 //! Runs the built program for `sweep`: two approved entries whose titles share their rare words
 //! are one pair, with the rules for judging it, and an unrelated entry is not named; a link
-//! between the two leaves no pair; a draft is never paired; `--limit` cuts the pairs; `--json`
-//! gives the IDs, kinds, titles and scores; and nothing is written. Each test runs in its own
-//! temporary project folder with the clock fixed by `common::Project` (2026-11-20T10:00:00+01:00).
+//! between the two leaves no pair; a `distinct` field set on either side leaves no pair (D65);
+//! a draft is never paired; `--limit` cuts the pairs; `--json` gives the IDs, kinds, titles and
+//! scores; and nothing is written. Each test runs in its own temporary project folder with the
+//! clock fixed by `common::Project` (2026-11-20T10:00:00+01:00).
 
 mod common;
 
@@ -31,6 +32,12 @@ const RULES_START: &str = "Judge each pair with your person; change nothing with
 /// Decides an approved decision as anna, with its reason.
 fn decide(project: &Project, title: &str, reason: &str) {
     project.stdout("anna", &["decide", title, "--reason", reason]);
+}
+
+/// Marks the pair `id` and `other` as distinct: sets the field `distinct` of `id` to `other`.
+fn mark_distinct(project: &Project, id: &str, other: &str) {
+    let field = format!("distinct={other}");
+    project.stdout("anna", &["set", id, "--field", field.as_str()]);
 }
 
 /// Runs `learn` as anna-claude with a complete lesson: a draft, not in force.
@@ -103,6 +110,79 @@ fn a_link_between_the_two_leaves_no_pair() {
     assert_eq!(
         project.stdout("", &["sweep"]),
         "no entries in force look alike\n"
+    );
+}
+
+#[test]
+fn a_pair_marked_distinct_on_the_first_entry_is_not_listed() {
+    let project = Project::new();
+    decide(&project, LABYRINTH_ONE, LABYRINTH_REASON);
+    decide(&project, LABYRINTH_TWO, LABYRINTH_REASON);
+    assert_eq!(
+        project.stdout("", &["sweep"]).lines().next(),
+        Some("1 pair of entries in force looks alike:")
+    );
+
+    mark_distinct(&project, "DEC-001", "DEC-002");
+
+    assert_eq!(
+        project.stdout("", &["sweep"]),
+        "no entries in force look alike\n"
+    );
+}
+
+#[test]
+fn a_pair_marked_distinct_on_the_second_entry_is_not_listed() {
+    let project = Project::new();
+    decide(&project, LABYRINTH_ONE, LABYRINTH_REASON);
+    decide(&project, LABYRINTH_TWO, LABYRINTH_REASON);
+
+    mark_distinct(&project, "DEC-002", "DEC-001");
+
+    assert_eq!(
+        project.stdout("", &["sweep"]),
+        "no entries in force look alike\n"
+    );
+}
+
+#[test]
+fn a_pair_marked_distinct_is_left_out_and_the_other_pairs_stay() {
+    let project = Project::new();
+    decide(&project, LABYRINTH_ONE, LABYRINTH_REASON);
+    decide(&project, LABYRINTH_TWO, LABYRINTH_REASON);
+    decide(&project, LABYRINTH_THREE, LABYRINTH_REASON);
+    mark_distinct(&project, "DEC-001", "DEC-002");
+
+    let stdout = project.stdout("", &["sweep"]);
+    assert!(
+        stdout.starts_with("2 pairs of entries in force look alike:\n"),
+        "{stdout}"
+    );
+    assert_eq!(pair_lines(&stdout), 4, "{stdout}");
+    let blocks: Vec<&str> = stdout
+        .split("\n\n")
+        .filter(|block| block.contains(" · decision · "))
+        .collect();
+    assert!(
+        blocks
+            .iter()
+            .all(|block| !(block.contains("DEC-001 · ") && block.contains("DEC-002 · "))),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn a_listed_pair_comes_with_the_rule_for_distinct_entries() {
+    let project = Project::new();
+    decide(&project, LABYRINTH_ONE, LABYRINTH_REASON);
+    decide(&project, LABYRINTH_TWO, LABYRINTH_REASON);
+
+    let stdout = project.stdout("", &["sweep"]);
+    assert!(
+        stdout.contains(
+            "- They only look alike and are not about the same thing: dossier link <A> <B> --as distinct.\n"
+        ),
+        "{stdout}"
     );
 }
 
