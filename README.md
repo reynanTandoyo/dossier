@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.5.0**
+**Status: v1.6.0**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1349,6 +1349,47 @@ same thing.
 
 After an upgrade, run `dossier agents install --yes` once in each project.
 
+### What version 1.6 adds
+
+#### The overview page
+
+`dossier report --html` writes one page for the project you are in (decision D66): a snapshot
+that a person who joins the project, or the owner after a week away, can open in a browser to
+see where things stand. It is one file, loads nothing from outside and needs no network.
+
+```
+dossier report --html --open
+```
+
+The page shows, from the top:
+
+- a header with the project code, the time of the snapshot and the number of entries by kind and
+  status;
+- *Needs you*: the drafts, oldest first with their age, proposals, open assumptions with what
+  would settle them, lessons that owe a check, entries in force that contradict each other and
+  entries changed after approval;
+- *Last 7 days*: what happened in the journal, newest first, with the older events folded;
+- *Decisions in force*, grouped by topic, each with its decision and its reason, and what was
+  ruled out with the condition to look at it again.
+
+It is written to `DOSSIER/.state/report/index.html`, together with a `.gitignore` that keeps the
+folder out of git, or to the file named by `--out`. `--out` inside a git work tree that does not
+ignore the file gives a warning. Every value is escaped and the text of an entry is shown as text,
+never as markup. The page is a snapshot: ask your LLM to run the command again for a new one. It
+reads the dossier and writes nothing else: no entry, no journal line, no lock. It shows only the
+current project, never the team dossier or another project.
+
+#### A hint for a new tag
+
+When a command writes an entry with a tag that no other entry has, and that looks like a tag in
+use (it shares a word stem, such as `ssh-session` next to `ssh`), it adds a warning that names
+those tags: `new tag ssh-session: tags in use that look like it: ssh; dossier topics --tags counts
+them`. The entry is written all the same. A tag used once can never connect two entries, so an
+LLM that sees the warning reuses the tag. The rules for LLMs (`dossier help planner`) also say how
+to ask for the overview page.
+
+After an upgrade, run `dossier agents install --yes` once in each project.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1559,7 +1600,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.5.0
+dossier on the server: 1.6.0
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
