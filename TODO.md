@@ -13351,13 +13351,15 @@
 - note (2026-11-29, worker-T-637): done — benchmark baseline: b@10 139/146, c@1 11/18, c@3 14/18; full suite 2643 passed
 
 ### T-638 · Keywords 2: tag words count in the ranking, and the tags in use can be counted
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P2 · type: milestone
 - goal: R-FIND-2 and R-TOPIC-6 hold (D67): a search word that equals a tag or has the stem of a word of a tag counts like a tag in search, decide, learn and brief --task; dossier topics --tags counts the tags in use and marks look-alikes; the planner rules name that command. cargo test --test ranking_bench -- --ignored shows the numbers before and after. Version 1.5.0 is released and installed.
 - why: The tags the LLMs write were ignored by brief --task and by a plain search; a word that only a tag holds (multiplexing) found nothing.
 - summary: A word that matches a tag now helps an entry rank, and an LLM can count the tags in use before it makes a new one.
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — all three tasks done
 
 ### T-639 · select: a query word that matches the words of a tag counts like a tag
 - status: done
@@ -13410,10 +13412,8 @@
 - note (2026-11-29, worker-T-640): done — topics --tags with counts and look-alikes; full suite 2651 passed
 
 ### T-641 · Planner rules: dossier topics --tags counts the tags in use
-- status: claimed
+- status: done
 - owner: worker-T-641
-- claimed: 2026-11-29T22:44+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-638
 - why: The rule named dossier list; the command made for counting tags is topics --tags (R-TOPIC-6).
@@ -13427,7 +13427,11 @@
   3. Run cargo test --test cmd_agents and cargo test --lib agents::.
 - accept: help planner names dossier topics --tags in the tag rule.
 - verify: cargo test --test cmd_agents
+- verified: 2026-11-29
+- commit: 1962742
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-641): done — planner rule names topics --tags; full suite 2662 passed
 
 ### T-642 · Release 1.4.3: list shows the tags, a rule for search words, a ranking benchmark
 - status: done
@@ -13459,8 +13463,10 @@
 - note (2026-11-29, planner): added
 
 ### T-644 · The report command: registered, with help line and examples
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-644
+- claimed: 2026-11-29T22:50+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-643
 - why: A new command is registered in the shared command lists; the next task fills in what it does.
@@ -13605,6 +13611,24 @@
   2. Run cargo test --test cmd_report.
 - accept: The page of a small project shows the header, Needs you, Last 7 days and the decisions, escaped, with nothing loaded from outside.
 - verify: cargo test --test cmd_report
+- note (2026-11-29, planner): added
+
+### T-652 · Release 1.5.0: tag words count in the ranking, topics --tags
+- status: claimed
+- owner: planner
+- claimed: 2026-11-29T22:50+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
+- priority: P2 · difficulty: 1 · type: chore
+- milestone: T-638
+- why: The tags the LLMs write should help search and brief --task (D67), and an LLM must be able to count the tags in use.
+- summary: Version 1.5.0 is released and installed: tag words count in the ranking and dossier topics --tags counts the tags.
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.5.0; README: status line, a note for 1.5.0, the server sample.
+  2. Checks on Windows and WSL; push, wait for CI, tag v1.5.0, install.
+- accept: Version 1.5.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
 - note (2026-11-29, planner): added
 
 ## Questions
