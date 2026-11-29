@@ -13709,8 +13709,10 @@
 - note (2026-11-29, planner): added
 
 ### T-656 · report: decisions use the shared card
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-656
+- claimed: 2026-11-29T23:52+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: Every kind of entry now has the same card, with links and history (R-REPORT-2).
@@ -13727,8 +13729,10 @@
 - note (2026-11-29, planner): added
 
 ### T-657 · report: Digests
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-657
+- claimed: 2026-11-29T23:52+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: A newcomer wants the story of a finished milestone in a few lines (R-REPORT-2).
@@ -13744,8 +13748,10 @@
 - note (2026-11-29, planner): added
 
 ### T-658 · report: Assumptions by state
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-658
+- claimed: 2026-11-29T23:52+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: What the project assumes, and what became of each assumption, is part of where it stands (R-REPORT-2).
@@ -13761,8 +13767,10 @@
 - note (2026-11-29, planner): added
 
 ### T-659 · report: Investigations by state
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-659
+- claimed: 2026-11-29T23:52+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: What the team is looking into, and what it solved, is part of where it stands (R-REPORT-2).
@@ -13778,8 +13786,10 @@
 - note (2026-11-29, planner): added
 
 ### T-660 · report: Findings and dead ends
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-660
+- claimed: 2026-11-29T23:52+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: What was observed and what was tried and failed is what keeps a team from repeating itself (R-REPORT-2).
@@ -13795,8 +13805,10 @@
 - note (2026-11-29, planner): added
 
 ### T-661 · report: How we work (lessons, how-tos, tools)
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-661
+- claimed: 2026-11-29T23:52+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: A newcomer learns how the team works from its lessons, how-tos and tools (R-REPORT-2).
@@ -13812,8 +13824,10 @@
 - note (2026-11-29, planner): added
 
 ### T-662 · report: More, the entries no longer in force
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-662
+- claimed: 2026-11-29T23:52+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: What was replaced or ended is history, kept out of the way but findable (R-REPORT-2).
