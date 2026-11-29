@@ -3,6 +3,7 @@
 
 use crate::atomic::{self, Seen};
 use crate::ctx::Ctx;
+use crate::entry::Entry;
 use crate::error::{Code, Error, Result};
 use crate::gitcommit;
 use crate::hash;
@@ -11,10 +12,12 @@ use crate::lock;
 use crate::names::Who;
 use crate::output::Output;
 use crate::secret;
+use crate::select;
 use crate::snapshot;
-use crate::store::Item;
+use crate::store::{self, Item};
 use crate::term;
 use crate::time;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 /// A transaction: the changes queued by a command, written by `write` once the command has
@@ -152,7 +155,8 @@ impl<'a> Tx<'a> {
 /// (R-CONF-7), then for each queued change: saves a snapshot of the old file, replaces the file
 /// with atomic::replace (expecting the old bytes), appends the journal record. With ctx.dry_run
 /// nothing is written and the Output gets one warning per change: `dry run: would write <path>`.
-/// An error in `f` writes nothing.
+/// A new entry with a new tag that looks like a tag in use adds one warning per such tag, in a
+/// dry run too (R-WRITE-19). An error in `f` writes nothing.
 pub fn write<F>(ctx: &Ctx, f: F) -> Result<Output>
 where
     F: FnOnce(&mut Tx) -> Result<Output>,
@@ -181,6 +185,9 @@ where
     let output = f(&mut tx)?;
     let found = credential_found(ctx, &tx.queued)?;
     let allowed = !found.is_empty() && credential_allowed(who, &found)?;
+    let output = new_tag_hints(ctx, &tx.queued)
+        .into_iter()
+        .fold(output, |output, hint| output.warn(hint));
     if ctx.dry_run {
         return Ok(tx.queued.iter().fold(output, |output, queued| {
             output.warn(dry_run_warning(&ctx.root, queued))
@@ -215,6 +222,60 @@ fn credential_found(ctx: &Ctx, queued: &[Queued]) -> Result<Vec<Found>> {
             })
         })
         .collect())
+}
+
+/// The hints for the new tags of the new entries (R-WRITE-19): a new entry is a queued change that
+/// writes a new `.md` file whose text parses and has `tags`. A tag is new when no other entry of
+/// the dossier has it (the entries of the queued changes do not count). For each new tag, once and
+/// in lower case, that shares a word stem with tags in use: `new tag <tag>: tags in use that look
+/// like it: <a>, <b>; dossier topics --tags counts them`. The dossier is read only when some new
+/// entry has tags.
+fn new_tag_hints(ctx: &Ctx, queued: &[Queued]) -> Vec<String> {
+    let new_entries: Vec<Vec<String>> = queued
+        .iter()
+        .filter(|op| matches!(op.action, Action::Put { .. }) && op.old.is_none())
+        .filter_map(written_md)
+        .filter_map(|text| Entry::parse(text).ok())
+        .map(|entry| entry.list("tags"))
+        .filter(|tags| !tags.is_empty())
+        .collect();
+    if new_entries.is_empty() {
+        return Vec::new();
+    }
+    let queued_ids: HashSet<&str> = queued.iter().map(|op| op.change.id.as_str()).collect();
+    let (items, _) = store::all(&ctx.dossier);
+    let in_use: BTreeSet<String> = items
+        .iter()
+        .filter(|item| !queued_ids.contains(item.entry.id().as_str()))
+        .flat_map(|item| item.entry.list("tags"))
+        .map(|tag| tag.trim().to_lowercase())
+        .filter(|tag| !tag.is_empty())
+        .collect();
+    let in_use_stems: Vec<(&String, HashSet<String>)> = in_use
+        .iter()
+        .map(|tag| (tag, select::stems(tag).into_iter().collect()))
+        .collect();
+    let mut seen = HashSet::new();
+    let mut hints = Vec::new();
+    for tag in new_entries.iter().flatten() {
+        let tag = tag.trim().to_lowercase();
+        if tag.is_empty() || in_use.contains(&tag) || !seen.insert(tag.clone()) {
+            continue;
+        }
+        let own: HashSet<String> = select::stems(&tag).into_iter().collect();
+        let alike: Vec<&str> = in_use_stems
+            .iter()
+            .filter(|(other, stems)| **other != tag && !stems.is_disjoint(&own))
+            .map(|(other, _)| other.as_str())
+            .collect();
+        if !alike.is_empty() {
+            hints.push(format!(
+                "new tag {tag}: tags in use that look like it: {}; dossier topics --tags counts them",
+                alike.join(", ")
+            ));
+        }
+    }
+    hints
 }
 
 /// The new text of a change that writes a `.md` file, when the new bytes are UTF-8. A rename is
