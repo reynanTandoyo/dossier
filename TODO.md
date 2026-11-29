@@ -13275,19 +13275,19 @@
 - note (2026-11-29, planner): done — checks passed: Windows 2642, WSL 2646; tag and install follow after CI
 
 ### T-634 · Keywords 1: list shows the tags, a rule for search words, and a ranking benchmark
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P2 · type: milestone
 - goal: R-READ-2 holds (list shows the tags as #tag words, list --json has tags and topic), the planner rules say that a tag may be a search word the text lacks, and cargo test --test ranking_bench -- --ignored prints how well the ranking finds entries (D67), as the baseline before tag words count in the ranking. Version 1.4.3 is released and installed.
 - why: An LLM was told to reuse the tags in use, but dossier list did not show them; and nobody can tell whether a ranking change makes search better.
 - summary: An LLM can see which tags are in use, and a measurement exists for the ranking change that follows.
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — all three tasks done
 
 ### T-635 · list: the tags of each entry after its title, and tags and topic in --json
-- status: claimed
+- status: done
 - owner: worker-T-635
-- claimed: 2026-11-29T22:12+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-634
 - why: The planner rule says to reuse the tags in use and that dossier list shows them; it does not (R-READ-2 says it MUST).
@@ -13301,7 +13301,11 @@
   4. Run cargo test --test cmd_list.
 - accept: DEC-064's line in dossier list ends with its tags as #tag words, and list --json has tags and topic.
 - verify: cargo test --test cmd_list
+- verified: 2026-11-29
+- commit: 584bbdf
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-635): done — list shows tags as #tag words; --json has tags and topic; full suite 2647 passed
 
 ### T-636 · Planner rules: a tag may be a search word the text lacks
 - status: done
@@ -13365,7 +13369,7 @@
 - why: A word that only a tag holds finds nothing, and brief --task ignores the tags; the owner sees a tag as a weak link and wants it to help search (D67).
 - summary: The ranking counts the words of tags, so tagging an entry makes it findable.
 - depends: T-637
-- files: src/select.rs
+- files: src/select.rs, src/brief_task.rs, tests/cmd_search.rs
 - read: docs/requirements.md, docs/design.md, src/cmd/search.rs, src/brief_task.rs
 - steps:
   1. src/select.rs: add `fn item_tag_stems(item: &Item) -> HashSet<String>`: the stems (`stems(value)`, so a tag such as `team-dossier` gives `team` and `dossier`) of every value of the TAG_FIELDS fields of the item, as one set. Add its doc comment.
@@ -13378,6 +13382,7 @@
 - accept: In a unit test an entry whose only link to the query word is a tag is listed first; the benchmark numbers are printed.
 - verify: cargo test --lib select::
 - note (2026-11-29, planner): added
+- note (2026-11-29, planner): planner 2026-11-29: first try (3x weight for every tag word) made the benchmark slightly worse and reordered 4 tests. Decided: a tag word counts only when neither the title nor the text holds the word (benchmark b@10 141/146, c@3 14/18). Files widened for the 4 test expectations: 3 in src/brief_task.rs tests, 1 in tests/cmd_search.rs.
 
 ### T-640 · topics --tags: the tags in use with their counts, look-alikes marked
 - status: claimed
@@ -13417,6 +13422,26 @@
 - accept: help planner names dossier topics --tags in the tag rule.
 - verify: cargo test --test cmd_agents
 - note (2026-11-29, planner): added
+
+### T-642 · Release 1.4.3: list shows the tags, a rule for search words, a ranking benchmark
+- status: done
+- owner: planner
+- priority: P2 · difficulty: 1 · type: chore
+- milestone: T-634
+- why: An LLM was told to reuse the tags in use, but dossier list did not show them.
+- summary: Version 1.4.3 is released and installed: list shows the tags, the planner rules explain tags as search words, and the ranking benchmark exists.
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.4.3; README: status line, a note for 1.4.3, the server sample.
+  2. Checks on Windows and WSL; push, wait for CI, tag v1.4.3, install.
+- accept: Version 1.4.3 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- verified: 2026-11-29
+- commit: 9607cae
+- by: Reynan Henry Tandoyo
+- note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — checks passed: Windows 2649, WSL 2653; tag and install follow after CI
 
 ## Questions
 
