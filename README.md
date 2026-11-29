@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.6.0**
+**Status: v1.6.1**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1390,6 +1390,25 @@ to ask for the overview page.
 
 After an upgrade, run `dossier agents install --yes` once in each project.
 
+### What version 1.6.1 adds
+
+The overview page (`dossier report --html`) now shows every kind of entry, not only decisions.
+Each approved entry is a card: click it and it opens to its sections, a muted line with its topic,
+tags, code pointers, task and who created it, its links to other entries (a link takes you to that
+entry's card), and its history, folded. After *Decisions in force* the page has:
+
+- *Digests*: the story of each closed milestone;
+- *Assumptions*, grouped as open, confirmed and wrong; an open one shows what would settle it;
+- *Investigations*, grouped as open, solved and given up;
+- *Findings and dead ends*, with the condition to look at a dead end again;
+- *How we work*: the lessons with the check that guards each, the how-tos, and the tools with
+  their location;
+- *More*: what was superseded, retired or rejected, as titles.
+
+On this project's own dossier the page is about 200 KB with a card for each of 94 entries.
+
+After an upgrade, run `dossier agents install --yes` once in each project.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1600,7 +1619,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.6.0
+dossier on the server: 1.6.1
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
