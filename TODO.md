@@ -13449,6 +13449,156 @@
 - note (2026-11-29, planner): added
 - note (2026-11-29, planner): done — checks passed: Windows 2649, WSL 2653; tag and install follow after CI
 
+### T-643 · Overview page 1: dossier report --html with header, needs you, last 7 days and decisions
+- status: open
+- owner: —
+- priority: P2 · type: milestone
+- goal: R-REPORT-1 to R-REPORT-5 hold for the first slice (D66): dossier report --html writes one self-contained page for the current project to DOSSIER/.state/report/index.html (or --out), with its own .gitignore; the page shows a header with counts, Needs you, Last 7 days and Decisions in force by topic; all values are escaped; nothing is written but the page. Version 1.6.0 is released and installed.
+- why: The owner and his colleagues need one page that shows where the project stands, like the todo report does for tasks.
+- summary: A person can open one HTML page and see the counts, what needs them, what happened this week and the decisions in force.
+- note (2026-11-29, planner): added
+
+### T-644 · The report command: registered, with help line and examples
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-643
+- why: A new command is registered in the shared command lists; the next task fills in what it does.
+- summary: dossier knows the command report, shows it in its help with examples, and says that it is not available yet.
+- files: src/cli.rs, src/cmd/mod.rs, src/cmd/report.rs, src/cmd/help.rs, src/examples.rs, tests/cmd_agents.rs, tests/cmd_help.rs
+- read: docs/design.md, src/cmd/sweep.rs, src/cli.rs, src/cmd/help.rs, src/examples.rs
+- steps:
+  1. Register `report` exactly as `sweep` is registered (follow the commit of T-619 in git log, `git log --oneline --grep=T-619`, and the help-line fix after it): the subcommand in src/cli.rs (variant `Report(cmd::report::Args)` directly after `Status`, and its arm in the match that runs the commands, as the others), the module in src/cmd/mod.rs (`pub mod report;` in alphabetical order), a help line in src/cmd/help.rs (directly after `status`: `("report", "Writes an overview page")`, at most five words), three examples in src/examples.rs in the style of the others (`dossier report --html`, `dossier report --html --open`, `dossier report --html --out overview.html`).
+  2. src/cmd/report.rs (new): a module comment naming R-REPORT-1 and D66 and saying that only the registration is in place. `Args` with `#[arg(long)] pub html: bool` (`/// Writes the HTML page; required, because the page is the only report so far`), `#[arg(long, value_name = "PATH")] pub out: Option<std::path::PathBuf>` (`/// Writes the page to this file instead of DOSSIER/.state/report/index.html`) and `#[arg(long)] pub open: bool` (`/// Opens the page afterwards with the system's program for HTML files`). `run(args: &Args, g: &Global) -> Result<Output>` returns `Err(Error::new(Code::NotImplemented, "report is not available yet"))`.
+  3. `report` is a reading command (it writes no entry, no journal line): do NOT add it to WRITING in src/ctx.rs or to the lists in src/remote/forward.rs.
+  4. tests/cmd_agents.rs and tests/cmd_help.rs: update the expected command list and help overview so that `report` appears where the order puts it; `help report` shows its line and its three examples.
+  5. Run cargo test --test cmd_agents and cargo test --test cmd_help, then the full checks.
+- accept: report is a registered command with a help line and examples and still answers not available yet.
+- verify: cargo test --test cmd_agents && cargo test --test cmd_help
+- note (2026-11-29, planner): added
+
+### T-645 · report: load the model and write the page
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-643
+- why: The command and the model are registered but do nothing yet (R-REPORT-1, R-REPORT-4, R-REPORT-5).
+- summary: dossier report --html reads the dossier once and writes the page and its .gitignore.
+- depends: T-644
+- files: src/report/model.rs, src/cmd/report.rs, tests/cmd_report.rs
+- read: docs/design.md, docs/requirements.md, src/report/mod.rs, src/cmd/sweep.rs, src/approval.rs, src/journal.rs
+- steps:
+  1. src/report/model.rs, `Model::load(ctx: &Ctx)`: replace the NotImplemented answer. `let (items, warnings) = store::all(&ctx.dossier);` `generated = time::now()`, `today = time::date(&generated).to_string()`, `code = ctx.cfg.code.clone()`. `changed`: the IDs of the items whose kind passes `approval::guarded`, whose status is Approved and for which `approval::mark(&ctx.state, &id, &item.raw)` is `Mark::Changed`. `journal = journal::read(&ctx.state)?`. Update the doc comment (design.md section 26).
+  2. src/cmd/report.rs: `run`. Without `args.html`: `Err(Error::new(Code::Usage, "report needs --html"))`. Otherwise `Ctx::load(g, "report")?`, `Model::load(&ctx)?`, `crate::report::page(&model)`. The target is `args.out`, or `ctx.state.join("report").join("index.html")`. Create the parent folders. When the target is the default one, also write `ctx.state.join("report").join(".gitignore")` with the line `*` and a line break when it is missing. With `ctx.dry_run` write nothing and say `would write <path>`. Write the page with `std::fs::write` (map an I/O error to `Code::Io` as other commands do, see src/cmd/ for an example). When `--out` was given and the folder of the target is inside a git work tree that does not ignore the target (`git -C <folder> check-ignore -q <path>` exits 1; any other result, or no git, gives no warning), add the warning `the page holds the entries of this project and is not meant to be committed`. With `args.open`: start the system's program for HTML files with std::process::Command (`cmd /C start "" <path>` on Windows, `open <path>` on macOS, `xdg-open <path>` elsewhere, chosen with cfg!); a failure to start it becomes a warning, never an error. Text: the path. Data: `{"path": <path as text>, "bytes": <size>}`. The warnings of the model are passed on. The command takes no lock and writes no journal line. Write the module comment and the doc comments (R-REPORT-1, R-REPORT-4, R-REPORT-5, D66).
+  3. tests/cmd_report.rs (new, built like tests/cmd_sweep.rs and using the helpers of tests/common): (a) in a project with a decision, `report --html` prints a path that ends with `.state/report/index.html` (use the path separators the platform prints), the file exists, starts with `<!doctype html>`, holds the project code in its title, and `.state/report/.gitignore` holds `*`; (b) `--out <file>` writes that file and not the default one; (c) without `--html` the exit code is 2 and the message holds `report needs --html`; (d) `--json` gives `path` and `bytes`, and `bytes` is the size of the file; (e) the journal has as many lines after `report` as before, and every entry file is byte for byte the same (R-REPORT-5); (f) `--dry-run` writes no file; (g) a second run overwrites the page; (h) `--out` into a temporary git repository (create it with `git init` in a temp folder; skip the test when git cannot be run) that does not ignore the file gives the warning, and with the file named in that repository's .gitignore it gives none. Do not test what the sections show: they are filled by later tasks. Invented text only.
+  4. Run cargo test --test cmd_report and cargo test --lib report::.
+- accept: report --html writes the page to .state/report/index.html with its .gitignore, or to --out, prints the path, and changes nothing else.
+- verify: cargo test --test cmd_report
+- note (2026-11-29, planner): added
+
+### T-646 · report: the header with the counts
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-643
+- why: The first thing on the page says which project it is, when it was made and how big it is (R-REPORT-2).
+- summary: The page starts with the project code, the time of the snapshot and the counts of entries by kind and status.
+- files: src/report/header.rs
+- read: docs/design.md, src/report/mod.rs, src/entry/mod.rs
+- steps:
+  1. src/report/header.rs, `render(model: &Model) -> String`: the header of the page as `<header>` holding `<h1>` with the escaped project code and ` · overview`, a `<p class="muted">` with `Snapshot of ` and the escaped `model.generated`, and, when the model has entries, `<ul class="counts">` with one `<li>` per kind that has at least one entry, in the order of `Kind::all()`: `<strong>{n}</strong> {kind}` (the kind from `Kind::name`) followed by ` (` and the counts per status, only those above 0, as `{n} {status}` joined with `, `, in the order approved, draft, proposed, declined, rejected, superseded, retired (`Status::name`), and `)`. An entry with no kind or no status is not counted. Use `super::escape` for every value that is not a fixed word. No script, no link, no `http`.
+  2. Unit tests in the file, using `super::testkit::{item, model}` (see src/report/mod.rs): an empty model gives a header with the code and no `<ul`; three decisions (two approved, one draft) and one finding give `<strong>3</strong> decision (2 approved, 1 draft)` before `<strong>1</strong> finding (1 approved)`; a code holding `<b>` is escaped; a kind without entries is not listed.
+  3. Run cargo test --lib report::header.
+- accept: header::render gives the code, the snapshot time and one count line per kind.
+- verify: cargo test --lib report::header
+- note (2026-11-29, planner): added
+
+### T-647 · report: Needs you
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-643
+- why: The owner after a week away first wants to know what waits for a person (R-REPORT-2).
+- summary: The page lists the drafts, proposals, open assumptions, owed checks, contradictions and changed entries that need a person.
+- files: src/report/needs.rs
+- read: docs/design.md, src/report/mod.rs, src/links.rs, src/time.rs, src/cmd/status.rs
+- steps:
+  1. src/report/needs.rs, `render(model: &Model) -> String`: the part *Needs you*, `super::section("needs", "Needs you", <body>)` with the body inside `<div class="needs">`. Groups, each as `<h3>` and `<ul>` with one `<li>` per entry (`<span class="kind">{KIND}</span><code>{ID}</code> {title}` and, where given, ` <span class="muted">{detail}</span>`; KIND is the prefix of the ID in upper case, written by `Kind::prefix`), a group left out when it has no entry, in this order: (1) `Drafts waiting`: status Draft, oldest `created` first, detail `{n} days waiting` (`n = crate::time::days_between(created, &model.generated)`, `1 day waiting` for one); (2) `Proposals`: status Proposed, detail none; (3) `Open assumptions`: kind Assumption with status Approved, in ID order, detail `settle by: {settle-by}` when the field is not empty, else `names nothing that would settle it`; (4) `Lessons that owe a check`: kind Lesson with status Approved whose field `check` (trimmed) is not empty and whose `check-state` (trimmed) is not `checked`, detail `check: {check}`; (5) `Entries in force that contradict each other`: for every pair of `crate::links::contradictions(&approved)` (the approved items as `Vec<&Item>`) one `<li>` `<code>{ID}</code> and <code>{ID}</code>`, no kind badge; (6) `Changed after approval`: the items whose ID is in `model.changed`, detail none. When no group has an entry the body is `<p>Nothing needs you.</p>` (still inside the div). Escape every value that is not a fixed word with `super::escape`.
+  2. Unit tests in the file, using `super::testkit::{item, model}`: an empty model gives `Nothing needs you.`; two drafts created on different days are listed oldest first with their ages; a proposal; an open assumption with and without `settle-by`; a lesson with `check` and `check-state` owed is listed and one with `checked` is not; two decisions where one names the other in `contradicts` give the contradiction line (set the field with the `fields` of `item`); an ID put into `model.changed` is listed under Changed after approval; a title holding `<script>` is escaped; a rejected entry is not listed anywhere.
+  3. Run cargo test --lib report::needs.
+- accept: needs::render lists the six groups, and says Nothing needs you. when all are empty.
+- verify: cargo test --lib report::needs
+- note (2026-11-29, planner): added
+
+### T-648 · report: Last 7 days
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-643
+- why: A person back after a week wants to see what happened in the project (R-REPORT-2).
+- summary: The page shows the events of the journal of the last seven days, and folds the older ones.
+- files: src/report/recent.rs
+- read: docs/design.md, src/report/mod.rs, src/journal.rs, src/time.rs
+- steps:
+  1. src/report/recent.rs, `render(model: &Model) -> String`: the part *Last 7 days*. The records of `model.journal` whose time is at most 7 days before `model.generated` (`crate::time::days_between(&record.time, &model.generated)` from 0 to 6, a record that is not newer than the snapshot is not skipped for being in the future: treat a negative result as 0), newest first, grouped by date (`crate::time::date(&record.time)`), as `<h3>{date}</h3>` and `<ul>` with one `<li>` per record: `<span class="muted">{hh:mm}</span> {who} {event} <code>{id}</code>` and, when `detail` is not empty, ` {detail}`; `who` is the person, and `{person} via {name}` when `record.llm` is true; `{hh:mm}` are the characters 11 to 16 of the time stamp (`2026-11-27T21:46:22+01:00` gives `21:46`). A record with an empty ID shows no `<code>` part. The older records go in `<details><summary>Earlier</summary>` with the same lines, newest first, at most the 30 newest older records, grouped by date the same way. Return `super::section("recent", "Last 7 days", <body>)`; an empty string when the journal is empty. Escape every value with `super::escape`.
+  2. Unit tests in the file, using `super::testkit::model` and `crate::journal::Record` (build records with all their fields): no record gives an empty string; records of two days are grouped under two dates, the newest first; an LLM record shows `anna via anna-claude`; a record 8 days old is only inside the Earlier fold and one 3 days old is outside it; the Earlier fold holds at most 30 records; a detail holding `<b>` is escaped.
+  3. Run cargo test --lib report::recent.
+- accept: recent::render groups the events of the last 7 days by date, newest first, and folds the older ones.
+- verify: cargo test --lib report::recent
+- note (2026-11-29, planner): added
+
+### T-649 · report: Decisions in force by topic
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-643
+- why: A newcomer needs the rules of the project, grouped by what they are about (R-REPORT-2).
+- summary: The page lists the decisions in force by topic, each with its reason, and what was ruled out.
+- files: src/report/decisions.rs
+- read: docs/design.md, src/report/mod.rs, src/ruled.rs, src/entry/mod.rs
+- steps:
+  1. src/report/decisions.rs, `render(model: &Model) -> String`: the part *Decisions in force*. The items of kind Decision with status Approved, grouped by topic: the first value of `entry.list("topic")`, or `No topic` (last) when there is none; the topic groups in alphabetical order of the topic name (case ignored); inside a group in the order of `model.items` (ID order). Each group is `<h3>{topic}</h3>` followed by one card per decision: `<details id="{anchor}"><summary><code>{ID}</code> {title}</summary>` with `<h4>Decision</h4><pre>{the section Decision}</pre>` and `<h4>Reason</h4><pre>{the section Reason}</pre>` (a section that is missing or empty is left out together with its heading), and `</details>`; `{anchor}` is `super::anchor(&id)`. A decision whose field `standing` is `yes` gets `<span class="kind">standing</span>` before its title in the summary. After the groups, when some entries are ruled out (`crate::ruled::is_ruled_out(&entry)` for a declined decision, or an approved dead-end finding), a `<h3>Ruled out</h3>` with `<ul>` and one `<li>` per entry: `<code>{ID}</code> {crate::ruled::titled(&entry)}` (the title and ` — revisit if: <condition>` as `titled` gives it); an entry without a condition gets ` — no condition recorded` instead. Return `super::section("decisions", "Decisions in force", <body>)`; an empty string when there is nothing to show. Escape every value with `super::escape` (`titled` returns plain text: escape it).
+  2. Unit tests in the file, using `super::testkit::{item, model}`: no decision gives an empty string; decisions of two topics are grouped under two headings in alphabetical order and a decision without a topic comes last under `No topic`; a draft and a superseded decision are not shown; the Decision and Reason text is inside `<pre>`; a title or reason holding `<script>` is escaped; a declined decision with `revisit-if` shows its condition under Ruled out, one without shows `no condition recorded`; a standing decision shows the standing mark; the card has `id="e-DEC-001"`.
+  3. Run cargo test --lib report::decisions.
+- accept: decisions::render groups the approved decisions by topic with their decision and reason, and lists what was ruled out.
+- verify: cargo test --lib report::decisions
+- note (2026-11-29, planner): added
+
+### T-650 · Planner rules: dossier report --html gives an overview
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-643
+- why: An LLM whose person asks for an overview must know the command (D66).
+- summary: The rules for LLMs name the overview page command.
+- depends: T-641, T-644
+- files: src/agents/planner.md, tests/cmd_agents.rs
+- read: docs/design.md
+- steps:
+  1. src/agents/planner.md: add one line directly after the line that starts `- When entries pile up, run`: `- When your person wants an overview of the project, run `dossier report --html --open`: it writes one page for this project and opens it; the page is a snapshot, so run it again for a new one.` (commands in backticks).
+  2. tests/cmd_agents.rs: add one test in the style of the other tests of `help planner`: it holds `dossier report --html --open`. If a test counts the lines of the planner text, the number does not change.
+  3. Run cargo test --test cmd_agents and cargo test --lib agents::.
+- accept: help planner names dossier report --html --open.
+- verify: cargo test --test cmd_agents
+- note (2026-11-29, planner): added
+
+### T-651 · report: the page as a whole, end to end
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-643
+- why: Each part of the page was tested alone; one test must show that they work together and that the page is safe (R-REPORT-2, R-REPORT-3).
+- summary: A test reads the finished page of a small project and checks every part and the escaping.
+- depends: T-645, T-646, T-647, T-648, T-649
+- files: tests/cmd_report.rs
+- read: docs/design.md, docs/requirements.md
+- steps:
+  1. tests/cmd_report.rs (made by T-645): add tests of what the page shows, built like the others of the file. In one project write, with the helpers of the tests (the people, the LLM and the fixed clock): two approved decisions with different topics (set the topic with `set <ID> --field topic=<name>` if `--topic` is refused), one of them with a title holding `<script>alert(1)</script>`; an LLM's draft; an approved assumption with `set ASM-001 --field "settle-by=the rig test"`. Then `report --html` and read the page: (a) the header holds the project code and `decision`; (b) `Needs you` lists the draft by ID and the assumption with `settle by: the rig test`; (c) `Decisions in force` has both decisions under two `<h3>` topic headings and a card `id="e-DEC-001"`; (d) the `<script>` title appears only as `&lt;script&gt;alert(1)&lt;/script&gt;` and the page holds no `<script`; (e) `Last 7 days` is present and names a decision event; (f) the page holds no `http`, no `src=` and no `<link`; (g) an empty project (just `init`) gives a page with the header and `Nothing needs you.` and no `Decisions in force`.
+  2. Run cargo test --test cmd_report.
+- accept: The page of a small project shows the header, Needs you, Last 7 days and the decisions, escaped, with nothing loaded from outside.
+- verify: cargo test --test cmd_report
+- note (2026-11-29, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.

@@ -686,6 +686,36 @@ Several commands choose entries that are related to a text: `decide` (R-CTX-13),
   other conditions (*Valid for*) is not a duplicate, and advice that depends on its context is
   not a contradiction. Nothing is changed without the person's yes (D5, D57).
 
+### 5.9c The overview page — REPORT
+
+The page helps a person who joins the project, or the owner after a week away, to see where the
+project stands (D66). It is for the current project only and is a snapshot of one moment.
+
+- **R-REPORT-1 SHOULD** `report --html [--out <path>] [--open]` writes one self-contained HTML
+  page for the current project. Without `--out` it is `DOSSIER/.state/report/index.html`, and
+  the command writes `DOSSIER/.state/report/.gitignore` with the line `*`, because git tracks
+  most of `.state`. It prints the path; with `--json` the path and the size in bytes. `--open`
+  opens the page with the system's program for HTML files. `--html` is required: the page is
+  the only report so far. The page needs no network: no script, style, font or picture is
+  loaded from outside, and no `<script>` is needed to read it.
+- **R-REPORT-2 SHOULD** The page holds, in this order: a header (project code, the time of the
+  snapshot, counts of entries by kind and status, how to refresh); *Needs you* (drafts, oldest
+  first, proposals, open assumptions with `settle-by`, lessons that owe a check, entries in
+  force that contradict each other, entries changed after approval); *Last 7 days* (the events
+  of the journal); *Decisions in force* grouped by topic, each with its decision and its
+  reason, and for what was ruled out the condition to look again (R-RULED-1). Later slices add
+  digests, assumptions and investigations, findings and dead ends, lessons, how-tos and tools,
+  and the code map.
+- **R-REPORT-3 MUST** Every value of an entry is escaped for HTML, and the text of an entry is
+  shown as plain text, never as markup. The page shows only approved entries in force, except
+  *Needs you*, which names drafts and proposals by ID and title. It never shows entries of the
+  team dossier or of another project (R-CONF-4).
+- **R-REPORT-4 SHOULD** When `--out` names a file inside a git work tree that git does not
+  ignore, the command still writes it and adds a warning that the page holds the entries of the
+  project and is not meant to be committed.
+- **R-REPORT-5 SHOULD** The command reads the dossier once and writes nothing but the page and
+  its `.gitignore`: no entry, no journal line, no lock.
+
 ### 5.10 Context for a session or task — CTX
 
 - **R-CTX-1 MUST** `brief` prints what an agent should know at the start of a session in this
@@ -1828,7 +1858,8 @@ Where another requirement still names a removed command, the replacement is mean
 - **I-2** Search by meaning (embeddings stored next to the entries) when full-text search starts
   to miss entries. Version 1.0 improves full-text finding first (D48); embeddings stay an idea.
 - **I-3** An MCP server for clients that can't run commands.
-- **I-4** A read-only HTML view of a dossier for reading on the office network.
+- **I-4** A read-only HTML view of a dossier for reading on the office network. (The overview
+  page of one project is built, R-REPORT, D66; serving it on a network is not.)
 - **I-5** An overview across all projects for the team lead (codes, open drafts, last activity).
 - **I-6** Reading settings out of simulation files to fill a usage record automatically.
 - **I-7** Reminders by mail or chat for drafts that wait too long.

@@ -1802,3 +1802,43 @@ each other with dossier link <A> <B> --as refines|contradicts|distinct.`
 `checked` and `sweep` are registered wherever `reviewed` and `story` are: the `Command` enum and
 the dispatch in src/cli.rs, src/cmd/mod.rs, the list of src/cmd/help.rs, src/examples.rs, and the
 ordered command list of tests/cmd_agents.rs.
+
+## 26. The overview page (R-REPORT-1 to R-REPORT-5, D66)
+
+One snapshot of the project as one HTML file. `src/report/mod.rs` builds the page from a `Model`;
+every part of the page is one file with one function. The command (`cmd/report.rs`) loads the
+model, writes the file and prints the path.
+
+```rust
+// report/model.rs
+/// What the page is made from, read once.
+pub struct Model {
+    pub code: String,                  // the project code (config)
+    pub generated: String,             // time of the snapshot, as time::now()
+    pub today: String,                 // its date, YYYY-MM-DD
+    pub items: Vec<Item>,              // every entry of the project dossier, all statuses (store::all)
+    pub changed: HashSet<String>,      // IDs of approved guarded entries changed after approval
+    pub journal: Vec<journal::Record>, // the journal, oldest first
+    pub warnings: Vec<String>,         // the warnings of store::all
+}
+impl Model { pub fn load(ctx: &Ctx) -> Result<Model>; }
+
+// report/mod.rs
+pub fn escape(text: &str) -> String;                       // & < > " ' as character references
+pub fn anchor(id: &str) -> String;                         // "e-DEC-043"
+pub fn section(id: &str, title: &str, body: &str) -> String; // "" when body is empty
+pub fn page(model: &Model) -> String;                      // the whole page, header first
+
+// report/header.rs, needs.rs, recent.rs, decisions.rs: each
+pub fn render(model: &Model) -> String;                    // "" when the part has nothing to show
+```
+
+`page` joins the parts in the order of R-REPORT-2 inside `<main>`, after the doctype, a `<head>`
+with the title `<code> · overview` and one inline `<style>` (`report/style.css`, light and dark by
+`prefers-color-scheme`), and ends with the snapshot note. Entries are shown as plain text in
+`<pre>` or with `white-space: pre-wrap`. An entry named in several parts gets one anchor
+(`id="e-<ID>"`) where its card is and links to it elsewhere.
+
+| Command | Arguments | Result |
+|---|---|---|
+| `report` | `--html`, `[--out <path>]`, `[--open]` | Without `--html`: Code::Usage `report needs --html`. Loads the model, writes `page(&model)` to `--out`, or to `DOSSIER/.state/report/index.html` (with its `.gitignore` containing `*`, written when missing), and prints the path. Text: the path. Data: `{"path", "bytes"}`. Warnings of `store::all` are passed on. `--out` inside a git work tree that git does not ignore (`git check-ignore`) adds the warning of R-REPORT-4. Writes nothing else; no lock, no journal. |
