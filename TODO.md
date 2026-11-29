@@ -13360,10 +13360,8 @@
 - note (2026-11-29, planner): added
 
 ### T-639 · select: a query word that matches the words of a tag counts like a tag
-- status: claimed
+- status: done
 - owner: worker-T-639
-- claimed: 2026-11-29T22:20+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-638
 - why: A word that only a tag holds finds nothing, and brief --task ignores the tags; the owner sees a tag as a weak link and wants it to help search (D67).
@@ -13381,14 +13379,16 @@
   7. Run cargo test --test ranking_bench -- --ignored --nocapture and put the printed numbers into your final answer.
 - accept: In a unit test an entry whose only link to the query word is a tag is listed first; the benchmark numbers are printed.
 - verify: cargo test --lib select::
+- verified: 2026-11-29
+- commit: 6704e80
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
 - note (2026-11-29, planner): planner 2026-11-29: first try (3x weight for every tag word) made the benchmark slightly worse and reordered 4 tests. Decided: a tag word counts only when neither the title nor the text holds the word (benchmark b@10 141/146, c@3 14/18). Files widened for the 4 test expectations: 3 in src/brief_task.rs tests, 1 in tests/cmd_search.rs.
+- note (2026-11-29, worker-T-639): done — tag words count only when the text lacks the word; benchmark b@10 141/146, c@1 10/18, c@3 14/18; 4 expectations changed; full suite 2655 passed
 
 ### T-640 · topics --tags: the tags in use with their counts, look-alikes marked
-- status: claimed
+- status: done
 - owner: worker-T-640
-- claimed: 2026-11-29T22:20+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-638
 - why: An LLM is told to reuse the tags in use and a tag used once can never connect two entries; it needs to see the tags and their counts (R-TOPIC-6).
@@ -13403,11 +13403,17 @@
   5. Run cargo test --test cmd_topics, then the full checks (a test of the command list or of the help overview may need no change; if one outside the two files breaks, stop and report).
 - accept: dossier topics --tags lists every tag of this dossier with its count, and team is marked like team-dossier.
 - verify: cargo test --test cmd_topics
+- verified: 2026-11-29
+- commit: 30a23ea
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, worker-T-640): done — topics --tags with counts and look-alikes; full suite 2651 passed
 
 ### T-641 · Planner rules: dossier topics --tags counts the tags in use
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-641
+- claimed: 2026-11-29T22:44+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-638
 - why: The rule named dossier list; the command made for counting tags is topics --tags (R-TOPIC-6).
