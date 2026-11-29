@@ -23,7 +23,7 @@
 - When a milestone is closed in todo, sum it up: run `dossier digest <milestone>`, then write at most 15 lines with `dossier digest <milestone> --write --stdin`; a person approves it.
 - Search before you propose something new: `dossier search <words>`.
 - `dossier search` lists entries that hold only some of your words after the line `some of the words:`. Before you conclude that nothing is recorded, search once more with other words, and look at `dossier list --topic <name>`.
-- When entries pile up, run `dossier sweep` and judge each pair with your person; say how two entries stand to each other with `dossier link <A> <B> --as refines|contradicts`.
+- When entries pile up, run `dossier sweep` and judge each pair with your person; say how two entries stand to each other with `dossier link <A> <B> --as refines|contradicts|distinct` (distinct: they only look alike, so `dossier sweep` stops listing the pair).
 - Before writing a script, look for a tool: `dossier list --kind tool`.
 - Write every entry in English, also when the session is in another language.
 - When drafting from an old document, add `--from-document <file>`.

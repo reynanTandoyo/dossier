@@ -98,7 +98,7 @@ fn help_planner_tells_the_llm_to_revisit_settle_check_sweep_and_link() {
         .stdout(contains("--check"))
         .stdout(contains("dossier checked"))
         .stdout(contains("dossier sweep"))
-        .stdout(contains("--as refines|contradicts"));
+        .stdout(contains("--as refines|contradicts|distinct"));
 }
 
 #[test]
