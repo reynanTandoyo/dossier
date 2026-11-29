@@ -24,6 +24,7 @@
 - Search before you propose something new: `dossier search <words>`.
 - `dossier search` lists entries that hold only some of your words after the line `some of the words:`. Before you conclude that nothing is recorded, search once more with other words, and look at `dossier list --topic <name>`.
 - When entries pile up, run `dossier sweep` and judge each pair with your person; say how two entries stand to each other with `dossier link <A> <B> --as refines|contradicts|distinct` (distinct: they only look alike, so `dossier sweep` stops listing the pair).
+- When your person wants an overview of the project, run `dossier report --html --open`: it writes one page for this project and opens it; the page is a snapshot, so run it again for a new one.
 - Before writing a script, look for a tool: `dossier list --kind tool`.
 - Write every entry in English, also when the session is in another language.
 - When drafting from an old document, add `--from-document <file>`.

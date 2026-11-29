@@ -111,6 +111,14 @@ fn help_planner_tells_the_llm_to_revisit_settle_check_sweep_and_link() {
 }
 
 #[test]
+fn help_planner_tells_the_llm_to_run_the_report_for_an_overview() {
+    let folder = tempfile::tempdir().unwrap();
+    dossier(folder.path(), &["help", "planner"])
+        .success()
+        .stdout(contains("dossier report --html --open"));
+}
+
+#[test]
 fn help_planner_tells_the_llm_to_add_an_agreed_topic_with_said_by() {
     let folder = tempfile::tempdir().unwrap();
     dossier(folder.path(), &["help", "planner"])
