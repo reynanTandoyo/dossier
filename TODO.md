@@ -14096,6 +14096,90 @@
 - verify: cargo test --test cmd_report
 - note (2026-11-30, planner): added
 
+### T-676 · Names check: dossier names-check before a commit, with a private list of terms
+- status: open
+- owner: —
+- priority: P2 · type: milestone
+- goal: R-NAMES-1 to R-NAMES-4 hold (D69): dossier names-check finds the confidential terms of a private list file outside every repository in the lines about to be committed, as whole words, and exits 1 when it finds one; --all checks every tracked file; --install-hook writes a pre-commit hook; the planner rules name it. Version 1.8.0 is released and installed.
+- why: The public repositories must never hold a name that a project keeps confidential, and the rule that test data is invented should be kept by a machine.
+- summary: A check before each commit that no confidential name goes into a public repository.
+- note (2026-11-30, planner): added
+
+### T-677 · The names-check command: registered, with help line and examples
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-676
+- why: A new command is registered in the shared command lists; the later task fills in what it does.
+- summary: dossier knows the command names-check, shows it in its help with examples, and says that it is not available yet.
+- files: src/cli.rs, src/cmd/mod.rs, src/cmd/names_check.rs, src/cmd/help.rs, src/examples.rs, tests/cmd_agents.rs, tests/cmd_help.rs
+- read: docs/design.md, src/cmd/report.rs, src/cli.rs, src/cmd/help.rs, src/examples.rs
+- steps:
+  1. Register `names-check` exactly as `report` and `sweep` are registered (follow the commits of T-644 and T-619 in git log: `git log --oneline --grep=T-644`): the subcommand in src/cli.rs (variant `NamesCheck(cmd::names_check::Args)` directly after `Confidential`, and its arm in the match that runs the commands), the module in src/cmd/mod.rs (`pub mod names_check;` in alphabetical order), a help line in src/cmd/help.rs (directly after `confidential`: `("names-check", "Finds confidential names before commit")`, at most five words is the rule: use `("names-check", "Checks a commit for names")`), three examples in src/examples.rs (`dossier names-check`, `dossier names-check --all`, `dossier names-check --install-hook`); and the size of the COMMANDS array in help.rs grows by one.
+  2. src/cmd/names_check.rs (new): a module comment naming R-NAMES-2 and D69 and saying that only the registration is in place. `Args` with `#[arg(long)] pub all: bool` (`/// Checks every file that git tracks, not only the lines about to be committed`) and `#[arg(long)] pub install_hook: bool` (`/// Writes a pre-commit hook that runs this check`). `run(args: &Args, g: &Global) -> Result<Output>` returns `Err(Error::new(Code::NotImplemented, "names-check is not available yet"))`.
+  3. `names-check` reads and checks; it writes no entry and no journal line: do NOT add it to WRITING in src/ctx.rs or to the lists in src/remote/forward.rs.
+  4. tests/cmd_agents.rs and tests/cmd_help.rs: update the expected command list and help overview so that `names-check` appears where the order puts it, and add a test that `help names-check` shows its line and three examples (see the test made for `report`).
+  5. Run cargo test --test cmd_agents and cargo test --test cmd_help, then the full checks.
+- accept: names-check is a registered command with a help line and examples and still answers not available yet.
+- verify: cargo test --test cmd_agents && cargo test --test cmd_help
+- note (2026-11-30, planner): added
+
+### T-678 · namecheck: the private list of terms and the search for them as whole words
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-676
+- why: The names check needs a list that is never committed and a search that finds a name in every common spelling but not inside a longer word (R-NAMES-1, R-NAMES-2).
+- summary: The library reads the private list of confidential terms and finds them as whole words in a text.
+- files: src/lib.rs, src/namecheck.rs
+- read: docs/design.md, docs/requirements.md, src/conf.rs
+- steps:
+  1. src/lib.rs: `pub mod namecheck;` in alphabetical order. src/namecheck.rs (new): a module comment naming R-NAMES-1, R-NAMES-2 and D69, then the constant `ENV_FILE`, the struct `Term` and the functions `list_path`, `load` and `find` exactly as docs/design.md section 27 gives them, with doc comments. `list_path`: the value of `ENV_FILE` when it is set and not empty; else on Windows `%APPDATA%\dossier\names.txt`, elsewhere `$XDG_CONFIG_HOME/dossier/names.txt` when that is set and not empty, else `$HOME/.config/dossier/names.txt`; None when the variable it needs is not set. `load`: `Ok(None)` when the file does not exist; an unreadable file is an `Error` with `Code::Io` as other modules do; lines are trimmed; empty lines and lines that start with `#` are skipped; a line may be `term | allow: <glob>, <glob>`: the text before the first ` | ` is the term (trimmed), the part after `allow:` is split at commas and trimmed; a line with an empty term is skipped.
+  2. `find`: for each term, the words of the term are its runs of letters and digits (`char::is_alphanumeric`), in lower case, and `joined` is those words without separators; a term with no word is skipped. A line is searched word by word (the same kind of words, lower case): for each start word, join the following words one by one; it is a find when the joined text equals `joined`; stop when the joined text is longer than `joined` or is not the start of it. Each term found on a line counts once per line; the result is (term text, 1-based line) in line order and, on one line, in the order of the terms. A term is skipped for a `path` that matches one of its allowed globs: a private function `glob_matches(glob, path)` where `*` is any run of characters except `/`, `**` is any run of characters, `?` is one character except `/`, everything else is literal (case-sensitive), and the whole path must match; paths are written with `/`.
+  3. Unit tests in the file, with invented terms only (a test that sets an environment variable holds `crate::ENV_LOCK` as the other tests of the crate do): `zebra-corp`, `Zebra Corp`, `ZEBRA_CORP` and `zebracorp` each find the term `Zebracorp`, and `zebracorporation` and `zebra corporation` do not; a term of two words (`Blue River`) is found as `blue-river` and `BlueRiver` and not in `blue rivers`; a term found twice on one line counts once; two lines give two finds with their numbers; an allowed path (`docs/**`, `LICENSE`, `*.md`, `src/?.rs`) suppresses the find and another path does not; `load` skips comments and empty lines, reads `Zebracorp | allow: LICENSE, docs/**`, and gives `Ok(None)` for a missing file; `list_path` follows `DOSSIER_NAMES_FILE` first.
+  4. Run cargo test --lib namecheck::.
+- accept: namecheck::find finds zebra-corp and Zebra Corp for the term Zebracorp and not zebracorporation.
+- verify: cargo test --lib namecheck::
+- note (2026-11-30, planner): added
+
+### T-679 · names-check: check the staged lines, all files, and install the hook
+- status: open
+- owner: —
+- priority: P2 · difficulty: 2 · type: feature
+- milestone: T-676
+- why: The command is registered and the library finds names; the command must read what git is about to commit (R-NAMES-2, R-NAMES-3).
+- summary: dossier names-check stops a commit that holds a confidential name, and can install itself as a pre-commit hook.
+- depends: T-677, T-678
+- files: src/cmd/names_check.rs, tests/cmd_names_check.rs
+- read: docs/design.md, docs/requirements.md, src/namecheck.rs, src/gitcommit.rs
+- steps:
+  1. src/cmd/names_check.rs, `run`: find the git work tree of the current folder with `git rev-parse --show-toplevel` (std::process::Command, no shell; no git or not in a work tree: `Err(Error::new(Code::Usage, "names-check works in a git work tree"))`). With `args.install_hook`: the hooks folder is the output of `git rev-parse --git-path hooks` (relative to the current folder when it is relative); the file is `pre-commit` in it; when it exists return `Err(Error::new(Code::Refused, format!("{} exists; add the line `dossier names-check` to it", path)))` and change nothing; else create the folder if needed, write the two lines `#!/bin/sh` and `exec dossier names-check` (each ended by a line break), make it executable under `#[cfg(unix)]` (mode 0o755), and give the text `wrote <path>`.
+  2. Otherwise: `let path = crate::namecheck::list_path()`; with no path or no file (`namecheck::load` gives None) the text is `no list of confidential names at <path, or the word unknown>: nothing was checked` and the exit code is 0 (the data is `{"found": []}`). With the terms: without `--all` run `git -C <top> diff --cached -U0 --no-color --no-ext-diff` and read its output: a `+++ b/<path>` line names the file (a `+++ /dev/null` is a deleted file: skip it; a `Binary files` line: skip that file); a hunk header `@@ -a,b +c,d @@` (d may be missing, meaning 1) starts the added lines at line number c; each following line that starts with `+` is the added line with that number, which then goes up by one (lines starting with `-` do not count). Collect the added lines of each file with their numbers and run `crate::namecheck::find` on them, adding the number of the first line of the group, so the reported number is the real line of the file (call `find` for one line at a time, or keep a list of (number, text) and map the result back). With `--all`: `git -C <top> ls-files`, each file read as UTF-8 (skip a file that cannot be read or is not UTF-8) and passed whole to `find`. Paths are written with `/`.
+  3. Output: one text line `<path>:<line>: <term>` per find, sorted by path and line, then, when there is a find, the command returns `Err` with `Code::Refused` and the message `<n> confidential names found; nothing was committed` after printing the lines (put the lines into the error message, one per line, before that sentence, because an error has no other text); with no find the text is `no confidential names in the checked lines`. The data of a success is `{"found": []}`. Write the module comment and doc comments (R-NAMES-2, R-NAMES-3, D69).
+  4. tests/cmd_names_check.rs (new, built like tests/cmd_sweep.rs; the tests make a temporary git repository with `git init` and set `DOSSIER_NAMES_FILE` on the command to a list file in the temporary folder; skip a test when git cannot be run): (a) a staged file with the line `we sell to Zebra-Corp` and the list `Zebracorp` gives exit code 1 and a message with `notes.txt:1: Zebracorp` (use the real line number and path of the test); (b) a staged line `zebracorporation` is not a find (exit 0, `no confidential names in the checked lines`); (c) a term allowed for the file (`Zebracorp | allow: notes.txt`) is not found there; (d) a find in an unstaged change is not reported, and a find in a line that was not changed but is staged for another line of the file is not reported; (e) the line number is the real one when the added line is the fourth line of the file; (f) a missing list gives exit 0 and the text `nothing was checked`; (g) `--all` finds a term in a committed file that nothing stages; (h) `--install-hook` writes `pre-commit` with `exec dossier names-check`, a second run is refused with exit code 1 and the file is unchanged; (i) outside a git repository the exit code is 2 and the message holds `names-check works in a git work tree`; (j) the command writes no journal line and no entry. Invented terms and text only.
+  5. Run cargo test --test cmd_names_check, then the full checks.
+- accept: names-check exits 1 with path:line: term for a staged find, and the hook can be installed once.
+- verify: cargo test --test cmd_names_check
+- note (2026-11-30, planner): added
+
+### T-680 · Planner rules: dossier names-check before committing in a public repository
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-676
+- why: An LLM that commits must know the check exists (R-NAMES-4, D69).
+- summary: The rules for LLMs name the names check.
+- depends: T-677
+- files: src/agents/planner.md, tests/cmd_agents.rs
+- read: docs/design.md
+- steps:
+  1. src/agents/planner.md: add one line directly after the line that starts `- Never write a confidential term into the team dossier`: `- Before you commit in a repository that is public, run `dossier names-check`: it stops a commit that holds a name from your person's private list (`dossier names-check --install-hook` makes git run it); never write a term of that list into a file of such a repository.` (commands in backticks).
+  2. tests/cmd_agents.rs: add one test in the style of the other tests of `help planner`: it holds `dossier names-check` and `--install-hook`. If a test counts the lines of the planner text, the number does not change.
+  3. Run cargo test --test cmd_agents and cargo test --lib agents::.
+- accept: help planner names dossier names-check and --install-hook.
+- verify: cargo test --test cmd_agents
+- note (2026-11-30, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.

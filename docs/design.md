@@ -1850,3 +1850,30 @@ with the title `<code> · overview` and one inline `<style>` (`report/style.css`
 | Command | Arguments | Result |
 |---|---|---|
 | `report` | `--html`, `[--out <path>]`, `[--open]` | Without `--html`: Code::Usage `report needs --html`. Loads the model, writes `page(&model)` to `--out`, or to `DOSSIER/.state/report/index.html` (with its `.gitignore` containing `*`, written when missing), and prints the path. Text: the path. Data: `{"path", "bytes"}`. Warnings of `store::all` are passed on. `--out` inside a git work tree that git does not ignore (`git check-ignore`) adds the warning of R-REPORT-4. Writes nothing else; no lock, no journal. |
+
+## 27. The names check before a commit (R-NAMES-1 to R-NAMES-4, D69)
+
+```rust
+// namecheck.rs
+/// The environment variable that names the list of terms.
+pub const ENV_FILE: &str = "DOSSIER_NAMES_FILE";
+/// A term of the list and the places it is allowed in.
+pub struct Term { pub text: String, pub allow: Vec<String> }
+/// Where the list is (R-NAMES-1): ENV_FILE when set and not empty, else the `dossier/names.txt`
+/// of the configuration folder; None when no folder is known.
+pub fn list_path() -> Option<PathBuf>;
+/// The terms of the file; Ok(None) when the file does not exist.
+pub fn load(path: &Path) -> Result<Option<Vec<Term>>>;
+/// Each term found in `text`, the text of file `path` (written with `/`), with its 1-based line:
+/// whole words as R-NAMES-2 says, not for a path the term is allowed for.
+pub fn find(terms: &[Term], path: &str, text: &str) -> Vec<(String, usize)>;
+```
+
+A term is found on a line when words of the line, taken one after the other and joined without
+separators, give the term without separators (case ignored; the words are the runs of letters and
+digits). `zebra-corp` is the words `zebra` and `corp`; `zebracorporation` is one word that is
+longer than the term.
+
+| Command | Arguments | Result |
+|---|---|---|
+| `names-check` | `[--all]`, `[--install-hook]` | Finds the git work tree of the current folder (Code::Usage `names-check works in a git work tree` when there is none). With `--install-hook`: writes the hook of R-NAMES-3 and prints its path; Code::Refused when `pre-commit` exists. Otherwise loads the list (`list_path`; no list or no file: text `no list of confidential names at <path>: nothing was checked`, exit 0) and checks the added lines of `git diff --cached -U0` (lines numbered from the `+<start>` of each `@@` hunk; the path of `+++ b/<path>`; binary and deleted files skipped), or with `--all` every UTF-8 file of `git ls-files`. One text line `<path>:<line>: <term>` per find; with a find the exit code is 1 (Code::Refused) and the message says how many; with none `no confidential names in the checked lines`. Data: `{"found": [{"path", "line", "term"}…]}`. Reads and writes no entry, no journal, takes no lock. |

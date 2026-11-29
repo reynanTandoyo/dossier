@@ -734,6 +734,35 @@ project stands (D66). It is for the current project only and is a snapshot of on
 - **R-REPORT-5 SHOULD** The command reads the dossier once and writes nothing but the page and
   its `.gitignore`: no entry, no journal line, no lock.
 
+### 5.9d The names check before a commit — NAMES
+
+A repository that is public must never hold the name of a customer or a person that a project
+keeps confidential (D69). The terms of a project sit in its dossier (R-CONF-1) and are checked
+before a write to the team dossier; this check looks at what is about to be committed to git.
+
+- **R-NAMES-1 SHOULD** Each person keeps one private list of terms outside every repository: the
+  file named by the environment variable `DOSSIER_NAMES_FILE`, or else `names.txt` in the folder
+  `dossier` of the user's configuration folder (`%APPDATA%` on Windows, `$XDG_CONFIG_HOME` or
+  `~/.config` elsewhere). One term per line; empty lines and lines that start with `#` are
+  skipped; a term may be followed by ` | allow: <path>, <path>` where a path may use `*` (any
+  characters but `/`), `**` (any characters) and `?` (one character), the places where the term
+  is allowed. The list is never committed and is never written into an entry.
+- **R-NAMES-2 SHOULD** `names-check` reads the lines that are about to be committed (the added
+  lines of `git diff --cached`; with `--all` every line of every file git tracks) and finds each
+  term as a whole word: the words of a line, taken without case and without `-` and `_`, make
+  up the term (`zebra-corp`, `Zebra Corp` and `zebracorp` find the term `Zebracorp`;
+  `zebracorporation` does not). A term is not found in a path it is allowed for. It prints one
+  line `<path>:<line>: <term>` for each find, and exits with code 1 when there is one; with
+  none it prints `no confidential names in the checked lines` and exits with 0. Binary files and
+  deleted files are skipped. Without a list it prints where the list should be, exits with 0 and
+  checks nothing; outside a git work tree it is Code::Usage.
+- **R-NAMES-3 SHOULD** `names-check --install-hook` writes `pre-commit` in the hooks folder of
+  the repository (`git rev-parse --git-path hooks`, so `core.hooksPath` is followed) with the
+  two lines `#!/bin/sh` and `exec dossier names-check`, executable where files have a mode; it
+  refuses, and changes nothing, when a `pre-commit` exists. `git commit --no-verify` skips the
+  hook, and a hook exists per clone: it is a help, not a guard.
+- **R-NAMES-4 SHOULD** The rules for LLMs say to run `dossier names-check` before committing in a
+  repository that is public, and never to write a term of the list into a file of it.
 ### 5.10 Context for a session or task — CTX
 
 - **R-CTX-1 MUST** `brief` prints what an agent should know at the start of a session in this
