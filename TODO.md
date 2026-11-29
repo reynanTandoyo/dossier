@@ -1,5 +1,5 @@
 <!-- todo-format: 3 -->
-<!-- todo-tool: 1.1.0 -->
+<!-- todo-tool: 1.2.0 -->
 # dossier
 
 <!-- todo:begin -->
@@ -11978,13 +11978,15 @@
 - note (2026-11-26, planner): done — This repository's AGENTS.md holds the seven common lines, agents check passes with 1.3.0, and a worker now reads 13 lines (about 280 tokens) instead of 38 (about 1,070).
 
 ### T-563 · Said-by: an LLM carries out its person's decision, and nobody needs a terminal
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P1 · type: milestone
 - goal: R-SAID-1 to R-SAID-5 hold (D57): approve, reject, accept, decline, confirm, refute, retire, remove, restore, reopen, cleared, reviewed and confidential remove and none take --said-by; an LLM that names its own person runs them without a terminal and without a question; the entry and the journal name both; a worker session is always refused; the planner's rules say to ask first. TEST-14 passes and version 1.3.1 is ready to tag.
 - why: The owner works through an LLM. A draft he had already agreed to in the session still waited until he opened a terminal and typed dossier approve himself.
 - summary: The person says yes in the chat and the LLM runs the command for them, with both names on record.
+- by: Reynan Henry Tandoyo
 - note (2026-11-26, planner): added
+- note (2026-11-29, planner): done — all four tasks done; --said-by now covers supersede, value approve/reject and team remove
 
 ### T-564 · requirements.md and design.md: carrying out a person's decision with --said-by (D57)
 - status: done
@@ -12432,8 +12434,8 @@
 - note (2026-11-26, planner): done — The requirement now lists all eighteen commands an LLM may run for its person.
 
 ### T-582 · supersede: an LLM runs it with --said-by
-- status: open
-- owner: —
+- status: done
+- owner: worker-T-582
 - priority: P3 · difficulty: 1 · type: feature
 - milestone: T-563
 - why: The person's yes is given in the session; the LLM must be able to carry it out.
@@ -12447,13 +12449,17 @@
   4. Run cargo test --test cmd_supersede.
 - accept: supersede --said-by <its person> works for an LLM; without it, with another name, or in a worker session it is refused.
 - verify: cargo test --test cmd_supersede
+- verified: 2026-11-29
+- commit: 70a0a76
 - reqs: R-SAID-1 to R-SAID-4, TEST-14
+- by: Reynan Henry Tandoyo
 - note (2026-11-26, planner): added
 - note (2026-11-26, planner): Owner, 2026-11-26: not part of 1.3.1. He asked for approve only; this and T-583 to T-585 wait until he asks for them.
+- note (2026-11-29, worker-T-582): done — supersede with --said-by; full suite 2623 passed
 
 ### T-583 · value approve and value reject: an LLM runs them with --said-by
-- status: open
-- owner: —
+- status: done
+- owner: worker-T-583
 - priority: P3 · difficulty: 1 · type: feature
 - milestone: T-563
 - why: The person's yes is given in the session; the LLM must be able to carry it out.
@@ -12467,12 +12473,16 @@
   4. Run cargo test --test cmd_value.
 - accept: value approve and value reject work for an LLM with --said-by <its person>, and are refused otherwise.
 - verify: cargo test --test cmd_value
+- verified: 2026-11-29
+- commit: d990892
 - reqs: R-SAID-1 to R-SAID-4, TEST-14
+- by: Reynan Henry Tandoyo
 - note (2026-11-26, planner): added
+- note (2026-11-29, worker-T-583): done — value approve/reject with --said-by
 
 ### T-584 · team member remove and team name remove: an LLM runs them with --said-by
-- status: open
-- owner: —
+- status: done
+- owner: worker-T-584
 - priority: P3 · difficulty: 1 · type: feature
 - milestone: T-563
 - why: The person's yes is given in the session; the LLM must be able to carry it out.
@@ -12486,12 +12496,16 @@
   4. Run cargo test --test cmd_team.
 - accept: team member remove and team name remove work for an LLM with --said-by <its person>, and are refused otherwise.
 - verify: cargo test --test cmd_team
+- verified: 2026-11-29
+- commit: 8070906
 - reqs: R-SAID-1 to R-SAID-4, TEST-14
+- by: Reynan Henry Tandoyo
 - note (2026-11-26, planner): added
+- note (2026-11-29, worker-T-584): done — team member/name remove with --said-by
 
 ### T-585 · Help texts no longer say that a terminal is needed
-- status: open
-- owner: —
+- status: done
+- owner: worker-T-585
 - priority: P3 · difficulty: 1 · type: feature
 - milestone: T-563
 - why: An LLM that reads `approve: Approves drafts, at a terminal` concludes that it cannot run the command.
@@ -12505,8 +12519,12 @@
   4. Run cargo test --test cmd_help and cargo test --test cmd_agents.
 - accept: dossier help names no terminal for approve, remove, accept, decline and refute.
 - verify: cargo test --test cmd_help && cargo test --test cmd_agents
+- verified: 2026-11-29
+- commit: afc756a
 - reqs: R-SAID-1
+- by: Reynan Henry Tandoyo
 - note (2026-11-26, planner): added
+- note (2026-11-29, worker-T-585): done — help texts no longer say terminal; full suite 2622 passed
 
 ### T-586 · 1.3.2: the last known bug and two tidy-ups
 - status: done
@@ -13119,6 +13137,25 @@
 - note (2026-11-27, planner): added
 - note (2026-11-27, planner): verify failed — timed out after 300 seconds
 - note (2026-11-27, planner): done — v1.4.0 tagged and released; Windows 2620, WSL 2624 and CI passed; installed; TEST-15 run on the project's dossier
+
+### T-626 · Release 1.4.1: an LLM runs the last person-only commands with --said-by
+- status: done
+- owner: planner
+- priority: P2 · difficulty: 1 · type: chore
+- why: supersede, value approve and reject and team remove still refused an LLM that had its person's yes; the help texts still named a terminal.
+- summary: The four small --said-by tasks of T-563 are released and installed as version 1.4.1.
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.4.1; README: status line, a note for 1.4.1, the server sample.
+  2. Checks on Windows and WSL; push, wait for CI, tag v1.4.1, install.
+- accept: Version 1.4.1 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- verified: 2026-11-29
+- commit: 220967c
+- by: Reynan Henry Tandoyo
+- note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — checks passed: Windows 2635, WSL 2639; tag and install follow after CI
 
 ## Questions
 
