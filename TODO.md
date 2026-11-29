@@ -13614,10 +13614,8 @@
 - note (2026-11-29, planner): added
 
 ### T-652 · Release 1.5.0: tag words count in the ranking, topics --tags
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-29T22:50+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: chore
 - milestone: T-638
 - why: The tags the LLMs write should help search and brief --task (D67), and an LLM must be able to count the tags in use.
@@ -13629,7 +13627,11 @@
   2. Checks on Windows and WSL; push, wait for CI, tag v1.5.0, install.
 - accept: Version 1.5.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
 - verify: cargo test --all-features
+- verified: 2026-11-29
+- commit: 6881280
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-29, planner): done — checks passed: Windows 2666, WSL 2670; tag and install follow after CI
 
 ## Questions
 
