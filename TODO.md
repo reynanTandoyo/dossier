@@ -13709,10 +13709,8 @@
 - note (2026-11-29, planner): added
 
 ### T-656 · report: decisions use the shared card
-- status: claimed
+- status: done
 - owner: worker-T-656
-- claimed: 2026-11-29T23:52+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: Every kind of entry now has the same card, with links and history (R-REPORT-2).
@@ -13726,13 +13724,15 @@
   4. Run cargo test --lib report::decisions.
 - accept: decisions::render builds its cards with super::card and still groups by topic.
 - verify: cargo test --lib report::decisions
+- verified: 2026-11-30
+- commit: 973e128
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, worker-T-656): done — done by worker; full suite passed in its worktree
 
 ### T-657 · report: Digests
-- status: claimed
+- status: done
 - owner: worker-T-657
-- claimed: 2026-11-29T23:52+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: A newcomer wants the story of a finished milestone in a few lines (R-REPORT-2).
@@ -13745,13 +13745,15 @@
   3. Run cargo test --lib report::digests.
 - accept: digests::render lists the approved digests newest first as cards.
 - verify: cargo test --lib report::digests
+- verified: 2026-11-30
+- commit: 58d3c6b
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, worker-T-657): done — done by worker; full suite passed in its worktree
 
 ### T-658 · report: Assumptions by state
-- status: claimed
+- status: done
 - owner: worker-T-658
-- claimed: 2026-11-29T23:52+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: What the project assumes, and what became of each assumption, is part of where it stands (R-REPORT-2).
@@ -13764,13 +13766,15 @@
   3. Run cargo test --lib report::assumptions.
 - accept: assumptions::render groups the approved assumptions by state with their cards.
 - verify: cargo test --lib report::assumptions
+- verified: 2026-11-30
+- commit: e2d04a1
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, worker-T-658): done — done by worker; full suite passed in its worktree
 
 ### T-659 · report: Investigations by state
-- status: claimed
+- status: done
 - owner: worker-T-659
-- claimed: 2026-11-29T23:52+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: What the team is looking into, and what it solved, is part of where it stands (R-REPORT-2).
@@ -13783,13 +13787,15 @@
   3. Run cargo test --lib report::investigations.
 - accept: investigations::render groups the approved investigations by state with their cards.
 - verify: cargo test --lib report::investigations
+- verified: 2026-11-30
+- commit: 8ab90bb
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, worker-T-659): done — done by worker; full suite passed in its worktree
 
 ### T-660 · report: Findings and dead ends
-- status: claimed
+- status: done
 - owner: worker-T-660
-- claimed: 2026-11-29T23:52+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: What was observed and what was tried and failed is what keeps a team from repeating itself (R-REPORT-2).
@@ -13802,13 +13808,15 @@
   3. Run cargo test --lib report::findings.
 - accept: findings::render lists the approved findings and, apart, the dead ends with their revisit-if.
 - verify: cargo test --lib report::findings
+- verified: 2026-11-30
+- commit: cee54cf
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, worker-T-660): done — done by worker; full suite passed in its worktree
 
 ### T-661 · report: How we work (lessons, how-tos, tools)
-- status: claimed
+- status: done
 - owner: worker-T-661
-- claimed: 2026-11-29T23:52+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: A newcomer learns how the team works from its lessons, how-tos and tools (R-REPORT-2).
@@ -13821,13 +13829,15 @@
   3. Run cargo test --lib report::knowledge.
 - accept: knowledge::render shows the approved lessons, how-tos and tools as cards.
 - verify: cargo test --lib report::knowledge
+- verified: 2026-11-30
+- commit: 53a70d1
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, worker-T-661): done — done by worker; full suite passed in its worktree
 
 ### T-662 · report: More, the entries no longer in force
-- status: claimed
+- status: done
 - owner: worker-T-662
-- claimed: 2026-11-29T23:52+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: What was replaced or ended is history, kept out of the way but findable (R-REPORT-2).
@@ -13840,11 +13850,17 @@
   3. Run cargo test --lib report::more.
 - accept: more::render lists the superseded, retired and rejected entries as titles.
 - verify: cargo test --lib report::more
+- verified: 2026-11-30
+- commit: 0f26b63
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, worker-T-662): done — done by worker; full suite passed in its worktree
 
 ### T-663 · report: the second slice of the page, end to end
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-663
+- claimed: 2026-11-30T00:04+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: Each part was tested alone; one test must show that the parts work together with the links between cards (R-REPORT-2, R-REPORT-3).
@@ -14079,47 +14095,54 @@
 - note (2026-11-27, planner): dropped — Done in 1.3.1: approve, reject and accept take --said-by (D57).
 
 ### T-590 · Keywords 1 - dossier tags: list every tag in use with its count, as dossier topics does, and mark near-duplicates by word stem (pump/pumps, SSH/ssh), so an LLM reuses a tag instead of inventing a new one. In the dossier project no entry has a tag yet (2026-11-27).
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-29, planner): dropped — Delivered as T-640: dossier topics --tags counts the tags in use (1.5.0).
 
 ### T-591 · Keywords 2 - suggested tags when writing: after decide, found, learn and the others, dossier proposes three to five tags from the entry's rare words and the tags already in use; the LLM adds the fitting ones with --tags. Computed from the text, no model (D7).
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-29, planner): dropped — Delivered as T-653: a warning when an entry gets a new tag that looks like one in use (1.6.0).
 
 ### T-592 · Keywords 3 - search words that are not in the text: an entry field for the words people would search with (for D43: multiplexing, ControlMaster), weighted like the title in search and ranking, so an entry worded differently is still found.
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-29, planner): dropped — Not built as a field (D67): a tag may be a search word the text lacks, and tag words count in the ranking (T-639, 1.5.0).
 
 ### T-593 · Keywords 4 - link suggestions: dossier link --suggest <ID> lists entries that share rare words, tags or code pointers and are not linked yet; the LLM proposes the pairs and links them with its person's yes. check reports entries with neither tags nor links (islands).
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
 - note (2026-11-27, planner): The pair listing of this idea is built as dossier sweep (D63, T-621), and typed links as link --as (D61, T-613). What stays of this idea: check reports entries with neither tags nor links (islands).
+- note (2026-11-29, planner): dropped — Not built (D63): sweep lists look-alike pairs, and the new-tag hint (T-653) covers tags that look alike.
 
 ### T-594 · Keywords 5 - tag aliases through the glossary: a glossary term's other spellings also match a tag, so searching SSH finds an entry tagged secure shell.
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-29, planner): dropped — Not built (D67): glossary spellings already widen a query (select::widened) and tag words now count in the ranking (T-639).
 
 ### T-595 · Overview 1 - dossier report --html: one self-contained page for people, built like todo report (light and dark, colour-blind colours, no network, written only when asked, default in .state so git never sees it, --out and --open).
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-29, planner): dropped — Delivered as T-644 and T-645: dossier report --html (1.6.0).
 
 ### T-596 · Overview 2 - page sections: project header with counts by kind and status; Needs you (drafts waiting for approval, open assumptions, open investigations, proposals); Last 7 days from the journal; decisions in force grouped by topic; findings and dead ends; lessons, how-tos and tools.
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-29, planner): dropped — Delivered as T-646 to T-649 and, for the other kinds, T-656 to T-662 (1.6.0, 1.6.1).
 
 ### T-597 · Overview 3 - entry cards: a click on an entry opens its full text, history, linked entries in both directions, code pointers and its task.
 - status: open
@@ -14128,10 +14151,11 @@
 - note (2026-11-27, planner): added
 
 ### T-598 · Overview 4 - link map: the entries and their links, supersedes and rests-on as an inline SVG graph, coloured by kind and grouped by topic, without a library.
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-29, planner): dropped — Not built (D66): a graph of the entries is a tangle; cards link to each other instead.
 
 ### T-599 · Overview 5 - code map: the folders of map.md with the entries that bind each folder or file, so people see where rules live in the code.
 - status: open
@@ -14146,10 +14170,11 @@
 - note (2026-11-27, planner): added
 
 ### T-601 · Overview 7 - all projects: --all writes one page across the registered projects and the team dossier, as todo report --all does.
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-29, planner): dropped — Not built (D66): the page is for the current project only.
 
 ### T-624 · Logbook study 6 - a finding records the git commit it was observed at: written by the tool when the project folder is a git repository, so what was seen can be checked against the code of that day. Key values already name their source and results the checksums of what they were made from. Put off by the owner on 2026-11-27 (D64, requirements I-11).
 - status: open
