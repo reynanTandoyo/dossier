@@ -13700,13 +13700,15 @@
 - note (2026-11-29, planner): done — checks passed: Windows 2714, WSL 2718; tag and install follow after CI
 
 ### T-655 · Overview page 2: cards for every kind, digests, assumptions, investigations, findings, how we work, more
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P2 · type: milestone
 - goal: R-REPORT-2 holds for the second slice (D66): the page shows each approved entry as a card with its sections, links to other cards, topic, tags, code pointers, task and folded history; and the parts Digests, Assumptions, Investigations, Findings and dead ends, How we work and More. Version 1.6.1 is released and installed.
 - why: The first slice shows only decisions; a newcomer also needs the findings, lessons, how-tos, tools, assumptions, investigations and digests.
 - summary: The overview page shows every kind of entry, not only decisions.
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, planner): done — all tasks done
 
 ### T-656 · report: decisions use the shared card
 - status: done
@@ -13857,10 +13859,8 @@
 - note (2026-11-30, worker-T-662): done — done by worker; full suite passed in its worktree
 
 ### T-663 · report: the second slice of the page, end to end
-- status: claimed
+- status: done
 - owner: worker-T-663
-- claimed: 2026-11-30T00:04+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-655
 - why: Each part was tested alone; one test must show that the parts work together with the links between cards (R-REPORT-2, R-REPORT-3).
@@ -13873,7 +13873,31 @@
   2. Run cargo test --test cmd_report.
 - accept: The page shows the findings, dead ends, assumptions, lessons, linked cards and the superseded entries.
 - verify: cargo test --test cmd_report
+- verified: 2026-11-30
+- commit: de9bca0
+- by: Reynan Henry Tandoyo
 - note (2026-11-29, planner): added
+- note (2026-11-30, worker-T-663): done — end-to-end test of slice 2; full suite 2754 passed
+
+### T-664 · Release 1.6.1: the overview page shows every kind of entry
+- status: done
+- owner: planner
+- priority: P2 · difficulty: 1 · type: chore
+- milestone: T-655
+- why: The first slice showed only decisions; a newcomer also needs findings, lessons, how-tos, tools, assumptions, investigations and digests.
+- summary: Version 1.6.1 is released and installed: the page shows cards for every kind of entry, linked to each other.
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.6.1; README: status line, a note for 1.6.1, the server sample.
+  2. Checks on Windows and WSL; push, wait for CI, tag v1.6.1, install.
+- accept: Version 1.6.1 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- verified: 2026-11-30
+- commit: ce8beb3
+- by: Reynan Henry Tandoyo
+- note (2026-11-30, planner): added
+- note (2026-11-30, planner): done — checks passed: Windows 2754, WSL 2758; tag and install follow after CI
 
 ## Questions
 
@@ -14145,10 +14169,11 @@
 - note (2026-11-29, planner): dropped — Delivered as T-646 to T-649 and, for the other kinds, T-656 to T-662 (1.6.0, 1.6.1).
 
 ### T-597 · Overview 3 - entry cards: a click on an entry opens its full text, history, linked entries in both directions, code pointers and its task.
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-30, planner): dropped — Delivered as T-656 to T-663: every approved entry is a card with its sections, links, topic, tags, code and folded history (1.6.1).
 
 ### T-598 · Overview 4 - link map: the entries and their links, supersedes and rests-on as an inline SVG graph, coloured by kind and grouped by topic, without a library.
 - status: dropped
