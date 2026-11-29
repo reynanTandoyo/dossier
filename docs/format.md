@@ -807,9 +807,9 @@ variable, a planner's. Nothing about the role is stored in the dossier.
 
 Still format version 1. Every rule of §2 to §37 holds; every change carries who and when (D29).
 
-## 38. Fields that say what comes next (D59 to D62)
+## 38. Fields that say what comes next (D59 to D62, D65)
 
-Seven optional fields. An older program keeps each of them as written (§3), and a file without
+Eight optional fields. An older program keeps each of them as written (§3), and a file without
 them reads as before.
 
 | Field | On | Value | Written by |
@@ -819,15 +819,16 @@ them reads as before.
 | `refines` | any entry | comma-separated IDs of the entries this one narrows | `link <this> <other> --as refines` |
 | `refined-by` | any entry | comma-separated IDs of the entries that narrow this one | `link <other> <this> --as refines` |
 | `contradicts` | any entry | comma-separated IDs; both entries name each other | `link --as contradicts` |
+| `distinct` | any entry | comma-separated IDs; both entries name each other; they look alike but are not the same (D65); only `sweep` reads it | `link --as distinct` |
 | `revisit-if` | a decision in any status, a dead-end finding | one line: the condition under which what was ruled out is looked at again | `--revisit-if` on `decide`, `propose`, `found --dead-end`, `decline` |
 | `settle-by` | an assumption | one line: the test, measurement or person that would confirm or refute it | `assume --settle-by` |
 
 Their place in the field order (§5): `check` and `check-state` directly after `confidence`;
-`refines`, `refined-by` and `contradicts`, in this order, directly after `related`; `revisit-if`
-directly after `declined-reason`; `settle-by` directly after `refuted`.
+`refines`, `refined-by`, `contradicts` and `distinct`, in this order, directly after `related`;
+`revisit-if` directly after `declined-reason`; `settle-by` directly after `refuted`.
 
 History (§6): `link --as` writes the event `changed` with the detail `refines <ID>`,
-`refined by <ID>` or `contradicts <ID>`, as the plain link writes `related <ID>`. `checked`
+`refined by <ID>`, `contradicts <ID>` or `distinct <ID>`, as the plain link writes `related <ID>`. `checked`
 writes the new event `checked`, with the `--by` text as its detail. The other commands write the
 field in the step they already record (`created`, `declined`).
 

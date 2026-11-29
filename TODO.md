@@ -13157,6 +13157,85 @@
 - note (2026-11-29, planner): added
 - note (2026-11-29, planner): done — checks passed: Windows 2635, WSL 2639; tag and install follow after CI
 
+### T-627 · A pair that only looks alike can be marked distinct, so sweep stops listing it
+- status: open
+- owner: —
+- priority: P2 · type: milestone
+- goal: R-WRITE-9, R-SWEEP-1 and R-SWEEP-2 hold with the type distinct (D65): link A B --as distinct writes the field distinct on both entries; check reports a distinct field that names a missing entry; sweep skips a pair that names each other in distinct and prints the rule for it; the planner rules name it. Version 1.4.2 is released and installed.
+- why: sweep ranks every pair of entries, so the pairs the owner has looked at and judged different came back at the top each time.
+- summary: A person or an LLM can say that two entries only look alike, and sweep then leaves the pair out.
+- note (2026-11-29, planner): added
+
+### T-628 · Field order and check know the field distinct
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-627
+- why: link --as distinct writes a new field; it needs a fixed place in the entry file, and check must not let it point to nothing (D65).
+- summary: The new field gets its place in an entry file, and check reports a distinct field that names a missing entry.
+- files: src/entry/new.rs, src/cmd/check.rs, tests/cmd_check.rs
+- read: docs/format.md, docs/design.md
+- steps:
+  1. src/entry/new.rs: FIELD_ORDER becomes `[&str; 55]`. Add `"distinct"` directly after `"contradicts"` (format.md section 38). Extend the doc comment above the constant: `distinct` is placed as section 38 says. If a test in this file counts or lists the fields, update it.
+  2. src/cmd/check.rs, function `entry_problems`, the array `links`: after the line `("contradicts", entry.list("contradicts")),` add `("distinct", entry.list("distinct")),`. Extend the comment above the array to name D65.
+  3. tests/cmd_check.rs: the test that loops `for field in ["refines", "refined-by", "contradicts"]` (about line 448) gets `"distinct"` in its array, so that `set DEC-001 --field distinct=DEC-099` makes `check` exit with code 1 and report `distinct names DEC-099, which does not exist`.
+  4. Run cargo test --lib entry:: and cargo test --test cmd_check.
+- accept: FIELD_ORDER holds distinct after contradicts, and check reports a distinct field that names a missing entry.
+- verify: cargo test --test cmd_check
+- note (2026-11-29, planner): added
+
+### T-629 · link: --as distinct
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-627
+- why: A pair that sweep lists but that is not a duplicate needs a mark that sweep reads; a plain link would put unrelated entries into each other's search results (D65).
+- summary: link can mark two entries as distinct: they look alike but are not the same.
+- files: src/cmd/link.rs, tests/cmd_link.rs
+- read: docs/design.md, docs/format.md
+- steps:
+  1. src/cmd/link.rs, function `kind_of`: add the arm `Some("distinct") => Kind { a: "distinct", b: "distinct", name: "distinct" }`, and change the message of the refused type to `--as takes refines, contradicts or distinct`. Update the doc comment of `Args::as_type` (distinct: the two look alike but are not the same; `sweep` stops listing the pair), the module comment and the doc comment of `run` (R-WRITE-9, D65).
+  2. In `run`, the text: `related` keeps `<A> and <B>: linked`; `distinct` is `<A> and <B>: marked distinct`; the other types keep `<A> <type> <B>`. The data keeps `"as"`, now also `distinct`. The history detail is built from the field as now (`distinct FND-001`).
+  3. tests/cmd_link.rs: the existing test that expects the message `--as takes refines or contradicts` for `--as supersedes` expects `--as takes refines, contradicts or distinct`. Add tests: (a) `link DEC-001 FND-001 --as distinct`: stdout is `DEC-001 and FND-001: marked distinct\n`; each file has a line `- distinct:` naming the other and one new history line ending in `changed — distinct FND-001` (for DEC-001) and `changed — distinct DEC-001` (for FND-001); neither file gets a `related` line. (b) A second run prints `already linked` and adds no journal line. (c) After (a), a plain `link DEC-001 FND-001` still adds each entry to the other's `related`, and keeps the `distinct` lines. Use the helpers the file already has (see the tests of `--as refines`) and invented text only.
+  4. Run cargo test --test cmd_link.
+- accept: link --as distinct writes the field distinct on both entries and nothing else; the refused type names the three types.
+- verify: cargo test --test cmd_link
+- note (2026-11-29, planner): added
+
+### T-630 · sweep: a pair marked distinct is not listed, and the rule for it
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-627
+- why: The owner looks at a pair, finds the two entries different, and wants the pair gone from the list (D65).
+- summary: sweep leaves out pairs that were marked distinct and tells the LLM how to mark one.
+- files: src/cmd/sweep.rs, tests/cmd_sweep.rs
+- read: docs/design.md, docs/requirements.md
+- steps:
+  1. src/cmd/sweep.rs: NAMING_FIELDS becomes `[&str; 7]` with `"distinct"` directly after `"contradicts"`; its doc comment names D65. In RULES add the line `- They only look alike and are not about the same thing: dossier link <A> <B> --as distinct.` directly after the line `- They are only about the same thing: dossier link <A> <B>.` (docs/design.md section 25.6 has the text). Update the module comment and the doc comment of `run` (R-SWEEP-1, D65).
+  2. tests/cmd_sweep.rs: add tests, built like the others of the file. (a) Two decisions that make one pair, then `set DEC-001 --field distinct=DEC-002`: `sweep` prints `no entries in force look alike`. (b) The same with the field set only on DEC-002 (naming DEC-001): also no pair. (c) Three look-alike decisions and `distinct` between two of them: the pair is not listed, the other pairs are. (d) With a pair listed, the output holds the line `- They only look alike and are not about the same thing: dossier link <A> <B> --as distinct.` Use the helpers the file already has and invented text only.
+  3. Run cargo test --test cmd_sweep.
+- accept: sweep skips a pair of which either entry names the other in distinct, and RULES holds the line for it.
+- verify: cargo test --test cmd_sweep
+- note (2026-11-29, planner): added
+
+### T-631 · Planner rules: distinct
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: feature
+- milestone: T-627
+- why: An LLM that goes through the pairs of sweep must know how to say that two entries are different (D65).
+- summary: The rules for LLMs name link --as distinct.
+- files: src/agents/planner.md, tests/cmd_agents.rs
+- read: docs/design.md
+- steps:
+  1. src/agents/planner.md, the line that starts `- When entries pile up, run`: it ends `... with `dossier link <A> <B> --as refines|contradicts|distinct` (distinct: they only look alike, so `dossier sweep` stops listing the pair).` instead of `... --as refines|contradicts`. Keep the commands in backticks.
+  2. tests/cmd_agents.rs: the test that checks `help planner` for `--as refines|contradicts` checks for `--as refines|contradicts|distinct` instead (about line 101). If a test counts the lines of the planner text, the number does not change.
+  3. Run cargo test --test cmd_agents and cargo test --lib agents::.
+- accept: help planner names --as refines|contradicts|distinct.
+- verify: cargo test --test cmd_agents
+- note (2026-11-29, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.

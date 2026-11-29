@@ -160,6 +160,7 @@ an LLM starts with the right context.
 | D62 | A lesson may name the check that carries it, in the field `check` (a test, lint, hook or review step), with `check-state` `owed` or `checked`. `learn --check` writes it as owed; `checked`, a person's decision carried out with `--said-by` (D57), says the check was shown to fail on the mistake. `status` counts the lessons whose check is owed. `dossier` only points to the check; it never writes or runs one (R-ENTRY-21, R-WRITE-18, R-CTX-19). (Owner, 2026-11-27.) | A lesson in a brief is the weakest way to stop a mistake; a test or a hook stops it every time (the reason of D39). |
 | D63 | `sweep` lists the pairs of approved entries in force that look alike and are not linked yet, followed by rules for judging them. The LLM in the session proposes to its person what follows; `sweep` changes nothing (R-SWEEP-1, R-SWEEP-2). (Owner, 2026-11-27.) | Duplicates were caught only at the moment of writing (R-DRAFT-2, R-WRITE-11). Listing pairs needs no model (D7); judging them stays with a person (D5, D57). |
 | D64 | Not built from the same study: a mark on an entry when a file it names changed since approval; a structured handover note; splitting a closed investigation into three lists; a `critical` flag that orders the brief. Two more wait as ideas (I-11, I-12). (Owner, 2026-11-27.) | Files change with every task, so the mark would be on nearly every entry, and `check` (R-CODE-3) and the check before an edit (D51) cover the cases that matter; what was decided, found and assumed belongs in entries, not in a note (D54); `solved` with `found`, `propose` and `assume` already gives the three lists (R-INV-8); a flag on every decision needs a person's judgement and inflates, while standing decisions, digests and D51 already bring the binding entries. |
+| D65 | A pair of entries that look alike but are not the same is marked `distinct`: `link <A> <B> --as distinct` writes the field `distinct` on both, `sweep` no longer lists the pair, and no other command shows it (R-WRITE-9, R-SWEEP-1). (Owner, 2026-11-29.) | `sweep` ranks every pair of entries, so without a mark for "looked at, not a duplicate" the same pairs return at the top each time; a plain link would put unrelated entries into each other's search results (D53). |
 
 ---
 
@@ -365,7 +366,9 @@ Every write command needs a name (D13) and prints one line such as `DEC-012: add
   With `--as refines` the first entry narrows the second: the first gets the second in its
   `refines` field and the second gets the first in `refined-by`. With `--as contradicts` each
   gets the other in its `contradicts` field: both hold, but they pull against each other, and a
-  person has not yet said which one gives way (D61). Any other type is refused.
+  person has not yet said which one gives way (D61). With `--as distinct` each gets the other in
+  its `distinct` field: the two look alike but are not the same, and `sweep` no longer lists the
+  pair; no other command shows the field (D65). Any other type is refused.
 - **R-WRITE-17 MUST** `assume` takes `--settle-by "<text>"`: the test, the measurement or the
   person that would confirm or refute the assumption. It is written as the field `settle-by`
   and is optional (D60); an existing assumption gets one with `set <ID> --field settle-by=…`.
@@ -657,8 +660,8 @@ Several commands choose entries that are related to a text: `decide` (R-CTX-13),
 - **R-SWEEP-1 SHOULD** `sweep [--limit <n>]` reads the approved decisions, findings, lessons and
   how-tos of the dossier and lists the pairs that look alike: one entry is related to the other
   as `search --similar` finds it (R-READ-9, R-FIND-1 to 4), and neither names the other in
-  `related`, `refines`, `refined-by`, `contradicts`, `supersedes` or `superseded-by`. Each pair
-  is listed once, the pair with the highest score first, at most 20 pairs (`--limit`), as two
+  `related`, `refines`, `refined-by`, `contradicts`, `distinct`, `supersedes` or
+  `superseded-by`. Each pair is listed once, the pair with the highest score first, at most 20 pairs (`--limit`), as two
   lines `<ID> · <kind> · <title>` and a blank line, under a first line that says how many pairs
   there are. With no pair it prints `no entries in force look alike`. It changes nothing (D63);
   `--json` returns the pairs with their IDs, titles and score.
@@ -666,7 +669,8 @@ Several commands choose entries that are related to a text: `decide` (R-CTX-13),
   the session: read both entries; when they say the same, the newer replaces the older
   (`supersede`); when one no longer holds, `retire` it; when both hold but pull against each
   other, `link --as contradicts` and ask which one holds; when one narrows the other,
-  `link --as refines`; when they are only about the same thing, `link`. The same lesson under
+  `link --as refines`; when they are only about the same thing, `link`; when they only look alike
+  and are not about the same thing, `link --as distinct`. The same lesson under
   other conditions (*Valid for*) is not a duplicate, and advice that depends on its context is
   not a contradiction. Nothing is changed without the person's yes (D5, D57).
 

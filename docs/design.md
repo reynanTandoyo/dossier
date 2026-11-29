@@ -1668,10 +1668,10 @@ callers that have no entry at hand.
 
 ### 25.1 Field order
 
-`entry::new::FIELD_ORDER` gains seven keys and has 54: `check`, `check-state` after `confidence`;
-`refines`, `refined-by`, `contradicts` after `related`; `revisit-if` after `declined-reason`;
-`settle-by` after `refuted`. `check` (cmd/check.rs) adds `refines`, `refined-by` and
-`contradicts` to the link fields whose IDs must exist (LINK).
+`entry::new::FIELD_ORDER` gains eight keys and has 55: `check`, `check-state` after `confidence`;
+`refines`, `refined-by`, `contradicts`, `distinct` after `related`; `revisit-if` after
+`declined-reason`; `settle-by` after `refuted`. `check` (cmd/check.rs) adds `refines`,
+`refined-by`, `contradicts` and `distinct` to the link fields whose IDs must exist (LINK).
 
 ### 25.2 Ruled out (R-RULED-1 to 3)
 
@@ -1742,9 +1742,11 @@ pub fn contradictions<'a>(items: &[&'a Item]) -> Vec<(&'a Item, &'a Item)>;
 
 `link` gains `pub as_type: Option<String>` (`--as <TYPE>`). No type: as before. `refines`: A gets
 B in `refines`, B gets A in `refined-by`; the text is `<A> refines <B>`. `contradicts`: each gets
-the other in `contradicts`; the text is `<A> contradicts <B>`. Any other value: Code::BadValue,
-`--as takes refines or contradicts`. When both sides already hold the link: `already linked`.
-The data gains `"as"`: `related`, `refines` or `contradicts`.
+the other in `contradicts`; the text is `<A> contradicts <B>`. `distinct`: each gets the other in
+`distinct`; the text is `<A> and <B>: marked distinct`; `distinct` is not in LINK_FIELDS, so no
+other command shows it (D65). Any other value: Code::BadValue,
+`--as takes refines, contradicts or distinct`. When both sides already hold the link: `already
+linked`. The data gains `"as"`: `related`, `refines`, `contradicts` or `distinct`.
 
 `status` adds one unsettled line per pair of `links::contradictions` over the entries in scope:
 `<ID> and <ID> contradict each other`, and `"contradictions": [[<ID>, <ID>]…]` to the data.
@@ -1770,7 +1772,7 @@ empty and whose `check-state` is not `checked`, and `"lessons_owing_a_check": n`
 
 | Command | Arguments | Result |
 |---|---|---|
-| `sweep` | `[--limit <n>]` (default 20) | Reads the entries once (`store::all`). The candidates are the approved decisions, findings, lessons and how-tos. One `select::Index::of` the candidates. For each candidate the query is its tag fields (`machine`, `analysis`, `software`, `tags`, `topic`) and the words of its title, as `search --similar` builds it; `select::ranked_in` gives the related candidates with their score. A pair is kept when the two are different entries and neither names the other in `related`, `refines`, `refined-by`, `contradicts`, `supersedes` or `superseded-by`; a pair found from both sides is kept once with the higher score. Order: score, highest first, then the two IDs. Text: `<n> pairs of entries in force look alike:` (`1 pair of entries in force looks alike:`), a blank line, then per pair two lines `<ID> · <kind> · <title>` and a blank line, then RULES. With no pair: `no entries in force look alike`, without the rules. Data: `{"pairs": [{"a": {"id", "kind", "title"}, "b": {…}, "score": n}…]}`. It takes no lock and writes nothing. |
+| `sweep` | `[--limit <n>]` (default 20) | Reads the entries once (`store::all`). The candidates are the approved decisions, findings, lessons and how-tos. One `select::Index::of` the candidates. For each candidate the query is its tag fields (`machine`, `analysis`, `software`, `tags`, `topic`) and the words of its title, as `search --similar` builds it; `select::ranked_in` gives the related candidates with their score. A pair is kept when the two are different entries and neither names the other in `related`, `refines`, `refined-by`, `contradicts`, `distinct`, `supersedes` or `superseded-by`; a pair found from both sides is kept once with the higher score. Order: score, highest first, then the two IDs. Text: `<n> pairs of entries in force look alike:` (`1 pair of entries in force looks alike:`), a blank line, then per pair two lines `<ID> · <kind> · <title>` and a blank line, then RULES. With no pair: `no entries in force look alike`, without the rules. Data: `{"pairs": [{"a": {"id", "kind", "title"}, "b": {…}, "score": n}…]}`. It takes no lock and writes nothing. |
 
 ```rust
 // cmd/sweep.rs
@@ -1783,6 +1785,7 @@ Judge each pair with your person; change nothing without their yes:
 - Both hold but pull against each other: dossier link <A> <B> --as contradicts, and ask which one holds.
 - One narrows the other: dossier link <narrower> <wider> --as refines.
 - They are only about the same thing: dossier link <A> <B>.
+- They only look alike and are not about the same thing: dossier link <A> <B> --as distinct.
 - The same lesson under other conditions (Valid for) is not a duplicate.
 - Advice that depends on its context is not a contradiction.";
 ```
@@ -1794,7 +1797,7 @@ you know what would make it worth another look.`; the line about `assume` shows
 `--settle-by "<what would settle it>"`; the line about `learn` names `--check "<the test or hook
 that would catch the mistake>"`; and one new line after the line about `search`: `When entries
 pile up, run dossier sweep and judge each pair with your person; say how two entries stand to
-each other with dossier link <A> <B> --as refines|contradicts.`
+each other with dossier link <A> <B> --as refines|contradicts|distinct.`
 
 `checked` and `sweep` are registered wherever `reviewed` and `story` are: the `Command` enum and
 the dispatch in src/cli.rs, src/cmd/mod.rs, the list of src/cmd/help.rs, src/examples.rs, and the

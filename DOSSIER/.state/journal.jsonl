@@ -517,3 +517,4 @@
 {"time":"2026-11-29T20:30:51+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"link","id":"DEC-017","event":"changed","detail":"related LES-003"}
 {"time":"2026-11-29T20:31:11+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"reviewed","id":"LES-002","event":"reviewed","detail":""}
 {"time":"2026-11-29T20:31:11+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"reviewed","id":"LES-003","event":"reviewed","detail":""}
+{"time":"2026-11-29T20:33:43+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"decide","id":"DEC-065","event":"created","detail":"approved"}
