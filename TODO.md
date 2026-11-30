@@ -14370,8 +14370,10 @@
 - note (2026-11-30, planner): done
 
 ### T-688 · prune: remove the old copies of values.md, glossary.md and map.md
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T20:00+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: feature
 - milestone: T-683
 - why: A dossier that was filled before D71 keeps up to 800 MB of copies that nothing needs; files under DOSSIER must not be deleted by hand, so the tool removes them after a person's yes.
@@ -14453,8 +14455,10 @@
 - note (2026-11-30, planner): added
 
 ### T-692 · batch: run many commands from a file of JSON lines in one process
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T20:00+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-683
 - why: A migration runs thousands of link, found, value set and set calls; one process per call reads the whole dossier again each time (issue #2).
@@ -14498,8 +14502,10 @@
 - note (2026-11-30, planner): added
 
 ### T-694 · store: keep the entries read in this process and read again only changed files
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T20:00+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-683
 - why: A command reads every entry file up to three times (ids, tag hints, related checks), and a batch would read the whole dossier for each line (issue #2).
@@ -14565,8 +14571,10 @@
 - note (2026-11-30, planner): done
 
 ### T-697 · help learn shows how to write a statement that starts with --
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T20:00+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P3 · difficulty: 1 · type: docs
 - milestone: T-683
 - why: A statement that starts with -- is read as an option; the error has a hint, but no example shows it (issue #1).
