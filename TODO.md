@@ -14275,10 +14275,8 @@
 - note (2026-11-30, planner): added
 
 ### T-684 · approval: links, tags and topic do not count, and old checksums are compared through the snapshots
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T19:46+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: bug
 - milestone: T-683
 - why: D70: a link, a tag or a topic is not approved content; 1,109 approved lessons and how-tos failed dossier check after a bulk link (issue #3).
@@ -14295,11 +14293,17 @@
   7. Run cargo test --lib approval:: and cargo test --test cmd_link, then the full checks.
 - accept: An approved lesson that gets a link, a tag or a topic is not changed after approval, a changed code field still is, and an entry approved under the old checksum and then only linked is not flagged.
 - verify: cargo test --lib approval:: && cargo test --test cmd_link
+- verified: 2026-11-30
+- commit: 62437ae
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-685 · set: an LLM's change of only links, tags or topic keeps an approved lesson approved
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T20:09+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: bug
 - milestone: T-683
 - why: D70: today `set --field tags=...` by an LLM takes an approved lesson, how-to or tool back to draft, although tags are not approved content.
