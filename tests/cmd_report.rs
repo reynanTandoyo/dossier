@@ -671,3 +671,200 @@ fn without_a_map_todo_or_git_the_page_is_written_without_those_parts() {
         assert!(!page.contains(missing), "the page holds {missing:?}");
     }
 }
+
+/// The clock of the second run of the page: an hour after `CLOCK`, so that the two pages differ
+/// only in the time of the snapshot.
+const LATER: &str = "2026-11-20T11:00:00+01:00";
+
+/// Invented texts of the third slice: a decision that two others link to, and a finding.
+const HUB_DECISION: &str = "Invented: the pump drive is cooled by the oil loop.";
+const LINKED_DECISION: &str = "Invented: the oil loop runs at 40 degrees.";
+const OTHER_LINKED_DECISION: &str = "Invented: the oil filter is changed every 500 hours.";
+const SLICE_FINDING: &str = "Invented: the oil loop held its temperature in the rig.";
+const DRIVE_MILESTONE: &str = "Invented drive work";
+
+/// Runs `report --html` as anna at the clock `now`, with the real `todo`, and returns the page.
+fn page_as_of(project: &Project, now: &str) -> String {
+    let output = project
+        .command("anna", now)
+        .env("DOSSIER_TODO", "todo")
+        .args(["report", "--html"])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let path = String::from_utf8(output).expect("the standard output is UTF-8");
+    std::fs::read_to_string(path.trim_end()).expect("the page exists")
+}
+
+/// Runs `git <args>` in the project folder with a fixed author and committer date, and asserts
+/// that it succeeds.
+fn git_in(project: &Project, args: &[&str]) {
+    let output = std::process::Command::new("git")
+        .current_dir(project.root())
+        .env("GIT_COMMITTER_DATE", "2026-11-19T10:00:00+01:00")
+        .env("GIT_AUTHOR_DATE", "2026-11-19T10:00:00+01:00")
+        .args(["-c", "user.name=x", "-c", "user.email=x@example.com"])
+        .args(args)
+        .output()
+        .expect("git runs");
+    assert!(
+        output.status.success(),
+        "git {args:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn the_third_slice_works_as_one_page_in_one_project() {
+    // Nothing that needs todo or git is skipped: the test fails when one of them is missing.
+    assert!(todo_works(), "the test needs todo on the PATH");
+    assert!(git_works(), "the test needs git on the PATH");
+
+    let project = Project::new();
+    project.write("src/pump.rs", "// invented\n");
+    todo_in(&project, &["init"]);
+    todo_in(
+        &project,
+        &[
+            "add",
+            "--title",
+            DRIVE_MILESTONE,
+            "--type",
+            "milestone",
+            "--goal",
+            "The invented drive runs.",
+            "--priority",
+            "P2",
+        ],
+    );
+    for title in ["Fit the oil loop", "Run the oil loop"] {
+        todo_in(
+            &project,
+            &[
+                "add",
+                "--title",
+                title,
+                "--milestone",
+                "T-001",
+                "--why",
+                "w",
+                "--priority",
+                "P2",
+                "--difficulty",
+                "1",
+            ],
+        );
+    }
+    todo_in(&project, &["claim", "T-002"]);
+    todo_in(&project, &["done", "T-002"]);
+    git_in(&project, &["init", "-q"]);
+    git_in(&project, &["commit", "-q", "--allow-empty", "-m", "first"]);
+
+    project.stdout(
+        "anna",
+        &[
+            "decide",
+            HUB_DECISION,
+            "--reason",
+            REASON,
+            "--tags",
+            "ssh, windows",
+        ],
+    );
+    project.stdout(
+        "anna",
+        &[
+            "decide",
+            LINKED_DECISION,
+            "--reason",
+            REASON,
+            "--tags",
+            "ssh",
+        ],
+    );
+    project.stdout(
+        "anna",
+        &[
+            "decide",
+            OTHER_LINKED_DECISION,
+            "--reason",
+            REASON,
+            "--code",
+            "src/pump.rs",
+        ],
+    );
+    project.stdout("anna", &["link", "DEC-002", "DEC-001"]);
+    project.stdout("anna", &["link", "DEC-003", "DEC-001"]);
+    project.stdout("anna", &["found", SLICE_FINDING]);
+
+    let page = page_as_of(&project, CLOCK);
+
+    // (a) Start here names DEC-001 with its count, and comes before Last 7 days.
+    let start = section_of(&page, "start-here");
+    let hub_line = start
+        .lines()
+        .find(|line| line.contains("href=\"#e-DEC-001\""))
+        .expect("DEC-001 is in Start here");
+    assert!(hub_line.contains("linked from 2"), "the line: {hub_line}");
+    assert!(at(&page, "id=\"start-here\"") < at(&page, "id=\"recent\""));
+
+    // (b) Tags: ssh, on two entries, comes before windows, on one.
+    let tags = section_of(&page, "tags");
+    assert!(
+        at(tags, "<li>ssh <strong>2</strong></li>")
+            < at(tags, "<li>windows <strong>1</strong></li>")
+    );
+
+    // (c) One inline script and no script from outside.
+    assert_eq!(
+        page.matches("<script").count(),
+        1,
+        "the page holds more than the inline script"
+    );
+    assert!(!page.contains("<script src"), "the page loads a script");
+
+    // (d) The parts in the order of R-REPORT-2.
+    let order: Vec<usize> = [
+        "<header",
+        "id=\"needs\"",
+        "id=\"start-here\"",
+        "id=\"recent\"",
+        "id=\"work\"",
+        "id=\"decisions\"",
+        "id=\"findings\"",
+        "id=\"tags\"",
+    ]
+    .iter()
+    .map(|part| at(&page, part))
+    .collect();
+    assert!(
+        order.windows(2).all(|pair| pair[0] < pair[1]),
+        "the parts are in the order of R-REPORT-2"
+    );
+
+    // The milestone of todo shows its progress; the cards show the link and the code pointer.
+    let work = section_of(&page, "work");
+    assert!(work.contains(DRIVE_MILESTONE));
+    assert!(work.contains("1 of 2 done"));
+    let decisions = section_of(&page, "decisions");
+    assert!(card_of(decisions, "DEC-002").contains("<a href=\"#e-DEC-001\">"));
+    assert!(card_of(decisions, "DEC-003").contains("src/pump.rs"));
+
+    // The finding says which commit was the newest on its date, before its card.
+    let findings = section_of(&page, "findings");
+    assert!(at(findings, "code then: ") < at(findings, "id=\"e-FND-001\""));
+
+    // (e) A second run at a later clock differs from the first only in the snapshot time.
+    let later = page_as_of(&project, LATER);
+    assert!(page.contains(&format!("Snapshot of {CLOCK}")));
+    assert!(later.contains(&format!("Snapshot of {LATER}")));
+    let without_times = |text: &str| text.replace(CLOCK, "").replace(LATER, "");
+    assert_eq!(without_times(&page), without_times(&later));
+
+    // (f) No address and no file from outside.
+    for forbidden in ["http", "src=", "<link"] {
+        assert!(!page.contains(forbidden), "the page holds {forbidden:?}");
+    }
+}
