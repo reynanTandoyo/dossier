@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.7.0**
+**Status: v1.8.0**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1432,6 +1432,44 @@ project with many milestones. Run in a team dossier, the command makes the page 
 
 After an upgrade, run `dossier agents install --yes` once in each project.
 
+### What version 1.8.0 adds
+
+#### A check for confidential names before a commit
+
+A public repository must never hold the name of a customer or a person that a project keeps
+confidential (decision D69). `dossier names-check` looks at what is about to be committed:
+
+```
+dossier names-check
+```
+
+It reads the lines that are about to be committed (the added lines of `git diff --cached`) and
+looks for the terms of your private list. A term is found as a whole word, in any spelling that
+differs only in case, spaces, `-` and `_`: the term `Zebracorp` is found in `zebra-corp` and
+`Zebra Corp`, and not in `zebracorporation`. For each find it prints `<file>:<line>: <term>` and
+exits with code 1, so the commit stops. With `--all` it checks every file git tracks, to see
+whether a repository already holds a name. Binary files and deleted files are skipped.
+
+The list is your own and is never committed. It is the file named by the environment variable
+`DOSSIER_NAMES_FILE`, or else `names.txt` in the folder `dossier` of your configuration folder
+(`%APPDATA%\dossier\names.txt` on Windows, `~/.config/dossier/names.txt` elsewhere). One term
+per line; lines that start with `#` are notes; a term may name the places where it is allowed:
+
+```
+Zebracorp | allow: LICENSE, docs/**
+```
+
+Without a list the command says where it should be and checks nothing, so a hook never blocks
+a person who has no list.
+
+`dossier names-check --install-hook` writes a `pre-commit` hook that runs the check before every
+commit in that repository, and refuses when a `pre-commit` hook exists already. `git commit
+--no-verify` skips a hook, and a hook belongs to one clone, so this is a help and not a guard.
+The rules for LLMs (`dossier help planner`) say to run the check before committing in a public
+repository and never to write a term of the list into a file of it.
+
+After an upgrade, run `dossier agents install --yes` once in each project.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1642,7 +1680,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.7.0
+dossier on the server: 1.8.0
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
