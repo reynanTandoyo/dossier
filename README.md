@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.6.1**
+**Status: v1.7.0**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1409,6 +1409,29 @@ On this project's own dossier the page is about 200 KB with a card for each of 9
 
 After an upgrade, run `dossier agents install --yes` once in each project.
 
+### What version 1.7.0 adds
+
+The overview page (`dossier report --html`) gets controls and four more parts.
+
+- **A toolbar** at the top: a search box that filters the cards by their text, a choice of kind
+  (DEC, FND, LES and so on), *Expand all*, *Collapse all* and a *Light or dark* button. A part
+  whose cards are all filtered out disappears. The page is still complete without the script
+  that makes these controls, and the script loads nothing from outside.
+- **Start here**: the ten entries that most other entries link to, with the number of links.
+- **Where the work stands**: the milestones of `todo`, the open ones first with how many of
+  their tasks are done, then the finished ones; a finished milestone links to its digest.
+- **Where the rules live in code**: the folders of the map of the code, each with the entries
+  that name code in it.
+- **Tags**: the tags in use with the number of entries that carry each.
+- **The commit of a finding**: the card of a finding says which commit was the newest when it was
+  written and how many commits ago that was. It is worked out from the date of the finding when
+  the page is made; nothing is stored in the entry (decision D68).
+
+Reading the milestones asks `todo` once for each of them, so the command takes a few seconds on a
+project with many milestones. Run in a team dossier, the command makes the page of that dossier.
+
+After an upgrade, run `dossier agents install --yes` once in each project.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1619,7 +1642,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.6.1
+dossier on the server: 1.7.0
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
