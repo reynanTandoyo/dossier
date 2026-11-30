@@ -14449,10 +14449,8 @@
 - note (2026-11-30, planner): done
 
 ### T-691 · Release 1.9.0: approvals survive links and tags, no copies of values, prune, batch, retag, fast link and sweep
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T20:34+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: chore
 - milestone: T-683
 - why: The owner installs the new dossier.exe on another PC to clear its flagged approvals and remove 800 MB of copies (issues #1 to #3).
@@ -14466,7 +14464,11 @@
   3. Checks on Windows and WSL; push, wait for CI, tag v1.9.0, install; comment on issues #1 to #3 with what was built and close them.
 - accept: Version 1.9.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
 - verify: cargo test --all-features
+- verified: 2026-11-30
+- commit: 1d4cded
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-692 · batch: run many commands from a file of JSON lines in one process
 - status: done
