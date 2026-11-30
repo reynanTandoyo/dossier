@@ -14459,10 +14459,8 @@
 - note (2026-11-30, planner): added
 
 ### T-692 · batch: run many commands from a file of JSON lines in one process
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T20:00+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-683
 - why: A migration runs thousands of link, found, value set and set calls; one process per call reads the whole dossier again each time (issue #2).
@@ -14482,7 +14480,11 @@
   8. Run cargo test --test cmd_batch, then the full checks.
 - accept: dossier batch --from <file|-> runs each line as the command it names, in one process, stops at the first error naming the line, and writes entries, history lines and journal lines as the single commands do.
 - verify: cargo test --test cmd_batch
+- verified: 2026-11-30
+- commit: 405e287
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-693 · retag: rename or merge a tag on every entry
 - status: open
