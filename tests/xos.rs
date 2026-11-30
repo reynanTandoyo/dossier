@@ -40,7 +40,7 @@ const AT_5: &str = "2026-11-20T10:05:00+01:00";
 /// with `/`, a line break, its bytes and a line break, in path order. The journal holds the lines
 /// of init and of the two people adds that Project::new runs, all naming anna (Project::new runs
 /// as anna), so the value does not depend on the user of the machine.
-const EXPECTED_DIGEST: &str = "e06c2d59164f77cf03bdce7fc6be4c920b59676dfff51c0e39b52a371e49d57a";
+const EXPECTED_DIGEST: &str = "c6ec854f71bdff65c403258b6f3e12cee3c0ae01b19276b21665efa31798da82";
 
 /// The paths of the files that the digest covers, in path order.
 const EXPECTED_FILES: &[&str] = &[

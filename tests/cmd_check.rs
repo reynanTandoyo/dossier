@@ -1551,34 +1551,22 @@ fn check_fix_puts_in_order_the_approval_fields_an_approved_llm_lesson_got_after_
 #[test]
 fn check_fix_leaves_an_approved_entry_in_its_order_when_the_new_order_would_change_it() {
     let project = Project::new();
-    project.stdout(
-        "ben-codex",
-        &[
-            "learn",
-            STATEMENT,
-            "--valid-for",
-            VALID_FOR,
-            "--evidence",
-            EVIDENCE,
-            "--confidence",
-            "simulated",
-            "--title",
-            "Steady mixing-plane runs overpredict stall margin",
-            "--tags",
-            "rig",
-        ],
+    learn_by(&project, "anna");
+    // `machine` is written above `status`, which is out of order, and the approval records that
+    // text. `machine` is not a metadata field (D70), so its place counts in the checksum.
+    let original = text_of(&project, "LES-001");
+    let out_of_order = original.replacen(
+        "- status: approved\n",
+        "- machine: lab\n- status: approved\n",
+        1,
     );
-    // `machine` is written after `tags`, which is out of order; the approval records that text.
-    project.stdout("ben-codex", &["set", "LES-001", "--field", "machine=lab"]);
-    project
-        .command("anna", NOW)
-        .env("DOSSIER_ANSWERS", "a")
-        .args(["approve", "LES-001"])
-        .assert()
-        .success();
+    assert_ne!(out_of_order, original);
+    write_entry(&project, "LES-001", &out_of_order);
+    record_approval(&project, "LES-001", &out_of_order);
     let before = text_of(&project, "LES-001");
+    assert_eq!(project.stdout("anna", &["check"]), OK);
 
-    // Putting `machine` before `tags` would make the approved lesson read as changed: it stays.
+    // Moving `machine` into its place would make the approved lesson read as changed: it stays.
     let output = project
         .run("anna", &["check", "--fix"])
         .code(0)

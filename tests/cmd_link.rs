@@ -18,6 +18,11 @@ const DECISION: &str = "Use the transient runs for the last three points.";
 const REASON: &str = "An invented reason: steady runs converged where the transient run stalled.";
 const OBSERVATION: &str = "The mass flow still oscillated by 0.4 % with half the time step.";
 const EVIDENCE: &str = "Runs 12 and 13, monitor plots in results.";
+const STATEMENT: &str = "Steady mixing-plane runs overpredict the stall margin.";
+const VALID_FOR: &str = "An invented test rig with a tip Mach number above 1.1.";
+
+/// The output of `check` when there is no problem.
+const OK: &str = "DOSSIER: ok (0 problems)\n";
 
 /// The text of the entry file with `id`.
 fn text_of(project: &Project, id: &str) -> String {
@@ -474,4 +479,34 @@ fn a_plain_link_after_a_distinct_mark_keeps_the_distinct_lines() {
         field_of(&project, "FND-001", "distinct").as_deref(),
         Some("DEC-001")
     );
+}
+
+#[test]
+fn a_linked_approved_lesson_is_not_changed_in_check() {
+    let project = Project::new();
+    project.stdout("anna", &["decide", DECISION, "--reason", REASON]);
+    project.stdout(
+        "anna",
+        &[
+            "learn",
+            STATEMENT,
+            "--valid-for",
+            VALID_FOR,
+            "--evidence",
+            EVIDENCE,
+            "--confidence",
+            "simulated",
+            "--title",
+            "Steady mixing-plane runs overpredict the stall margin",
+        ],
+    );
+    assert_eq!(
+        field_of(&project, "LES-001", "status").as_deref(),
+        Some("approved")
+    );
+
+    project.stdout("anna", &["link", "LES-001", "DEC-001"]);
+
+    assert_eq!(related_of(&project, "LES-001").as_deref(), Some("DEC-001"));
+    project.run("anna", &["check"]).success().stdout(OK);
 }

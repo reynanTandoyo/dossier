@@ -1,12 +1,16 @@
 //! Approval records: a checksum of each approved entry, so that a changed entry shows as changed.
 //!
 //! The checksum covers the file without its `- history:` lines and without the `status`,
-//! `approved`, `valid-from` and `valid-until` lines.
+//! `approved`, `valid-from` and `valid-until` lines. Since D70 it also leaves out the METADATA
+//! fields (a link, a tag or a topic), and its record starts with `v2:`. A record without the
+//! prefix is an old one (the checksum of the old rule, `checksum_v1`); `mark` compares it with the
+//! approved text kept in the snapshots.
 
 use crate::atomic;
 use crate::entry::Kind;
 use crate::error::{Code, Error, Result};
 use crate::hash;
+use crate::snapshot;
 use serde_json::{Map, Value};
 use std::path::Path;
 
@@ -26,8 +30,23 @@ const IGNORED_LINES: [&[u8]; 5] = [
     b"- valid-until:",
 ];
 
+/// The fields that are not approved content (D70): a change of them does not make an entry
+/// changed after approval. The field `code` is NOT in the list (D70 keeps it).
+pub const METADATA: [&str; 7] = [
+    "related",
+    "refines",
+    "refined-by",
+    "contradicts",
+    "distinct",
+    "tags",
+    "topic",
+];
+
 /// The file in the state folder that holds the checksums.
 const FILE: &str = "approved.json";
+
+/// The prefix of a checksum recorded with the rule of D70 (`checksum_v2`).
+const V2: &str = "v2:";
 
 /// Lessons, how-tos, tools and digests: an LLM writes them as drafts, approval records their
 /// checksum.
@@ -38,7 +57,7 @@ pub fn guarded(kind: Kind) -> bool {
 /// Records the checksum of an approved entry. A broken `approved.json` is refused, not replaced.
 pub fn record(state: &Path, id: &str, bytes: &[u8]) -> Result<()> {
     let mut records = load(state)?;
-    records.insert(key(id), Value::String(checksum(bytes)));
+    records.insert(key(id), Value::String(checksum_v2(bytes)));
     save(state, &records)
 }
 
@@ -50,7 +69,9 @@ pub fn forget(state: &Path, id: &str) -> Result<()> {
     save(state, &records)
 }
 
-/// Compares an entry with its recorded checksum. A broken `approved.json` records nothing.
+/// Compares an entry with its recorded checksum. A broken `approved.json` records nothing. An old
+/// record (no `v2:` prefix) also counts as unchanged when the approved text in the newest matching
+/// snapshot has the same content as the entry (see `approved_snapshot`).
 pub fn mark(state: &Path, id: &str, bytes: &[u8]) -> Mark {
     let Ok(records) = load(state) else {
         return Mark::NotRecorded;
@@ -58,23 +79,57 @@ pub fn mark(state: &Path, id: &str, bytes: &[u8]) -> Mark {
     let Some(recorded) = records.get(&key(id)) else {
         return Mark::NotRecorded;
     };
-    if recorded.as_str() == Some(checksum(bytes).as_str()) {
+    let Some(recorded) = recorded.as_str() else {
+        return Mark::Changed;
+    };
+    let unchanged = if recorded.starts_with(V2) {
+        recorded == checksum_v2(bytes)
+    } else if recorded == checksum_v1(bytes) {
+        true
+    } else {
+        approved_snapshot(state, id, recorded)
+            .is_some_and(|approved| stable_v2(&approved) == stable_v2(bytes))
+    };
+    if unchanged {
         Mark::Unchanged
     } else {
         Mark::Changed
     }
 }
 
-/// The checksum of the part of an entry that counts.
-fn checksum(bytes: &[u8]) -> String {
-    hash::sha256_hex(&stable(bytes))
+/// The checksum of an old record: the rule before D70, which counts the metadata fields too.
+fn checksum_v1(bytes: &[u8]) -> String {
+    hash::sha256_hex(&stable_v1(bytes))
 }
 
-/// The entry text without the ignored lines, with every CRLF turned into LF.
-fn stable(bytes: &[u8]) -> Vec<u8> {
+/// The checksum recorded now: the `v2:` prefix and the hash of the part of the entry that counts.
+fn checksum_v2(bytes: &[u8]) -> String {
+    format!("{V2}{}", hash::sha256_hex(&stable_v2(bytes)))
+}
+
+/// The entry text without the ignored lines, with every CRLF turned into LF (the rule of
+/// `checksum_v1`).
+fn stable_v1(bytes: &[u8]) -> Vec<u8> {
+    strip(bytes, |line| {
+        IGNORED_LINES.iter().any(|prefix| line.starts_with(prefix))
+    })
+}
+
+/// The entry text as `stable_v1`, and without the lines of the METADATA fields (D70).
+fn stable_v2(bytes: &[u8]) -> Vec<u8> {
+    strip(bytes, |line| {
+        IGNORED_LINES.iter().any(|prefix| line.starts_with(prefix))
+            || METADATA
+                .iter()
+                .any(|field| line.starts_with(format!("- {field}:").as_bytes()))
+    })
+}
+
+/// The entry text without the lines that `ignored` takes, with every CRLF turned into LF.
+fn strip(bytes: &[u8], ignored: impl Fn(&[u8]) -> bool) -> Vec<u8> {
     let mut out = Vec::with_capacity(bytes.len());
     for line in bytes.split_inclusive(|&byte| byte == b'\n') {
-        if IGNORED_LINES.iter().any(|prefix| line.starts_with(prefix)) {
+        if ignored(line) {
             continue;
         }
         match line.strip_suffix(b"\r\n") {
@@ -86,6 +141,16 @@ fn stable(bytes: &[u8]) -> Vec<u8> {
         }
     }
     out
+}
+
+/// The approved text of entry `id` for an old record `recorded`: the bytes of the newest snapshot
+/// whose `checksum_v1` is `recorded`. A snapshot that cannot be read does not count.
+fn approved_snapshot(state: &Path, id: &str, recorded: &str) -> Option<Vec<u8>> {
+    let snaps = snapshot::list(state, id).ok()?;
+    snaps.iter().rev().find_map(|snap| {
+        let bytes = snapshot::load(state, id, snap.n).ok()?;
+        (checksum_v1(&bytes) == recorded).then_some(bytes)
+    })
 }
 
 /// The key of an entry in the file: its ID in upper case.
@@ -361,11 +426,135 @@ mod tests {
     }
 
     #[test]
-    fn stable_drops_the_ignored_lines_and_turns_crlf_into_lf() {
+    fn stable_v1_drops_the_ignored_lines_and_turns_crlf_into_lf() {
         assert_eq!(
-            stable(b"# T\r\n- status: draft\r\n- history: t anna: created\r\n\r\nBody\r\n"),
+            stable_v1(b"# T\r\n- status: draft\r\n- history: t anna: created\r\n\r\nBody\r\n"),
             b"# T\n\nBody\n".to_vec()
         );
+    }
+
+    #[test]
+    fn stable_v2_also_drops_the_metadata_lines_but_keeps_code() {
+        let text = b"# T\r\n- related: DEC-001\r\n- refined-by: DEC-002\r\n- tags: a, b\r\n\
+            - topic: t\r\n- code: src/x.rs\r\n- status: draft\r\n\r\nBody\r\n";
+        assert_eq!(stable_v2(text), b"# T\n- code: src/x.rs\n\nBody\n".to_vec());
+    }
+
+    /// The entry with the lines `extra` put after its `- kind:` line.
+    fn with_lines(extra: &str) -> String {
+        entry().replace("- kind: lesson\n", &format!("- kind: lesson\n{extra}"))
+    }
+
+    /// Writes approved.json with an old record of `bytes` for LES-031: the checksum of the rule
+    /// before D70, without the `v2:` prefix.
+    fn write_old_record(state: &Path, bytes: &[u8]) {
+        let text = format!("{{\"LES-031\":\"{}\"}}\n", checksum_v1(bytes));
+        std::fs::write(file(state), text).unwrap();
+    }
+
+    #[test]
+    fn a_new_record_starts_with_v2() {
+        let state = tempfile::tempdir().unwrap();
+        record(state.path(), "LES-031", entry().as_bytes()).unwrap();
+        let text = std::fs::read_to_string(file(state.path())).unwrap();
+        let records: Map<String, Value> = serde_json::from_str(&text).unwrap();
+        let recorded = records["LES-031"].as_str().unwrap();
+        assert!(recorded.starts_with("v2:"), "{recorded}");
+    }
+
+    #[test]
+    fn added_related_tags_and_topic_lines_do_not_count() {
+        let state = tempfile::tempdir().unwrap();
+        record(state.path(), "LES-031", entry().as_bytes()).unwrap();
+        let linked = with_lines(
+            "- related: LES-032\n- refines: DEC-001\n- refined-by: DEC-002\n\
+             - contradicts: FND-003\n- distinct: FND-004\n- tags: cache, warm-up\n- topic: cache\n",
+        );
+        assert_ne!(linked, entry());
+        assert!(matches!(
+            mark(state.path(), "LES-031", linked.as_bytes()),
+            Mark::Unchanged
+        ));
+    }
+
+    #[test]
+    fn changed_related_tags_and_topic_lines_do_not_count() {
+        let state = tempfile::tempdir().unwrap();
+        let before = with_lines("- related: LES-032\n- tags: cache\n- topic: old\n");
+        record(state.path(), "LES-031", before.as_bytes()).unwrap();
+        let changed = with_lines("- related: LES-033, LES-034\n- tags: warm-up\n- topic: new\n");
+        assert_ne!(changed, before);
+        assert!(matches!(
+            mark(state.path(), "LES-031", changed.as_bytes()),
+            Mark::Unchanged
+        ));
+    }
+
+    #[test]
+    fn a_changed_code_line_is_changed() {
+        let state = tempfile::tempdir().unwrap();
+        let before = with_lines("- code: src/approval.rs\n");
+        record(state.path(), "LES-031", before.as_bytes()).unwrap();
+        let changed = with_lines("- code: src/snapshot.rs\n");
+        assert!(matches!(
+            mark(state.path(), "LES-031", changed.as_bytes()),
+            Mark::Changed
+        ));
+    }
+
+    #[test]
+    fn an_old_record_of_an_entry_that_is_only_linked_is_changed_without_a_snapshot() {
+        let state = tempfile::tempdir().unwrap();
+        write_old_record(state.path(), entry().as_bytes());
+        assert!(matches!(
+            mark(state.path(), "LES-031", entry().as_bytes()),
+            Mark::Unchanged
+        ));
+        let linked = with_lines("- related: LES-032\n");
+        assert!(matches!(
+            mark(state.path(), "LES-031", linked.as_bytes()),
+            Mark::Changed
+        ));
+    }
+
+    #[test]
+    fn an_old_record_of_a_linked_entry_is_unchanged_when_a_snapshot_holds_the_approved_text() {
+        let state = tempfile::tempdir().unwrap();
+        write_old_record(state.path(), entry().as_bytes());
+        snapshot::save(
+            state.path(),
+            "LES-031",
+            entry().as_bytes(),
+            "2026-11-21T10:15:00+01:00",
+            "anna",
+            "link",
+        )
+        .unwrap();
+        let linked = with_lines("- related: LES-032\n- tags: cache\n- topic: cache\n");
+        assert!(matches!(
+            mark(state.path(), "LES-031", linked.as_bytes()),
+            Mark::Unchanged
+        ));
+    }
+
+    #[test]
+    fn an_old_record_with_a_changed_section_is_changed_even_with_the_approved_text_as_snapshot() {
+        let state = tempfile::tempdir().unwrap();
+        write_old_record(state.path(), entry().as_bytes());
+        snapshot::save(
+            state.path(),
+            "LES-031",
+            entry().as_bytes(),
+            "2026-11-21T10:15:00+01:00",
+            "anna",
+            "set",
+        )
+        .unwrap();
+        let changed = with_lines("- related: LES-032\n").replace("must be warm", "must be cold");
+        assert!(matches!(
+            mark(state.path(), "LES-031", changed.as_bytes()),
+            Mark::Changed
+        ));
     }
 
     #[test]
