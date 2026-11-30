@@ -14283,7 +14283,7 @@
 - milestone: T-683
 - why: D70: a link, a tag or a topic is not approved content; 1,109 approved lessons and how-tos failed dossier check after a bulk link (issue #3).
 - summary: Linking or tagging an approved lesson no longer makes it count as changed, and lessons already flagged that way clear by themselves.
-- files: src/approval.rs, tests/cmd_link.rs
+- files: src/approval.rs, tests/cmd_link.rs, tests/cmd_check.rs, tests/xos.rs
 - read: docs/design.md, src/snapshot.rs, src/cmd/link.rs, tests/cmd_link.rs, DOSSIER/decisions/DEC-070-d70-links-tags-and-topic-are-not-part-of-the-appro.md
 - steps:
   1. src/approval.rs: add `pub const METADATA: [&str; 7] = ["related", "refines", "refined-by", "contradicts", "distinct", "tags", "topic"];` with the doc comment `/// The fields that are not approved content (D70): a change of them does not make an entry changed after approval.` The field `code` is NOT in the list (D70 keeps it).
