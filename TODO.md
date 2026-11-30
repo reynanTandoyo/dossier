@@ -14374,10 +14374,8 @@
 - note (2026-11-30, planner): done
 
 ### T-688 · prune: remove the old copies of values.md, glossary.md and map.md
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T20:00+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: feature
 - milestone: T-683
 - why: A dossier that was filled before D71 keeps up to 800 MB of copies that nothing needs; files under DOSSIER must not be deleted by hand, so the tool removes them after a person's yes.
@@ -14396,7 +14394,11 @@
   8. Run cargo test --test cmd_prune, then the full checks.
 - accept: dossier prune, run by a person or by an LLM with --said-by, removes history/VALUES, GLOSSARY and MAP, says how much it freed, journals each removal and leaves the snapshots of entries alone.
 - verify: cargo test --test cmd_prune
+- verified: 2026-11-30
+- commit: 2b9ff20
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-689 · store::get reads only the file named after the ID
 - status: done
@@ -14508,10 +14510,8 @@
 - note (2026-11-30, planner): added
 
 ### T-694 · store: keep the entries read in this process and read again only changed files
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T20:00+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-683
 - why: A command reads every entry file up to three times (ids, tag hints, related checks), and a batch would read the whole dossier for each line (issue #2).
@@ -14529,7 +14529,11 @@
   6. Run cargo test --lib store:: and cargo test --lib tx::, then the full checks.
 - accept: store::all reads a file from disk again only when its length or modified time changed or tx forgot it, and gives the same result as before.
 - verify: cargo test --lib store:: && cargo test --lib tx::
+- verified: 2026-11-30
+- commit: a151c7d
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-695 · sweep: score only the entries that share a word or tag, from words prepared once
 - status: claimed
