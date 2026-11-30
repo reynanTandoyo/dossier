@@ -413,7 +413,10 @@ fn apply(ctx: &Ctx, who: &Who, time: &str, queued: &[Queued]) -> Result<()> {
                 &ctx.command,
             )?;
         }
-        write_one(op)?;
+        // Forgotten even when the change fails half way, so that the files are read again.
+        let written = write_one(op);
+        forget_touched(op);
+        written?;
         journal::append(&ctx.state, &record(time, who, &ctx.command, &op.change))?;
     }
     Ok(())
@@ -471,6 +474,21 @@ fn write_one(op: &Queued) -> Result<()> {
         Action::Rename { from, to, text } => {
             replace(to, text.as_bytes(), None)?;
             remove(from)
+        }
+    }
+}
+
+/// Tells the store to read again every path that a change touched (the old and the new path of a
+/// rename), because the process cache of `store::all` must not keep what was there before.
+fn forget_touched(op: &Queued) {
+    match &op.action {
+        Action::Put { path, .. }
+        | Action::Delete { path }
+        | Action::PutRaw { path, .. }
+        | Action::DeleteRaw { path } => store::forget(path),
+        Action::Rename { from, to, .. } => {
+            store::forget(from);
+            store::forget(to);
         }
     }
 }

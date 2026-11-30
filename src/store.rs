@@ -3,25 +3,53 @@
 use crate::entry::{Entry, Kind};
 use crate::error::{Code, Error, Result};
 use crate::paths;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::time::SystemTime;
 
 /// One entry file as it was read: where it is, its exact bytes, and the parsed entry.
+#[derive(Clone)]
 pub struct Item {
     pub path: PathBuf,
     pub raw: Vec<u8>,
     pub entry: Entry,
 }
 
+/// What the process keeps of a file it read: its length and modified time when it was read, and
+/// the item.
+type Cached = (u64, Option<SystemTime>, Item);
+
+/// The items read in this process, by full path (`all` fills and trims it, `forget` empties one
+/// path of it).
+static CACHE: OnceLock<Mutex<HashMap<PathBuf, Cached>>> = OnceLock::new();
+
+/// The process cache. A poisoned mutex gives None: the files are then read as without a cache.
+fn cache() -> Option<std::sync::MutexGuard<'static, HashMap<PathBuf, Cached>>> {
+    CACHE.get_or_init(|| Mutex::new(HashMap::new())).lock().ok()
+}
+
+/// Removes one path from the cache of items read in this process. `tx` calls it after it writes or
+/// removes a file, so that the next `all` reads that file again.
+pub fn forget(path: &Path) {
+    if let Some(mut cache) = cache() {
+        cache.remove(path);
+    }
+}
+
 /// Every entry file of the dossier, sorted by ID: by the number after the prefix, an ID with no
 /// number last, then by prefix. Only the files directly inside each kind's folder whose name ends
 /// with `.md` are read, and a missing folder is empty. A file that cannot be read, is not UTF-8 or
 /// fails to parse is skipped and gives the warning `<path>: <message>`; the message of a parse
-/// error starts with `line <n>: `.
+/// error starts with `line <n>: `. A file whose length and modified time are those of the last
+/// time this process read it is not read again.
 pub fn all(dossier: &Path) -> (Vec<Item>, Vec<String>) {
     let mut warnings = Vec::new();
-    let mut found = Vec::new();
+    let mut found: Vec<(PathBuf, Option<Stamp>)> = Vec::new();
+    let mut folders = HashSet::new();
     for kind in Kind::all() {
         let folder = dossier.join(kind.folder());
+        folders.insert(folder.clone());
         let listing = match std::fs::read_dir(&folder) {
             Ok(listing) => listing,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
@@ -36,7 +64,8 @@ pub fn all(dossier: &Path) -> (Vec<Item>, Vec<String>) {
                     let path = dir_entry.path();
                     let name = dir_entry.file_name().to_string_lossy().into_owned();
                     if name.ends_with(".md") && path.is_file() {
-                        found.push(path);
+                        let stamp = dir_entry.metadata().ok().and_then(|data| stamp(&data));
+                        found.push((path, stamp));
                     }
                 }
                 Err(error) => warnings.push(format!("{}: {error}", folder.display())),
@@ -46,15 +75,66 @@ pub fn all(dossier: &Path) -> (Vec<Item>, Vec<String>) {
     // The order of the warnings does not depend on the order the system lists folders in.
     found.sort();
 
+    // The paths of these folders that are not there any more leave the cache.
+    if let Some(mut cache) = cache() {
+        let seen: HashSet<&Path> = found.iter().map(|(path, _)| path.as_path()).collect();
+        cache.retain(|path, _| {
+            seen.contains(path.as_path())
+                || path.parent().is_none_or(|parent| !folders.contains(parent))
+        });
+    }
+
     let mut items = Vec::new();
-    for path in found {
-        match read_item(&path) {
+    for (path, stamp) in found {
+        match read_cached(&path, stamp) {
             Ok(item) => items.push(item),
             Err(warning) => warnings.push(warning),
         }
     }
     items.sort_by_cached_key(|item| (id_key(&item.entry.id()), item.path.clone()));
     (items, warnings)
+}
+
+/// The length and modified time of a file, taken before it is read.
+type Stamp = (u64, Option<SystemTime>);
+
+/// The stamp of a file from its metadata. None for a link: its target can change without the
+/// link changing.
+fn stamp(metadata: &std::fs::Metadata) -> Option<Stamp> {
+    if metadata.is_symlink() {
+        None
+    } else {
+        Some((metadata.len(), metadata.modified().ok()))
+    }
+}
+
+/// The item of the file at `path`: a clone of the cached one when the cache holds the path with
+/// this stamp, else the file read and, when it has a stamp, kept. A file that fails to read leaves
+/// the cache.
+fn read_cached(path: &Path, stamp: Option<Stamp>) -> std::result::Result<Item, String> {
+    let Some((len, modified)) = stamp else {
+        forget(path);
+        return read_item(path);
+    };
+    if let Some(cache) = cache()
+        && let Some((cached_len, cached_modified, item)) = cache.get(path)
+        && *cached_len == len
+        && *cached_modified == modified
+    {
+        return Ok(item.clone());
+    }
+    match read_item(path) {
+        Ok(item) => {
+            if let Some(mut cache) = cache() {
+                cache.insert(path.to_path_buf(), (len, modified, item.clone()));
+            }
+            Ok(item)
+        }
+        Err(warning) => {
+            forget(path);
+            Err(warning)
+        }
+    }
 }
 
 /// By ID, with or without a place prefix (`P-017:DEC-012`), any case. Code::NotFound. The file
@@ -418,6 +498,97 @@ mod tests {
         let item = get(&dossier, "DEC-004").expect("the entry is found");
         assert_eq!(item.path, expected.path);
         assert_eq!(item.raw, expected.raw);
+    }
+
+    #[test]
+    fn a_second_all_returns_the_same_items() {
+        let (_temp, dossier) = dossier();
+        for (relative, heading) in [
+            ("decisions/DEC-001-first.md", "DEC-001 · First"),
+            ("decisions/DEC-002-second.md", "DEC-002 · Second"),
+        ] {
+            put(
+                &dossier,
+                relative,
+                entry_text(heading, "decision").as_bytes(),
+            );
+        }
+
+        let (first, first_warnings) = all(&dossier);
+        let (second, second_warnings) = all(&dossier);
+
+        assert_eq!(first_warnings, second_warnings);
+        assert_eq!(first.len(), 2);
+        assert_eq!(first.len(), second.len());
+        for (a, b) in first.iter().zip(&second) {
+            assert_eq!(a.path, b.path);
+            assert_eq!(a.raw, b.raw);
+            assert_eq!(a.entry.id(), b.entry.id());
+        }
+    }
+
+    #[test]
+    fn a_file_changed_on_disk_with_another_length_is_read_again() {
+        let (_temp, dossier) = dossier();
+        let path = put(
+            &dossier,
+            "decisions/DEC-001-first.md",
+            entry_text("DEC-001 · First", "decision").as_bytes(),
+        );
+        let (items, _) = all(&dossier);
+        assert_eq!(items[0].entry.title(), "First");
+
+        fs::write(&path, entry_text("DEC-001 · First, but longer", "decision"))
+            .expect("rewrite the file");
+
+        let (items, warnings) = all(&dossier);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(items[0].entry.title(), "First, but longer");
+    }
+
+    #[test]
+    fn a_file_written_again_with_the_same_length_is_read_again_after_forget() {
+        let (_temp, dossier) = dossier();
+        let path = put(
+            &dossier,
+            "decisions/DEC-001-first.md",
+            entry_text("DEC-001 · First", "decision").as_bytes(),
+        );
+        let (items, _) = all(&dossier);
+        assert_eq!(items[0].entry.title(), "First");
+
+        // Same length: only the modified time could tell, and that may be the same.
+        fs::write(&path, entry_text("DEC-001 · Other", "decision")).expect("rewrite the file");
+        forget(&path);
+
+        let (items, warnings) = all(&dossier);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(items[0].entry.title(), "Other");
+    }
+
+    #[test]
+    fn a_removed_file_is_gone_and_a_file_that_breaks_gives_its_warning() {
+        let (_temp, dossier) = dossier();
+        let removed = put(
+            &dossier,
+            "decisions/DEC-001-first.md",
+            entry_text("DEC-001 · First", "decision").as_bytes(),
+        );
+        let broken = put(
+            &dossier,
+            "decisions/DEC-002-second.md",
+            entry_text("DEC-002 · Second", "decision").as_bytes(),
+        );
+        let (items, _) = all(&dossier);
+        assert_eq!(items.len(), 2);
+
+        fs::remove_file(&removed).expect("remove the file");
+        fs::write(&broken, b"no heading in this file at all\n").expect("break the file");
+
+        let (items, warnings) = all(&dossier);
+        assert!(items.is_empty(), "{}", items.len());
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].starts_with(&broken.display().to_string()));
     }
 
     #[test]
