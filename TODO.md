@@ -14426,8 +14426,10 @@
 - note (2026-11-30, planner): done
 
 ### T-690 · Docs: D70 checksum, D71 no copies, prune, batch, retag, the cache and the faster sweep
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T20:25+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: docs
 - milestone: T-683
 - why: format.md and design.md must say what the code now does.
@@ -14491,10 +14493,8 @@
 - note (2026-11-30, planner): done
 
 ### T-693 · retag: rename or merge a tag on every entry
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T20:17+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: feature
 - milestone: T-683
 - why: There is no way to rename a tag across entries except one set call per entry (issue #1).
@@ -14511,7 +14511,11 @@
   6. Run cargo test --test cmd_retag, then the full checks.
 - accept: dossier retag <old> <new> renames or merges a tag in the tags field of every entry, with a history and a journal line per entry, in one transaction.
 - verify: cargo test --test cmd_retag
+- verified: 2026-11-30
+- commit: eccc521
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-694 · store: keep the entries read in this process and read again only changed files
 - status: done
