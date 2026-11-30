@@ -72,7 +72,7 @@ fn created(item: &Item) -> String {
 }
 
 /// The distinct values of `values`, trimmed and in lower case, without the empty ones.
-fn folded(values: &[String]) -> HashSet<String> {
+pub fn folded(values: &[String]) -> HashSet<String> {
     values
         .iter()
         .map(|value| value.trim().to_lowercase())
@@ -168,8 +168,40 @@ fn item_tag_stems(item: &Item) -> HashSet<String> {
         .collect()
 }
 
+/// The stems and tags of one item, found once: what `weighted` reads of an item.
+pub struct Prepared {
+    /// The stems of the title.
+    pub title: HashSet<String>,
+    /// The stems of all section bodies.
+    pub sections: HashSet<String>,
+    /// The stems of the words of the values of the TAG_FIELDS fields.
+    pub tag_stems: HashSet<String>,
+    /// The lower-case values of the TAG_FIELDS fields.
+    pub tags: HashSet<String>,
+}
+
+impl Prepared {
+    /// True when the item carries one of the folded query tags.
+    pub fn carries(&self, query_tags: &HashSet<String>) -> bool {
+        self.tags.iter().any(|tag| query_tags.contains(tag))
+    }
+}
+
+/// The Prepared of each item, in the order of `items`.
+pub fn prepare(items: &[Item]) -> Vec<Prepared> {
+    items
+        .iter()
+        .map(|item| Prepared {
+            title: title_stems(item),
+            sections: section_stems(item),
+            tag_stems: item_tag_stems(item),
+            tags: item_tags(item),
+        })
+        .collect()
+}
+
 /// The distinct stems of the query words.
-fn query_stems(query: &Query) -> Vec<String> {
+pub fn query_stems(query: &Query) -> Vec<String> {
     stems(&query.words.join(" "))
 }
 
@@ -183,26 +215,43 @@ fn carries_tag(item: &Item, query_tags: &HashSet<String>) -> bool {
 /// the item's tags but not held by its title or sections (R-FIND-2, D67; a word is not counted
 /// twice), and 3 times the weight of each query tag the item carries.
 pub fn weighted(item: &Item, query: &Query, index: &Index) -> u32 {
-    let title = title_stems(item);
-    let sections = section_stems(item);
-    let tag_stems = item_tag_stems(item);
+    let prepared = prepare(std::slice::from_ref(item));
+    prepared
+        .first()
+        .map_or(0, |prepared| weighted_prepared(prepared, query, index))
+}
+
+/// As `weighted`, from the stems and tags of the item found before.
+pub fn weighted_prepared(prepared: &Prepared, query: &Query, index: &Index) -> u32 {
+    score_prepared(prepared, &query_stems(query), &folded(&query.tags), index)
+}
+
+/// The rule of `weighted`, with the stems of the query words (`query_stems`) and the folded query
+/// tags (`folded`) given, so that one query can score many items without stemming again.
+pub fn score_prepared(
+    prepared: &Prepared,
+    query_stems: &[String],
+    query_tags: &HashSet<String>,
+    index: &Index,
+) -> u32 {
     let mut points = 0;
-    for stem in query_stems(query) {
-        let weight = index.stem_weight(&stem);
-        if title.contains(&stem) {
+    for stem in query_stems {
+        let weight = index.stem_weight(stem);
+        let in_title = prepared.title.contains(stem);
+        let in_sections = prepared.sections.contains(stem);
+        if in_title {
             points += 5 * weight;
         }
-        if sections.contains(&stem) {
+        if in_sections {
             points += weight;
         }
-        if tag_stems.contains(&stem) && !title.contains(&stem) && !sections.contains(&stem) {
+        if prepared.tag_stems.contains(stem) && !in_title && !in_sections {
             points += 3 * weight;
         }
     }
-    let tags = item_tags(item);
-    for tag in folded(&query.tags) {
-        if tags.contains(&tag) {
-            points += 3 * index.tag_weight(&tag);
+    for tag in query_tags {
+        if prepared.tags.contains(tag) {
+            points += 3 * index.tag_weight(tag);
         }
     }
     points
@@ -560,6 +609,38 @@ mod tests {
 
         assert!(ranked(&items, &query(&[], &[])).is_empty());
         assert!(top(&items, &query(&[" "], &[""]), 10).is_empty());
+    }
+
+    #[test]
+    fn weighted_prepared_agrees_with_weighted() {
+        let items = vec![
+            item(
+                "DEC-001",
+                EARLY,
+                "Valve check",
+                &[("tags", "team-dossier, Inbox")],
+                &[("Reason", "Uses a pump.")],
+            ),
+            item("DEC-002", EARLY, "Other", &[("tags", "valve")], &[]),
+            item("DEC-003", LATE, "Pump seal", &[], &[("Reason", "A valve.")]),
+            item("DEC-004", LATE, "Gasket", &[("topic", "dossier")], &[]),
+        ];
+        let index = Index::of(&items);
+        let prepared = prepare(&items);
+        let queries = [
+            query(&["inbox"], &["valve", "pump"]),
+            query(&["VALVE", "dossier"], &["team", "gasket", "the"]),
+            query(&[], &[]),
+        ];
+
+        for q in &queries {
+            for (item, prepared) in items.iter().zip(&prepared) {
+                assert_eq!(
+                    weighted(item, q, &index),
+                    weighted_prepared(prepared, q, &index)
+                );
+            }
+        }
     }
 
     #[test]

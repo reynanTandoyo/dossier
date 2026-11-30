@@ -247,6 +247,62 @@ fn json_gives_the_ids_kinds_titles_and_a_score_of_each_pair() {
     assert!(pairs[0]["score"].as_u64().is_some(), "{stdout}");
 }
 
+/// The first and second parts of the invented words of the generated titles: 30 words.
+const WORD_STARTS: [&str; 5] = ["ba", "do", "ki", "mu", "ta"];
+const WORD_ENDS: [&str; 6] = ["ren", "sol", "vik", "lum", "pex", "dor"];
+
+/// The invented word number `n` of the 30 (any `n` is taken modulo 30).
+fn title_word(n: usize) -> String {
+    format!("{}{}", WORD_STARTS[n % 5], WORD_ENDS[(n / 5) % 6])
+}
+
+/// The text of an approved decision file with the given ID and title.
+fn decision_file(id: &str, title: &str) -> String {
+    format!(
+        "<!-- dossier-format: 1 -->\n\
+         # {id} · {title}\n\n\
+         - kind: decision\n\
+         - status: approved\n\
+         - created: 2026-11-20T10:00:00+01:00\n\
+         - author: anna\n\
+         - approved: 2026-11-20T10:00:00+01:00 by anna\n\
+         - valid-from: 2026-11-20T10:00:00+01:00\n\
+         - history: 2026-11-20T10:00:00+01:00 anna: created\n\
+         - history: 2026-11-20T10:00:00+01:00 anna: approved\n\n\
+         ## Decision\n\n\
+         {title}.\n\n\
+         ## Reason\n\n\
+         An invented reason for a generated entry.\n"
+    )
+}
+
+#[test]
+fn two_thousand_entries_are_swept_and_pairs_are_listed() {
+    let project = Project::new();
+    for n in 1..=2000usize {
+        let title = format!(
+            "{} {} {}",
+            title_word(n),
+            title_word(n / 30),
+            title_word(n / 900)
+        );
+        let id = format!("DEC-{n:04}");
+        project.write(
+            &format!("DOSSIER/decisions/{id}-generated.md"),
+            &decision_file(&id, &title),
+        );
+    }
+
+    let stdout = project.stdout("", &["sweep"]);
+
+    assert!(
+        stdout.starts_with("20 pairs of entries in force look alike:\n"),
+        "{}",
+        stdout.lines().take(5).collect::<Vec<_>>().join("\n")
+    );
+    assert_eq!(pair_lines(&stdout), 40);
+}
+
 #[test]
 fn sweep_writes_nothing_and_the_journal_keeps_its_lines() {
     let project = Project::new();

@@ -13,7 +13,7 @@ use crate::output::Output;
 use crate::select::{self, Query};
 use crate::store::{self, Item};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// The tag fields of an entry, as `search --similar` reads them (R-READ-9).
 const TAG_FIELDS: [&str; 5] = ["machine", "analysis", "software", "tags", "topic"];
@@ -63,9 +63,42 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
     let (items, warnings) = store::all(&ctx.dossier);
     let candidates: Vec<Item> = items.into_iter().filter(is_candidate).collect();
     let index = select::Index::of(&candidates);
+    let prepared = select::prepare(&candidates);
+    let ids: Vec<String> = candidates
+        .iter()
+        .map(|item| item.entry.id().to_ascii_lowercase())
+        .collect();
+    let naming: Vec<HashSet<String>> = candidates
+        .iter()
+        .map(|item| named_ids(&item.entry))
+        .collect();
+    // Whether the candidate at `first` names the candidate at `second`.
+    let names = |first: usize, second: usize| match (naming.get(first), ids.get(second)) {
+        (Some(named), Some(id)) => named.contains(id),
+        _ => false,
+    };
+
+    // The positions of the candidates that hold each stem (title, section or tag) and each tag.
+    let mut by_stem: HashMap<&str, Vec<usize>> = HashMap::new();
+    let mut by_tag: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (at, held) in prepared.iter().enumerate() {
+        let stems: HashSet<&String> = held
+            .title
+            .iter()
+            .chain(&held.sections)
+            .chain(&held.tag_stems)
+            .collect();
+        for stem in stems {
+            by_stem.entry(stem.as_str()).or_default().push(at);
+        }
+        for tag in &held.tags {
+            by_tag.entry(tag.as_str()).or_default().push(at);
+        }
+    }
 
     // Each pair once, keyed by the positions of its two entries in `candidates`, with the higher
-    // of the two scores found from either side.
+    // of the two scores found from either side. Only the entries that share a stem or a tag with
+    // the candidate are scored; the others have no points.
     let mut scores: BTreeMap<(usize, usize), u32> = BTreeMap::new();
     for (candidate_at, candidate) in candidates.iter().enumerate() {
         let query = Query {
@@ -75,13 +108,30 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
                 .collect(),
             words: select::words(&candidate.entry.title()),
         };
-        for (score, other) in select::ranked_in(&candidates, &query, &index) {
-            if other.path == candidate.path || linked(&candidate.entry, &other.entry) {
-                continue;
-            }
-            let Some(other_at) = candidates.iter().position(|item| item.path == other.path) else {
+        let query_tags = select::folded(&query.tags);
+        let mut sharing: BTreeSet<usize> = BTreeSet::new();
+        let query_stems = select::query_stems(&query);
+        for stem in &query_stems {
+            sharing.extend(by_stem.get(stem.as_str()).into_iter().flatten());
+        }
+        for tag in &query_tags {
+            sharing.extend(by_tag.get(tag.as_str()).into_iter().flatten());
+        }
+        let threshold = select::needed(&query, &index);
+        for other_at in sharing {
+            let Some(held) = prepared.get(other_at) else {
                 continue;
             };
+            if other_at == candidate_at {
+                continue;
+            }
+            let score = select::score_prepared(held, &query_stems, &query_tags, &index);
+            if score == 0 || !(held.carries(&query_tags) || score >= threshold) {
+                continue;
+            }
+            if names(candidate_at, other_at) || names(other_at, candidate_at) {
+                continue;
+            }
             let pair = (candidate_at.min(other_at), candidate_at.max(other_at));
             scores
                 .entry(pair)
@@ -90,20 +140,25 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
         }
     }
 
-    let mut pairs: Vec<(u32, &Item, &Item)> = scores
+    let sort_ids: Vec<String> = candidates.iter().map(|item| item.entry.id()).collect();
+    let mut ordered: Vec<(u32, usize, usize)> = scores
         .into_iter()
-        .filter_map(|((first, second), score)| {
-            Some((score, candidates.get(first)?, candidates.get(second)?))
-        })
+        .map(|((first, second), score)| (score, first, second))
         .collect();
-    pairs.sort_by(|left, right| {
+    ordered.sort_by(|left, right| {
         right
             .0
             .cmp(&left.0)
-            .then_with(|| left.1.entry.id().cmp(&right.1.entry.id()))
-            .then_with(|| left.2.entry.id().cmp(&right.2.entry.id()))
+            .then_with(|| sort_ids.get(left.1).cmp(&sort_ids.get(right.1)))
+            .then_with(|| sort_ids.get(left.2).cmp(&sort_ids.get(right.2)))
     });
-    pairs.truncate(args.limit);
+    let pairs: Vec<(u32, &Item, &Item)> = ordered
+        .into_iter()
+        .filter_map(|(score, first, second)| {
+            Some((score, candidates.get(first)?, candidates.get(second)?))
+        })
+        .take(args.limit)
+        .collect();
 
     let text = text_of(&pairs);
     let data = json!({
@@ -128,20 +183,14 @@ fn is_candidate(item: &Item) -> bool {
         )
 }
 
-/// Whether one of the two entries names the other in one of NAMING_FIELDS, ignoring case.
-fn linked(first: &Entry, second: &Entry) -> bool {
-    names(first, second) || names(second, first)
-}
-
-/// Whether `entry` names the ID of `other` in one of NAMING_FIELDS, ignoring case.
-fn names(entry: &Entry, other: &Entry) -> bool {
-    let id = other.id();
-    NAMING_FIELDS.iter().any(|key| {
-        entry
-            .list(key)
-            .iter()
-            .any(|wanted| wanted.eq_ignore_ascii_case(&id))
-    })
+/// The IDs an entry names in NAMING_FIELDS, in lower case (ASCII), so that the naming of a pair is
+/// found without reading the entries again.
+fn named_ids(entry: &Entry) -> HashSet<String> {
+    NAMING_FIELDS
+        .iter()
+        .flat_map(|key| entry.list(key))
+        .map(|wanted| wanted.to_ascii_lowercase())
+        .collect()
 }
 
 /// The text of the result: the count line, a blank line, two lines and a blank line per pair, then
