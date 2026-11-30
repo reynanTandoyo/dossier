@@ -14540,10 +14540,8 @@
 - note (2026-11-30, planner): done
 
 ### T-695 · sweep: score only the entries that share a word or tag, from words prepared once
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T19:46+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 2 · type: bug
 - milestone: T-683
 - why: sweep did not finish in 400 s on 3,700 entries: for every entry it stems the text of every other entry again and finds each pair's position by a linear search (issue #1).
@@ -14559,7 +14557,11 @@
   5. Run cargo test --test cmd_sweep and cargo test --lib select::, then the full checks.
 - accept: sweep gives the same pairs as before and scores only entries that share a stem or tag with the query, from stems computed once per entry.
 - verify: cargo test --test cmd_sweep && cargo test --lib select::
+- verified: 2026-11-30
+- commit: 22e9f78
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-696 · tool add takes --topic like the other kinds
 - status: done
