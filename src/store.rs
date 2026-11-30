@@ -63,9 +63,17 @@ pub fn all(dossier: &Path) -> (Vec<Item>, Vec<String>) {
                 Ok(dir_entry) => {
                     let path = dir_entry.path();
                     let name = dir_entry.file_name().to_string_lossy().into_owned();
-                    if name.ends_with(".md") && path.is_file() {
-                        let stamp = dir_entry.metadata().ok().and_then(|data| stamp(&data));
-                        found.push((path, stamp));
+                    if name.ends_with(".md") {
+                        // The metadata of a listed file costs no system call on Windows, while
+                        // `Path::is_file` costs one for each of thousands of files.
+                        match dir_entry.metadata() {
+                            Ok(data) if data.is_file() => found.push((path, stamp(&data))),
+                            Ok(data) if data.file_type().is_symlink() && path.is_file() => {
+                                found.push((path, None));
+                            }
+                            Err(_) if path.is_file() => found.push((path, None)),
+                            Ok(_) | Err(_) => {}
+                        }
                     }
                 }
                 Err(error) => warnings.push(format!("{}: {error}", folder.display())),
