@@ -2,13 +2,16 @@
 # DIG-009 · Digest of T-665: Overview page 3: filter and theme, code map, start here, tags, where the work stands, the commit of a finding
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-11-30T06:25:54+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-665
 - tasks: T-665, T-666, T-667, T-668, T-669, T-670, T-671, T-672, T-673, T-674, T-675, T-681
+- approved: 2026-11-30T06:27:36+01:00 by reyna
+- valid-from: 2026-11-30T06:27:36+01:00
 - history: 2026-11-30T06:25:54+01:00 reyna via reyna - claude: created
+- history: 2026-11-30T06:27:36+01:00 reyna via reyna - claude: approved
 
 ## Summary
 

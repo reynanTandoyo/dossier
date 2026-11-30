@@ -2,13 +2,16 @@
 # DIG-007 · Digest of T-643: Overview page 1: dossier report --html with header, needs you, last 7 days and decisions
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-11-30T06:25:54+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-643
 - tasks: T-643, T-644, T-645, T-646, T-647, T-648, T-649, T-650, T-651, T-654
+- approved: 2026-11-30T06:27:36+01:00 by reyna
+- valid-from: 2026-11-30T06:27:36+01:00
 - history: 2026-11-30T06:25:54+01:00 reyna via reyna - claude: created
+- history: 2026-11-30T06:27:36+01:00 reyna via reyna - claude: approved
 
 ## Summary
 

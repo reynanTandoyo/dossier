@@ -2,13 +2,16 @@
 # DIG-010 · Digest of T-676: Names check: dossier names-check before a commit, with a private list of terms
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-11-30T06:25:54+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-676
 - tasks: T-676, T-677, T-678, T-679, T-680, T-682
+- approved: 2026-11-30T06:27:36+01:00 by reyna
+- valid-from: 2026-11-30T06:27:36+01:00
 - history: 2026-11-30T06:25:54+01:00 reyna via reyna - claude: created
+- history: 2026-11-30T06:27:36+01:00 reyna via reyna - claude: approved
 
 ## Summary
 

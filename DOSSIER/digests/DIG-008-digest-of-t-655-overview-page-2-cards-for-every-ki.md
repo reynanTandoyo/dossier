@@ -2,13 +2,16 @@
 # DIG-008 · Digest of T-655: Overview page 2: cards for every kind, digests, assumptions, investigations, findings, how we work, more
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-11-30T06:25:54+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-655
 - tasks: T-655, T-656, T-657, T-658, T-659, T-660, T-661, T-662, T-663, T-664
+- approved: 2026-11-30T06:27:36+01:00 by reyna
+- valid-from: 2026-11-30T06:27:36+01:00
 - history: 2026-11-30T06:25:54+01:00 reyna via reyna - claude: created
+- history: 2026-11-30T06:27:36+01:00 reyna via reyna - claude: approved
 
 ## Summary
 

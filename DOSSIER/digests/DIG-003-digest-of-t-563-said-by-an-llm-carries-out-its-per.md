@@ -2,13 +2,16 @@
 # DIG-003 · Digest of T-563: Said-by: an LLM carries out its person's decision, and nobody needs a terminal
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-11-30T06:25:39+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-563
 - tasks: T-563, T-564, T-565, T-566, T-567, T-568, T-569, T-570, T-571, T-572, T-573, T-574, T-575, T-576, T-577, T-578, T-579, T-580, T-581, T-582, T-583, T-584, T-585
+- approved: 2026-11-30T06:27:36+01:00 by reyna
+- valid-from: 2026-11-30T06:27:36+01:00
 - history: 2026-11-30T06:25:39+01:00 reyna via reyna - claude: created
+- history: 2026-11-30T06:27:36+01:00 reyna via reyna - claude: approved
 
 ## Summary
 

@@ -2,13 +2,16 @@
 # DIG-004 · Digest of T-627: A pair that only looks alike can be marked distinct, so sweep stops listing it
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-11-30T06:25:39+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-627
 - tasks: T-627, T-628, T-629, T-630, T-631, T-632
+- approved: 2026-11-30T06:27:36+01:00 by reyna
+- valid-from: 2026-11-30T06:27:36+01:00
 - history: 2026-11-30T06:25:39+01:00 reyna via reyna - claude: created
+- history: 2026-11-30T06:27:36+01:00 reyna via reyna - claude: approved
 
 ## Summary
 
