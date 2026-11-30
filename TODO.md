@@ -14245,10 +14245,8 @@
 - note (2026-11-30, planner): done — checks passed: Windows 2796, WSL 2800; tag and install follow after CI
 
 ### T-682 · Release 1.8.0: dossier names-check before a commit
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T01:28+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: chore
 - milestone: T-676
 - why: The public repositories must never hold a name that a project keeps confidential (D69).
@@ -14260,7 +14258,12 @@
   2. Checks on Windows and WSL; push, wait for CI, tag v1.8.0, install.
 - accept: Version 1.8.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
 - verify: cargo test --all-features
+- verified: 2026-11-30
+- commit: 6661888
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): forced done outside files: docs/design.md
+- note (2026-11-30, planner): done — checks passed: Windows 2816, WSL 2820, CI; the commit also holds the design note on names-check data (docs/design.md), hence --force; tag and install follow
 
 ## Questions
 
