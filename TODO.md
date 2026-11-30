@@ -14426,10 +14426,8 @@
 - note (2026-11-30, planner): done
 
 ### T-690 · Docs: D70 checksum, D71 no copies, prune, batch, retag, the cache and the faster sweep
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T20:25+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: docs
 - milestone: T-683
 - why: format.md and design.md must say what the code now does.
@@ -14444,11 +14442,17 @@
   4. Run cargo test --test cmd_help.
 - accept: format.md, design.md and requirements.md describe the v2 checksum, D71 and prune as the code does.
 - verify: cargo test --test cmd_help
+- verified: 2026-11-30
+- commit: 307cbf2
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-691 · Release 1.9.0: approvals survive links and tags, no copies of values, prune, batch, retag, fast link and sweep
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T20:34+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: chore
 - milestone: T-683
 - why: The owner installs the new dossier.exe on another PC to clear its flagged approvals and remove 800 MB of copies (issues #1 to #3).
