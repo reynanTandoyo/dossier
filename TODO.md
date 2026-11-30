@@ -14300,10 +14300,8 @@
 - note (2026-11-30, planner): done
 
 ### T-685 · set: an LLM's change of only links, tags or topic keeps an approved lesson approved
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T20:09+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: bug
 - milestone: T-683
 - why: D70: today `set --field tags=...` by an LLM takes an approved lesson, how-to or tool back to draft, although tags are not approved content.
@@ -14319,7 +14317,11 @@
   5. Run cargo test --test cmd_set, then the full checks.
 - accept: An LLM's set of only related, refines, refined-by, contradicts, distinct, tags or topic keeps an approved lesson approved and check clean; any other field or a section still takes it back to draft.
 - verify: cargo test --test cmd_set
+- verified: 2026-11-30
+- commit: 29073e7
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-686 · tx: no snapshot of values.md, glossary.md and map.md
 - status: done
@@ -14489,8 +14491,10 @@
 - note (2026-11-30, planner): done
 
 ### T-693 · retag: rename or merge a tag on every entry
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T20:17+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: feature
 - milestone: T-683
 - why: There is no way to rename a tag across entries except one set call per entry (issue #1).
