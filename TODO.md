@@ -14275,8 +14275,10 @@
 - note (2026-11-30, planner): added
 
 ### T-684 · approval: links, tags and topic do not count, and old checksums are compared through the snapshots
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T19:46+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 1 · type: bug
 - milestone: T-683
 - why: D70: a link, a tag or a topic is not approved content; 1,109 approved lessons and how-tos failed dossier check after a bulk link (issue #3).
@@ -14316,8 +14318,8 @@
 - note (2026-11-30, planner): added
 
 ### T-686 · tx: no snapshot of values.md, glossary.md and map.md
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P1 · difficulty: 1 · type: bug
 - milestone: T-683
 - why: D71: a full copy of the whole file before each change grew to 790 MB in a bulk import of 1,830 values (issue #1).
@@ -14332,11 +14334,15 @@
   5. Run cargo test --test cmd_value and cargo test --lib tx::, then the full checks.
 - accept: value set, term add and map set write no snapshot; entries and other files are snapshotted as before.
 - verify: cargo test --test cmd_value && cargo test --lib tx::
+- verified: 2026-11-30
+- commit: 31316ca
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-687 · The prune, batch and retag commands: registered, with help lines and examples; one function runs a parsed command
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-683
 - why: New commands are registered in the shared command lists in one task, because they share the same files; the later tasks fill in what each does.
@@ -14357,7 +14363,11 @@
   10. Run cargo test --test cmd_agents and cargo test --test cmd_help, then the full checks.
 - accept: prune, batch and retag are registered commands with help lines and examples and still answer not available yet; main_exit runs commands through run_command.
 - verify: cargo test --test cmd_agents && cargo test --test cmd_help
+- verified: 2026-11-30
+- commit: 257f5c9
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-688 · prune: remove the old copies of values.md, glossary.md and map.md
 - status: open
@@ -14383,8 +14393,8 @@
 - note (2026-11-30, planner): added
 
 ### T-689 · store::get reads only the file named after the ID
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P1 · difficulty: 1 · type: bug
 - milestone: T-683
 - why: store::get parses every entry file to find one ID: on 6,500 entries one link takes 0.87 s, almost all of it in two full reads (issue #2).
@@ -14399,7 +14409,11 @@
   5. Run cargo test --lib store::, then the full checks.
 - accept: get finds an entry by reading only its own file when the file name starts with the ID, and gives the same results as before in every other case.
 - verify: cargo test --lib store::
+- verified: 2026-11-30
+- commit: 91d0d87
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-690 · Docs: D70 checksum, D71 no copies, prune, batch, retag, the cache and the faster sweep
 - status: open
@@ -14506,8 +14520,10 @@
 - note (2026-11-30, planner): added
 
 ### T-695 · sweep: score only the entries that share a word or tag, from words prepared once
-- status: open
-- owner: —
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T19:46+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P1 · difficulty: 2 · type: bug
 - milestone: T-683
 - why: sweep did not finish in 400 s on 3,700 entries: for every entry it stems the text of every other entry again and finds each pair's position by a linear search (issue #1).
@@ -14526,8 +14542,8 @@
 - note (2026-11-30, planner): added
 
 ### T-696 · tool add takes --topic like the other kinds
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P2 · difficulty: 1 · type: bug
 - milestone: T-683
 - why: Tools cannot be given a topic, so they cannot be filtered by topic like the other kinds (issue #1).
@@ -14542,7 +14558,11 @@
   5. Run cargo test --test cmd_tool, then the full checks.
 - accept: dossier tool add --topic <list> writes the topic field and refuses a topic that is not in the project's list.
 - verify: cargo test --test cmd_tool
+- verified: 2026-11-30
+- commit: 5beb469
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ### T-697 · help learn shows how to write a statement that starts with --
 - status: open
