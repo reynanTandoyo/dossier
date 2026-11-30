@@ -14618,6 +14618,14 @@
 - note (2026-11-30, planner): added
 - note (2026-11-30, planner): done
 
+### T-698 · Profile and cut the cost of one command on a dossier of thousands of entries (issue #2)
+- status: open
+- owner: —
+- priority: P2 · difficulty: 3 · type: bug
+- why: On 6,500 entries one link takes 0.3 s and a batch line still 0.3 s, because each command goes through every entry (stat, clone, sort, journal); 1.9.0 is only about 3 times faster than 1.8.0 (issue #2 stays open).
+- summary: Finds where a single command spends its 0.3 s on a big dossier and removes it, so a batch of 1,000 links takes seconds.
+- note (2026-11-30, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
