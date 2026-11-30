@@ -1,7 +1,8 @@
 //! The `set` command: changes the fields and sections named on the command line and nothing else
 //! (R-WRITE-8, R-EDIT-1, R-HIST-5). A part that is not named keeps its bytes. An LLM's change to
 //! an approved lesson, how-to or tool takes it back to draft until a person approves it again; a
-//! person's change to one of them is recorded as its new approved text (approval::guarded).
+//! person's change to one of them is recorded as its new approved text (approval::guarded). An
+//! LLM's change of only the fields in approval::METADATA (links, tags, topic; D70) keeps it approved.
 
 use crate::approval;
 use crate::cli::Global;
@@ -80,6 +81,11 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
                 note(&mut changed, format!("section {name}"));
             }
         }
+        // An LLM's change of only the METADATA fields (D70) is not a change of approved content.
+        let only_metadata = sections.is_empty()
+            && fields
+                .iter()
+                .all(|(key, _)| approval::METADATA.contains(&key.as_str()));
         let id = item.entry.id();
         if changed.is_empty() {
             let status = status_name(&entry);
@@ -93,7 +99,7 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
             entry.status() == Some(Status::Approved) && entry.kind().is_some_and(approval::guarded);
         let mut detail = changed.join(", ");
         let mut back_to_draft = false;
-        if approved_guarded && who.is_llm {
+        if approved_guarded && who.is_llm && !only_metadata {
             entry.set_field("status", "draft");
             entry.remove_field("approved");
             entry.remove_field("valid-from");
@@ -107,10 +113,10 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
         let dry_run = tx.ctx().dry_run;
         if approved_guarded && !dry_run {
             let state = &tx.ctx().state;
-            if who.is_llm {
-                approval::forget(state, &id)?;
-            } else {
+            if !who.is_llm {
                 approval::record(state, &id, text.as_bytes())?;
+            } else if !only_metadata {
+                approval::forget(state, &id)?;
             }
         }
 

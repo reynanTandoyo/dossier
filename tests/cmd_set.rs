@@ -252,6 +252,65 @@ fn anna_claude_changing_an_approved_lesson_makes_it_a_draft() {
 }
 
 #[test]
+fn an_llm_changing_only_tags_and_topic_of_an_approved_lesson_keeps_it_approved() {
+    let project = Project::new();
+    anna_learns(&project);
+
+    project
+        .run(
+            "anna-claude",
+            &[
+                "set",
+                "LES-001",
+                "--field",
+                "tags=cache, warm-up",
+                "--field",
+                "topic=cache",
+            ],
+        )
+        .success()
+        .stdout("LES-001: changed\n");
+
+    let entry = entry_of(&project, "LES-001");
+    assert_eq!(entry.status(), Some(Status::Approved));
+    assert_eq!(entry.field("tags").as_deref(), Some("cache, warm-up"));
+    assert_eq!(entry.field("topic").as_deref(), Some("cache"));
+    let text = text_of(&project, "LES-001");
+    assert!(text.contains(&format!(
+        "- history: {WHEN} anna via anna-claude: changed — field tags, field topic\n"
+    )));
+    assert!(!text.contains("back to draft"), "{text}");
+    // The approval record is kept, and the entry still matches it.
+    let state = project.root().join("DOSSIER").join(".state");
+    assert!(matches!(
+        approval::mark(&state, "LES-001", text.as_bytes()),
+        Mark::Unchanged
+    ));
+    project.run("anna", &["check"]).success();
+}
+
+#[test]
+fn an_llm_changing_the_code_of_an_approved_lesson_makes_it_a_draft() {
+    let project = Project::new();
+    anna_learns(&project);
+
+    project
+        .run(
+            "anna-claude",
+            &["set", "LES-001", "--field", "code=src/approval.rs"],
+        )
+        .success()
+        .stdout("LES-001: changed (back to draft, waiting for approval)\n");
+
+    assert_eq!(entry_of(&project, "LES-001").status(), Some(Status::Draft));
+    let text = text_of(&project, "LES-001");
+    assert!(text.contains(&format!(
+        "- history: {WHEN} anna via anna-claude: changed — field code, back to draft\n"
+    )));
+    assert!(!recorded_checksums(&project).contains_key("LES-001"));
+}
+
+#[test]
 fn an_llm_changing_a_draft_lesson_changes_it_and_it_stays_a_draft() {
     let project = Project::new();
     project
