@@ -13900,13 +13900,15 @@
 - note (2026-11-30, planner): done — checks passed: Windows 2754, WSL 2758; tag and install follow after CI
 
 ### T-665 · Overview page 3: filter and theme, code map, start here, tags, where the work stands, the commit of a finding
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P2 · type: milestone
 - goal: R-REPORT-1 and R-REPORT-2 hold for the third slice (D66, D68): the page carries one inline script for a search box, a filter by kind, expand and collapse all and a light and dark button, and is complete without it; it shows Start here, Where the work stands, Where the rules live in code and Tags; the card of a finding says which commit was the newest at its date and how many commits ago that was. Version 1.7.0 is released and installed.
 - why: The owner and his colleagues need to find things on a page of a hundred cards, and to see the milestones, the map of the code and the tags.
 - summary: The overview page gets a filter, a map of the code, the milestones, the tags and the commit of each finding.
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done — all tasks done
 
 ### T-666 · report: the stylesheet can force a theme and styles the controls
 - status: done
@@ -14100,10 +14102,8 @@
 - note (2026-11-30, worker-T-674): done — model loads map, milestones (one todo call per milestone) and commits; full suite passed in its worktree
 
 ### T-675 · report: the third slice of the page, end to end
-- status: claimed
+- status: done
 - owner: worker-T-675
-- claimed: 2026-11-30T00:56+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-665
 - why: Each part was tested alone; one test must show that they work together (R-REPORT-2).
@@ -14116,7 +14116,11 @@
   2. Run cargo test --test cmd_report.
 - accept: The page of a small project shows Start here and Tags in the right order with one inline script.
 - verify: cargo test --test cmd_report
+- verified: 2026-11-30
+- commit: 77dd1a9
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-675): done — end-to-end test of slice 3; full suite 2796 passed
 
 ### T-676 · Names check: dossier names-check before a commit, with a private list of terms
 - status: open
@@ -14205,6 +14209,26 @@
 - accept: help planner names dossier names-check and --install-hook.
 - verify: cargo test --test cmd_agents
 - note (2026-11-30, planner): added
+
+### T-681 · Release 1.7.0: filter and theme button, code map, start here, tags, milestones, commit of a finding
+- status: done
+- owner: planner
+- priority: P2 · difficulty: 1 · type: chore
+- milestone: T-665
+- why: A page of a hundred cards needs a filter, and the owner wants to see the milestones, the map of the code and the tags.
+- summary: Version 1.7.0 is released and installed: the overview page gets a filter and theme button, Start here, Where the work stands, the code map, Tags and the commit of each finding.
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.7.0; README: status line, a note for 1.7.0, the server sample.
+  2. Checks on Windows and WSL; push, wait for CI, tag v1.7.0, install.
+- accept: Version 1.7.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- verified: 2026-11-30
+- commit: 444276d
+- by: Reynan Henry Tandoyo
+- note (2026-11-30, planner): added
+- note (2026-11-30, planner): done — checks passed: Windows 2796, WSL 2800; tag and install follow after CI
 
 ## Questions
 
