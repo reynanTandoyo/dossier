@@ -14334,23 +14334,28 @@
 - verify: cargo test --test cmd_value && cargo test --lib tx::
 - note (2026-11-30, planner): added
 
-### T-687 · The prune command: registered, with help line and examples
+### T-687 · The prune, batch and retag commands: registered, with help lines and examples; one function runs a parsed command
 - status: open
 - owner: —
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-683
-- why: A new command is registered in the shared command lists; the next task fills in what it does.
-- summary: dossier knows the command prune, shows it in its help with examples, and says that it is not available yet.
-- final: Registers a command in the shared command lists (8 files), as T-677 did
-- files: src/cli.rs, src/cmd/mod.rs, src/cmd/prune.rs, src/cmd/help.rs, src/examples.rs, src/ctx.rs, tests/cmd_agents.rs, tests/cmd_help.rs
-- read: src/cmd/names_check.rs, src/cli.rs, src/cmd/help.rs, src/examples.rs, src/ctx.rs
+- why: New commands are registered in the shared command lists in one task, because they share the same files; the later tasks fill in what each does.
+- summary: dossier knows the commands prune, batch and retag and shows them in its help with examples; they say that they are not available yet.
+- final: Registers three commands in the shared command lists (10 files) and moves the dispatch into one function, as T-677 did for one command
+- files: src/cli.rs, src/cmd/mod.rs, src/cmd/prune.rs, src/cmd/batch.rs, src/cmd/retag.rs, src/cmd/help.rs, src/examples.rs, src/ctx.rs, tests/cmd_agents.rs, tests/cmd_help.rs
+- read: src/cmd/names_check.rs, src/cli.rs, src/cmd/help.rs, src/examples.rs, src/ctx.rs, tests/cmd_help.rs
 - steps:
-  1. Register `prune` exactly as `names-check` was registered (git show 69f4d9f): the subcommand in src/cli.rs (variant `Prune(cmd::prune::Args)` directly after `History`, and its arm in the match, gated like `restore`), `pub mod prune;` in src/cmd/mod.rs in alphabetical order, a help line in src/cmd/help.rs directly after `history`: `("prune", "Removes copies no longer kept")`, and two examples in src/examples.rs: `dossier prune` and `dossier prune --said-by anna`. The size of the COMMANDS array grows by one.
-  2. src/ctx.rs: add "prune" to WRITING (the size grows by one), because it changes the state folder and must name a known person. Do NOT add it to the lists in src/remote/forward.rs.
-  3. src/cmd/prune.rs (new): a module comment naming D71 and saying that only the registration is in place. `Args` with `#[arg(long, value_name = "PERSON")] pub said_by: Option<String>` (`/// The person who decided this; needed when an LLM runs the command (D57)`). `run(args: &Args, g: &Global) -> Result<Output>` returns `Err(Error::new(Code::NotImplemented, "prune is not available yet"))`.
-  4. tests/cmd_agents.rs and tests/cmd_help.rs: update the expected command list and help overview so that `prune` appears where the order puts it, and add a test that `help prune` shows its line and the two examples (copy the test made for `names-check`).
-  5. Run cargo test --test cmd_agents and cargo test --test cmd_help, then the full checks.
-- accept: prune is a registered command with a help line and examples and still answers not available yet.
+  1. Register three commands exactly as names-check was registered (git show 69f4d9f): in src/cli.rs the variants Prune(cmd::prune::Args) directly after History, Batch(cmd::batch::Args) directly after Import, Retag(cmd::retag::Args) directly after Topics, each with its arm in the match; pub mod batch; pub mod prune; pub mod retag; in src/cmd/mod.rs in alphabetical order; help lines in src/cmd/help.rs (at most five words): ("prune", "Removes copies no longer kept") after history, ("batch", "Runs many commands at once") after import, ("retag", "Renames a tag everywhere") after topics; the size of the COMMANDS array grows by three.
+  2. src/examples.rs, three lines each (two PowerShell, one Linux shell, as the file says): prune: dossier prune / dossier prune --dry-run / dossier prune --said-by anna; batch: dossier batch --from ops.jsonl / dossier batch --from ops.jsonl --dry-run / dossier batch --from - < ops.jsonl; retag: dossier retag rig test-rig / dossier retag ssh-session ssh --dry-run / dossier retag stall rotating-stall.
+  3. src/ctx.rs: add "prune" and "retag" to WRITING (the size grows by two); NOT batch (the commands it runs check their own names). Do not change src/remote/forward.rs.
+  4. src/cli.rs: move the whole match of main_exit (from let (name, result) = match &cli.command to its end) into pub fn run_command(cli: &Cli, check: &Result<Option<String>>) -> (&'static str, Result<Output>) with a doc comment (runs one parsed command line after the version check; used by main_exit and by batch); main_exit calls it and then emit as before. Nothing else changes.
+  5. New files, each with a module comment that names what it is for and says that only the registration is in place, and run(args: &Args, g: &Global) -> Result<Output> returning Err(Error::new(Code::NotImplemented, "<command> is not available yet")):
+  6. src/cmd/prune.rs (D71): Args { #[arg(long, value_name = "PERSON")] pub said_by: Option<String> } (/// The person who decided this; needed when an LLM runs the command (D57)).
+  7. src/cmd/batch.rs (issue #2): Args { #[arg(long, value_name = "file")] pub from: String } (/// A file of JSON lines, one command per line as an array of its words, such as ["link", "DEC-012", "FND-007"]; - reads standard input).
+  8. src/cmd/retag.rs (issue #1): Args { pub old: String (/// The tag to rename, in any case), pub new: String (/// The new tag; when entries already carry it, the two tags are merged) }.
+  9. tests/cmd_agents.rs and tests/cmd_help.rs: update the expected command list and help overview, and add for each command a test that help <command> prints its line and three examples (copy help_names_check_prints_the_description_and_three_example_lines).
+  10. Run cargo test --test cmd_agents and cargo test --test cmd_help, then the full checks.
+- accept: prune, batch and retag are registered commands with help lines and examples and still answer not available yet; main_exit runs commands through run_command.
 - verify: cargo test --test cmd_agents && cargo test --test cmd_help
 - note (2026-11-30, planner): added
 
@@ -14396,41 +14401,165 @@
 - verify: cargo test --lib store::
 - note (2026-11-30, planner): added
 
-### T-690 · Docs: D70 checksum, D71 no copies of values, glossary and map, the prune command
+### T-690 · Docs: D70 checksum, D71 no copies, prune, batch, retag, the cache and the faster sweep
 - status: open
 - owner: —
 - priority: P1 · difficulty: 1 · type: docs
 - milestone: T-683
 - why: format.md and design.md must say what the code now does.
 - summary: The format and design documents describe the new approval checksum, the files that are no longer copied, and the prune command.
-- depends: T-684, T-685, T-688, T-689
+- depends: T-684,T-685,T-688,T-689,T-692,T-693,T-694,T-695,T-696
 - files: docs/format.md, docs/design.md, docs/requirements.md
 - read: src/approval.rs, src/tx.rs, DOSSIER/decisions/DEC-070-d70-links-tags-and-topic-are-not-part-of-the-appro.md, DOSSIER/decisions/DEC-071-d71-values-md-glossary-md-and-map-md-are-not-copie.md
 - steps:
-  1. docs/format.md: where the state folder lists history/<ID> (search `snapshots of an entry before each change`), add that values.md, glossary.md and map.md have no snapshots (D71). Where `In snapshots and the journal the whole file is one item` is said, say that these three are only in the journal. Where approved.json is described (search `approved.json`; if it is not described, add one line under the state folder list): a JSON object of ID to checksum; `v2:<sha256>` leaves out the lines of history, status, approved, valid-from, valid-until and the fields related, refines, refined-by, contradicts, distinct, tags and topic (D70); a checksum without prefix is the old rule and is compared through the snapshots.
-  2. docs/design.md: in the command table near `history`/`diff`/`restore` add the row `| prune | [--said-by <person>] | removes the old copies of values.md, glossary.md and map.md (D71) |`; under `### approval.rs` add the line for `pub const METADATA`; under `### store.rs` note that `get` reads the file named after the ID first.
-  3. docs/requirements.md: after R-HIST-2 add `R-HIST-6 MUST` — values.md, glossary.md and map.md are not copied before a change (D71); `prune` (a person, or an LLM with --said-by) removes the copies made before. In the requirement on approval (search `changed after approval`), add that a change of links, tags or topic does not count (D70).
-  4. Run cargo test --test cmd_help (the docs are not compiled, but help tests read examples).
+  1. docs/format.md: where the state folder lists history/<ID> (search 'snapshots of an entry before each change'), add that values.md, glossary.md and map.md have no snapshots (D71). Where 'In snapshots and the journal the whole file is one item' is said, say that these three are only in the journal. At approved.json (line 'checksum of each approved lesson'): a JSON object of ID to checksum; 'v2:<sha256>' leaves out the lines of history, status, approved, valid-from, valid-until and the fields related, refines, refined-by, contradicts, distinct, tags and topic (D70); a checksum without prefix is the old rule and is compared through the snapshots.
+  2. docs/design.md: in the command table near history/diff/restore add rows for prune ([--said-by <person>]: removes the old copies of values.md, glossary.md and map.md, D71), batch (--from <file|->: runs one command per JSON line in one process, stops at the first error) and retag (<old> <new>: renames or merges a tag on every entry); under '### approval.rs' the line for pub const METADATA; under '### store.rs' that get reads the file named after the ID first, that all keeps a process cache by length and modified time, and pub fn forget; under '### select.rs' (or where select is described) Prepared, prepare and weighted_prepared; note that cli::run_command runs one parsed command.
+  3. docs/requirements.md: after R-HIST-2 add 'R-HIST-6 MUST': values.md, glossary.md and map.md are not copied before a change (D71); prune (a person, or an LLM with --said-by) removes the copies made before. In the requirement on approval (search 'changed after approval'), add that a change of links, tags or topic does not count (D70). Add R-WRITE requirements (next free numbers) for batch and retag as built, and in the sweep requirement that it finishes on thousands of entries.
+  4. Run cargo test --test cmd_help.
 - accept: format.md, design.md and requirements.md describe the v2 checksum, D71 and prune as the code does.
 - verify: cargo test --test cmd_help
 - note (2026-11-30, planner): added
 
-### T-691 · Release 1.9.0: approvals survive links and tags, no copies of values, prune, faster link
+### T-691 · Release 1.9.0: approvals survive links and tags, no copies of values, prune, batch, retag, fast link and sweep
 - status: open
 - owner: —
 - priority: P1 · difficulty: 1 · type: chore
 - milestone: T-683
 - why: The owner installs the new dossier.exe on another PC to clear its flagged approvals and remove 800 MB of copies (issues #1 to #3).
 - summary: Version 1.9.0 is released and installed: approvals survive links and tags, the copies of values are gone, and link is fast in a big dossier.
-- depends: T-684,T-685,T-686,T-687,T-688,T-689,T-690
+- depends: T-684,T-685,T-686,T-687,T-688,T-689,T-690,T-692,T-693,T-694,T-695,T-696,T-697
 - files: Cargo.toml, Cargo.lock, README.md
 - read: README.md
 - steps:
   1. Cargo.toml: version 1.9.0; README: status line, a note for 1.9.0, the server sample.
-  2. Measure one link on a dossier of 6,500 entries before (0.87 s with 1.8.0) and after.
-  3. Checks on Windows and WSL; push, wait for CI, tag v1.9.0, install; comment on issues #1 to #3.
+  2. Measure on a dossier of 6,500 entries before (1.8.0) and after: one link (0.87 s with 1.8.0), a batch of 1,000 link lines, sweep.
+  3. Checks on Windows and WSL; push, wait for CI, tag v1.9.0, install; comment on issues #1 to #3 with what was built and close them.
 - accept: Version 1.9.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
 - verify: cargo test --all-features
+- note (2026-11-30, planner): added
+
+### T-692 · batch: run many commands from a file of JSON lines in one process
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-683
+- why: A migration runs thousands of link, found, value set and set calls; one process per call reads the whole dossier again each time (issue #2).
+- summary: An AI can hand dossier a file with thousands of commands and they run one after the other in a single program run.
+- final: Small and clear, but the worker works out the exact code: a dispatch loop, a cache or an inverted list
+- depends: T-687
+- files: src/cmd/batch.rs, tests/cmd_batch.rs
+- read: src/cli.rs, src/output.rs, src/error.rs, src/cmd/link.rs, tests/cmd_link.rs
+- steps:
+  1. src/cmd/batch.rs, run: read the whole input first (args.from, or standard input for -); Code::NotFound / Code::Io with the path when it cannot be read. Each line that is not blank must be a JSON array of strings (serde_json), else Code::Parse `line <n>: not a JSON array of strings`; check every line before running any, so a bad file runs nothing.
+  2. For each line in order: parse `Cli::try_parse_from` with "dossier" in front of the words; a clap error is Code::Usage `line <n>: <first line of clap's message>`. The batch's own global options fill in what the line leaves out: agent, dossier and project when the line has none; team and dry_run when the batch has them. Refuse the commands batch and edit inside a batch (Code::Usage `line <n>: <command> cannot run in a batch`).
+  3. Run it with crate::cli::run_command(&cli, &Ok(None)). Each command takes the lock and writes its own transaction as it does alone; the history line of each entry and each journal line are written as before.
+  4. Stop at the first line whose command fails: return Err with the code of that error and the message `line <n> (<command>): <message>; <k> of <N> lines done before it, none after it ran`.
+  5. When all lines ran: text `<command>: <first line of its text>` per line, then `<N> lines done`; data {"done": N, "results": [{"line", "command", "data"}]}; each warning of a command is passed on as `line <n>: <warning>`.
+  6. Module comment: what batch does, the line format, that it stops at the first error, that a dossier on a server needs the file there.
+  7. tests/cmd_batch.rs (copy the project setup of tests/cmd_link.rs; DOSSIER_NOW): a file with two decide lines (with --besides when needed) and one link line runs all three and the entries are linked; the agent of the batch is used when a line has none; a bad JSON line runs nothing; an unknown ID in line 2 stops after line 1 with exit code of NotFound and line 3 not run; --from - reads standard input; a batch line is refused.
+  8. Run cargo test --test cmd_batch, then the full checks.
+- accept: dossier batch --from <file|-> runs each line as the command it names, in one process, stops at the first error naming the line, and writes entries, history lines and journal lines as the single commands do.
+- verify: cargo test --test cmd_batch
+- note (2026-11-30, planner): added
+
+### T-693 · retag: rename or merge a tag on every entry
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: feature
+- milestone: T-683
+- why: There is no way to rename a tag across entries except one set call per entry (issue #1).
+- summary: One command renames a tag on every entry that carries it, or merges it into another tag.
+- depends: T-687, T-685
+- files: src/cmd/retag.rs, tests/cmd_retag.rs
+- read: src/cmd/set.rs, src/cmd/link.rs, src/entry/mod.rs, src/tx.rs, tests/cmd_set.rs
+- steps:
+  1. src/cmd/retag.rs, run: `let ctx = Ctx::load(g, "retag")?; let who = ctx.writer()?.clone();`. old and new are trimmed and lower-cased; empty, equal, or containing a comma is Code::Usage.
+  2. In one `tx::write(&ctx, |tx| ...)`: go through `store::all(&tx.ctx().dossier)`; for each entry whose `entry.list("tags")` holds old (ignoring case): the new list is the old list with old replaced by new at its place, and new dropped where it is then there twice (keep the first). `entry.set_field("tags", &list.join(","))`, `entry.add_history(tx.time(), &who, "changed", &format!("tags: {old} to {new}"))`, then `tx.put` with Change { id, event "changed", detail the same } as src/cmd/link.rs does. Only the field tags changes; machine, analysis and software are not touched. No change of status or approval: tags are not approved content (D70).
+  3. Output: `<n> entries: tag <old> renamed to <new>` (or `merged into` when an entry already carried new) followed by one line per entry `<ID>`; none found is `no entry carries the tag <old>` and exit 0. Data {"old", "new", "ids": [...]}. With --dry-run the tx writes nothing, as for set.
+  4. Module comment: what retag does and that each changed entry gets its history line and journal line.
+  5. tests/cmd_retag.rs (copy the setup of tests/cmd_set.rs; DOSSIER_NOW): three entries, two with tag rig; retag rig test-rig changes both, leaves the third, adds one history line each; an entry with rig,test-rig ends with test-rig once; an approved lesson stays approved and dossier check exits 0; --dry-run changes no file; an unknown tag gives the none-found line.
+  6. Run cargo test --test cmd_retag, then the full checks.
+- accept: dossier retag <old> <new> renames or merges a tag in the tags field of every entry, with a history and a journal line per entry, in one transaction.
+- verify: cargo test --test cmd_retag
+- note (2026-11-30, planner): added
+
+### T-694 · store: keep the entries read in this process and read again only changed files
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-683
+- why: A command reads every entry file up to three times (ids, tag hints, related checks), and a batch would read the whole dossier for each line (issue #2).
+- summary: Within one program run the entries are read from disk once and only changed files again, so batches and big commands stay fast.
+- final: Small and clear, but the worker works out the exact code: a dispatch loop, a cache or an inverted list
+- depends: T-689, T-686
+- files: src/store.rs, src/tx.rs
+- read: src/store.rs, src/tx.rs, src/atomic.rs
+- steps:
+  1. src/store.rs: derive Clone for Item. Add a process cache: a static OnceLock<Mutex<HashMap<PathBuf, (u64, Option<SystemTime>, Item)>>> keyed by the full path, holding the length and modified time of the file when it was read and the item.
+  2. all: list the folders as now; for each .md file take its metadata (DirEntry::metadata); when the cache holds the path with the same length and modified time, use a clone of the cached item; else read_item it and store it. Remove from the cache the paths of those folders that were not seen. A poisoned mutex means no cache (read as now). The result (items, order, warnings) is exactly as before.
+  3. Add pub fn forget(path: &Path) that removes one path from the cache (doc comment: tx calls it after it writes or removes a file).
+  4. src/tx.rs: after each file is written, removed or renamed in apply/write_one, call store::forget for every path the change touched (old and new path of a rename).
+  5. Unit tests in src/store.rs: a second all returns the same items; a file changed on disk (a different length) is read again; a file written twice within the same second with the same length is read again after forget; a removed file is gone; tests in src/tx.rs still pass.
+  6. Run cargo test --lib store:: and cargo test --lib tx::, then the full checks.
+- accept: store::all reads a file from disk again only when its length or modified time changed or tx forgot it, and gives the same result as before.
+- verify: cargo test --lib store:: && cargo test --lib tx::
+- note (2026-11-30, planner): added
+
+### T-695 · sweep: score only the entries that share a word or tag, from words prepared once
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: bug
+- milestone: T-683
+- why: sweep did not finish in 400 s on 3,700 entries: for every entry it stems the text of every other entry again and finds each pair's position by a linear search (issue #1).
+- summary: The search for entries that look alike finishes in seconds on a dossier of thousands of entries and lists the same pairs as before.
+- final: Small and clear, but the worker works out the exact code: a dispatch loop, a cache or an inverted list
+- files: src/select.rs, src/cmd/sweep.rs, tests/cmd_sweep.rs
+- read: src/select.rs, src/cmd/sweep.rs, tests/cmd_sweep.rs
+- steps:
+  1. src/select.rs: add pub struct Prepared (the title stems, section stems, tag stems and lower-case tags of one item, as title_stems, section_stems, item_tag_stems and item_tags give them) and pub fn prepare(items: &[Item]) -> Vec<Prepared>. Add pub fn weighted_prepared(prepared: &Prepared, query: &Query, index: &Index) -> u32 that computes exactly what weighted computes, from the prepared sets; make weighted call it on a Prepared of the item so there is one rule.
+  2. src/cmd/sweep.rs: prepare the candidates once. Build an inverted list from each stem (title, section and tag stems) and each tag to the positions of the candidates that hold it. For each candidate, score only the positions in the lists of its query stems and query tags, with weighted_prepared, applying the same threshold and tag rule as ranked_in (points > 0 and (carries a query tag or points >= needed)). Use the positions directly; remove the linear position search. Pairs, scores, order and output stay exactly as before.
+  3. tests/cmd_sweep.rs: the existing tests must pass unchanged. Add a test that builds 2,000 entries in a temporary dossier (generate files from one template with different titles from a small word list) and asserts that sweep finishes and lists pairs (no time assertion).
+  4. Unit test in src/select.rs: for every item of a small fixture, weighted and weighted_prepared agree.
+  5. Run cargo test --test cmd_sweep and cargo test --lib select::, then the full checks.
+- accept: sweep gives the same pairs as before and scores only entries that share a stem or tag with the query, from stems computed once per entry.
+- verify: cargo test --test cmd_sweep && cargo test --lib select::
+- note (2026-11-30, planner): added
+
+### T-696 · tool add takes --topic like the other kinds
+- status: open
+- owner: —
+- priority: P2 · difficulty: 1 · type: bug
+- milestone: T-683
+- why: Tools cannot be given a topic, so they cannot be filtered by topic like the other kinds (issue #1).
+- summary: A tool can be given topics when it is added, like decisions and lessons.
+- files: src/cmd/tool.rs, tests/cmd_tool.rs
+- read: src/cmd/howto.rs, src/create.rs, tests/cmd_howto.rs
+- steps:
+  1. src/cmd/tool.rs, AddArgs: after tags add `/// The topics it is about, from the project's list (dossier topics), comma-separated` `#[arg(long)] pub topic: Option<String>,` as src/cmd/howto.rs has it.
+  2. In add_tool, add ("topic", given(args.topic.as_deref())) to `optional` directly after tags. create.rs already checks topics against the project's list for new entries.
+  3. If UpdateArgs builds a list of the same fields, add topic there the same way; if not, leave it.
+  4. tests/cmd_tool.rs: tool add --topic with a topic of the project's list writes `- topic:`; an unknown topic is refused as for howto (copy the test of tests/cmd_howto.rs).
+  5. Run cargo test --test cmd_tool, then the full checks.
+- accept: dossier tool add --topic <list> writes the topic field and refuses a topic that is not in the project's list.
+- verify: cargo test --test cmd_tool
+- note (2026-11-30, planner): added
+
+### T-697 · help learn shows how to write a statement that starts with --
+- status: open
+- owner: —
+- priority: P3 · difficulty: 1 · type: docs
+- milestone: T-683
+- why: A statement that starts with -- is read as an option; the error has a hint, but no example shows it (issue #1).
+- summary: The help of learn shows how to record a lesson whose text starts with two dashes.
+- depends: T-687
+- files: src/examples.rs, tests/cmd_help.rs
+- read: src/examples.rs, tests/cmd_help.rs
+- steps:
+  1. src/examples.rs, learn: replace the second example with `dossier learn --valid-for 'ExampleSolver 2406 restarts' --evidence 'Runs 31 and 32' --confidence measured -- '--restart keeps the residual history only with the same partitioning'` (options first, then --, then the text).
+  2. If a test in tests/cmd_help.rs or tests/ compares the learn examples, update it; add a test that the learn example line with ` -- '--restart` parses as a learn command (see how the existing tests run an example line, or run it in a temporary dossier).
+  3. Run cargo test --test cmd_help, then the full checks.
+- accept: help learn shows an example with -- before a statement that starts with --, and the example runs.
+- verify: cargo test --test cmd_help
 - note (2026-11-30, planner): added
 
 ## Questions
