@@ -57,18 +57,58 @@ pub fn all(dossier: &Path) -> (Vec<Item>, Vec<String>) {
     (items, warnings)
 }
 
-/// By ID, with or without a place prefix (`P-017:DEC-012`), any case. Code::NotFound. When two
-/// files give the same ID, the first of them in the order of `all` is returned.
+/// By ID, with or without a place prefix (`P-017:DEC-012`), any case. Code::NotFound. The file
+/// named after the ID is read first (see `named_after`); every file of the dossier is read, as
+/// `all` reads them, only when that does not settle it. When two files give the same ID, the
+/// first of them in the order of `all` is returned.
 pub fn get(dossier: &Path, id: &str) -> Result<Item> {
     let wanted = id
         .rsplit_once(':')
         .map_or(id, |(_, rest)| rest)
         .to_uppercase();
+    if let Some(item) = named_after(dossier, &wanted) {
+        return Ok(item);
+    }
     let (items, _) = all(dossier);
     items
         .into_iter()
         .find(|item| item.entry.id() == wanted)
         .ok_or_else(|| Error::new(Code::NotFound, format!("no entry {wanted}")))
+}
+
+/// The one file that is named after `wanted` (`<ID>-<slug>.md` or `<ID>.md`, in upper case
+/// compared), in the folder of the kind of `wanted`, and has that ID. None in every other case:
+/// no kind, no folder, no such file, a file that fails to read, or more than one match.
+fn named_after(dossier: &Path, wanted: &str) -> Option<Item> {
+    let kind = Kind::of_id(wanted)?;
+    let listing = std::fs::read_dir(dossier.join(kind.folder())).ok()?;
+    let dashed = format!("{wanted}-");
+    let exact = format!("{wanted}.MD");
+    let mut candidates = Vec::new();
+    for dir_entry in listing {
+        let dir_entry = dir_entry.ok()?;
+        let path = dir_entry.path();
+        let name = dir_entry.file_name().to_string_lossy().into_owned();
+        let upper = name.to_uppercase();
+        if name.ends_with(".md")
+            && path.is_file()
+            && (upper.starts_with(dashed.as_str()) || upper == exact)
+        {
+            candidates.push(path);
+        }
+    }
+    let mut matches = Vec::new();
+    for path in candidates {
+        let item = read_item(&path).ok()?;
+        if item.entry.id() == wanted {
+            matches.push(item);
+        }
+    }
+    if matches.len() == 1 {
+        matches.pop()
+    } else {
+        None
+    }
 }
 
 /// The path of the file of an entry with this kind, ID and title: `<folder>/<ID>-<slug>.md`
@@ -316,6 +356,68 @@ mod tests {
             assert_eq!(error.code, Code::NotFound, "{id}");
             assert_eq!(error.message, "no entry DEC-999", "{id}");
         }
+    }
+
+    #[test]
+    fn get_finds_an_entry_by_the_file_named_after_its_id() {
+        let (_temp, dossier) = dossier();
+        let named = put(
+            &dossier,
+            "decisions/DEC-001-first.md",
+            entry_text("DEC-001 · First", "decision").as_bytes(),
+        );
+        put(
+            &dossier,
+            "decisions/DEC-002-second.md",
+            entry_text("DEC-002 · Second", "decision").as_bytes(),
+        );
+
+        let item = get(&dossier, "p-017:dec-001").expect("the entry is found");
+        assert_eq!(item.path, named);
+        assert_eq!(item.entry.title(), "First");
+    }
+
+    #[test]
+    fn get_finds_an_entry_whose_file_name_does_not_start_with_its_id() {
+        let (_temp, dossier) = dossier();
+        let misnamed = put(
+            &dossier,
+            "decisions/notes-on-the-rig.md",
+            entry_text("DEC-002 · Rig notes", "decision").as_bytes(),
+        );
+
+        let item = get(&dossier, "DEC-002").expect("the entry is found");
+        assert_eq!(item.path, misnamed);
+        assert_eq!(item.entry.title(), "Rig notes");
+    }
+
+    #[test]
+    fn get_gives_the_item_all_gives_when_two_files_have_the_same_id() {
+        let (_temp, dossier) = dossier();
+        put(
+            &dossier,
+            "decisions/DEC-004-second-copy.md",
+            entry_text("DEC-004 · Second copy", "decision").as_bytes(),
+        );
+        put(
+            &dossier,
+            "decisions/DEC-004-first-copy.md",
+            entry_text("DEC-004 · First copy", "decision").as_bytes(),
+        );
+        put(
+            &dossier,
+            "decisions/aaa-copy.md",
+            entry_text("DEC-004 · Misnamed copy", "decision").as_bytes(),
+        );
+
+        let (items, _) = all(&dossier);
+        let expected = items
+            .iter()
+            .find(|item| item.entry.id() == "DEC-004")
+            .expect("all finds DEC-004");
+        let item = get(&dossier, "DEC-004").expect("the entry is found");
+        assert_eq!(item.path, expected.path);
+        assert_eq!(item.raw, expected.raw);
     }
 
     #[test]
