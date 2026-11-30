@@ -14123,13 +14123,15 @@
 - note (2026-11-30, worker-T-675): done — end-to-end test of slice 3; full suite 2796 passed
 
 ### T-676 · Names check: dossier names-check before a commit, with a private list of terms
-- status: open
-- owner: —
+- status: done
+- owner: planner
 - priority: P2 · type: milestone
 - goal: R-NAMES-1 to R-NAMES-4 hold (D69): dossier names-check finds the confidential terms of a private list file outside every repository in the lines about to be committed, as whole words, and exits 1 when it finds one; --all checks every tracked file; --install-hook writes a pre-commit hook; the planner rules name it. Version 1.8.0 is released and installed.
 - why: The public repositories must never hold a name that a project keeps confidential, and the rule that test data is invented should be kept by a machine.
 - summary: A check before each commit that no confidential name goes into a public repository.
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done — all tasks done
 
 ### T-677 · The names-check command: registered, with help line and examples
 - status: done
@@ -14177,10 +14179,8 @@
 - note (2026-11-30, worker-T-678): done — done by worker; full suite passed in its worktree
 
 ### T-679 · names-check: check the staged lines, all files, and install the hook
-- status: claimed
+- status: done
 - owner: worker-T-679
-- claimed: 2026-11-30T01:21+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-676
 - why: The command is registered and the library finds names; the command must read what git is about to commit (R-NAMES-2, R-NAMES-3).
@@ -14196,13 +14196,15 @@
   5. Run cargo test --test cmd_names_check, then the full checks.
 - accept: names-check exits 1 with path:line: term for a staged find, and the hook can be installed once.
 - verify: cargo test --test cmd_names_check
+- verified: 2026-11-30
+- commit: 7540585
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-679): done — done by worker; full suite passed in its worktree
 
 ### T-680 · Planner rules: dossier names-check before committing in a public repository
-- status: claimed
+- status: done
 - owner: worker-T-680
-- claimed: 2026-11-30T01:21+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-676
 - why: An LLM that commits must know the check exists (R-NAMES-4, D69).
@@ -14216,7 +14218,11 @@
   3. Run cargo test --test cmd_agents and cargo test --lib agents::.
 - accept: help planner names dossier names-check and --install-hook.
 - verify: cargo test --test cmd_agents
+- verified: 2026-11-30
+- commit: 2250162
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-680): done — done by worker; full suite passed in its worktree
 
 ### T-681 · Release 1.7.0: filter and theme button, code map, start here, tags, milestones, commit of a finding
 - status: done
@@ -14237,6 +14243,24 @@
 - by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
 - note (2026-11-30, planner): done — checks passed: Windows 2796, WSL 2800; tag and install follow after CI
+
+### T-682 · Release 1.8.0: dossier names-check before a commit
+- status: claimed
+- owner: planner
+- claimed: 2026-11-30T01:28+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
+- priority: P2 · difficulty: 1 · type: chore
+- milestone: T-676
+- why: The public repositories must never hold a name that a project keeps confidential (D69).
+- summary: Version 1.8.0 is released and installed: dossier names-check stops a commit that holds a name from a person's private list.
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.8.0; README: status line, a note for 1.8.0, the server sample.
+  2. Checks on Windows and WSL; push, wait for CI, tag v1.8.0, install.
+- accept: Version 1.8.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- note (2026-11-30, planner): added
 
 ## Questions
 
@@ -14522,16 +14546,18 @@
 - note (2026-11-29, planner): dropped — Not built (D66): a graph of the entries is a tangle; cards link to each other instead.
 
 ### T-599 · Overview 5 - code map: the folders of map.md with the entries that bind each folder or file, so people see where rules live in the code.
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-30, planner): dropped — Delivered as T-669, T-674 and T-681: the page has Where the rules live in code (1.7.0).
 
 ### T-600 · Overview 6 - task view: per todo milestone, its decisions, findings, open investigations and digest (read through todo --json), so a colleague sees what was decided for each part of the work.
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-30, planner): dropped — Delivered as T-672 and T-674: the page has Where the work stands, with a digest link for a finished milestone (1.7.0).
 
 ### T-601 · Overview 7 - all projects: --all writes one page across the registered projects and the team dossier, as todo report --all does.
 - status: dropped
@@ -14541,16 +14567,18 @@
 - note (2026-11-29, planner): dropped — Not built (D66): the page is for the current project only.
 
 ### T-624 · Logbook study 6 - a finding records the git commit it was observed at: written by the tool when the project folder is a git repository, so what was seen can be checked against the code of that day. Key values already name their source and results the checksums of what they were made from. Put off by the owner on 2026-11-27 (D64, requirements I-11).
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-30, planner): dropped — Delivered in another form (D68): no commit is stored; the card of a finding says which commit was newest at its date, worked out when the page is made (T-668, T-673, T-674; 1.7.0).
 
 ### T-625 · Logbook study 10 - a names check before commit: scan the files staged for a commit for the confidential terms, whole words only, with a list of places where a term is allowed, run as a git hook. Not covered today (check and the hooks only look at the dossier's own files). Needs a decision first: in a public repository the list of terms must not be committed, so it has to be kept elsewhere. Put off by the owner on 2026-11-27 (D64, requirements I-12).
-- status: open
+- status: dropped
 - owner: —
 - type: idea
 - note (2026-11-27, planner): added
+- note (2026-11-30, planner): dropped — Delivered as T-677 to T-682: dossier names-check with a private list outside every repository, --all and --install-hook (1.8.0).
 
 ### T-633 · todo report --html: the page is 2.5 MB because the same chain lines are repeated (2435 rows for 514 tasks); link to an anchor instead of repeating. Found by a consultant on 2026-11-29; the todo repository is another project, so ask before touching it.
 - status: open
