@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.8.0**
+**Status: v1.9.0**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1470,6 +1470,41 @@ repository and never to write a term of the list into a file of it.
 
 After an upgrade, run `dossier agents install --yes` once in each project.
 
+### What version 1.9.0 adds
+
+Version 1.9.0 fixes what went wrong when a dossier of thousands of entries was filled in one go
+(a bulk import of about 6,500 entries).
+
+- **A link, a tag or a topic no longer changes an approved entry** (decision D70). The checksum
+  taken at approval leaves out `related`, `refines`, `refined-by`, `contradicts`, `distinct`,
+  `tags` and `topic`, so `dossier check` no longer says "changed after approval" after a bulk
+  link. Entries approved under the old rule and flagged only because of such a field clear by
+  themselves, because they are compared with the text that was approved. A change of `code`, of a
+  section or of any other field still counts. An LLM that sets only these fields with `dossier
+  set` keeps the entry approved.
+- **No copies of `values.md`, `glossary.md` and `map.md`** (decision D71). They were copied in
+  full before every change and grew to 800 MB in the import. Each block keeps its own history
+  lines and the journal still has every change.
+- **`dossier prune`** removes the copies made before: `history/VALUES`, `GLOSSARY` and `MAP` in
+  the state folder. A person runs it, or an LLM with `--said-by <person>`; `--dry-run` shows what
+  would go. The copies of entries stay.
+- **`dossier batch --from <file>`** runs many commands in one process: one JSON array of words
+  per line, such as `["link", "DEC-012", "FND-007"]`; `-` reads standard input. All lines are
+  checked before the first one runs, and the batch stops at the first line that fails and names it.
+- **`dossier retag <old> <new>`** renames a tag on every entry that carries it, or merges it into
+  `<new>` when the entry has that tag already.
+- **Faster**: `dossier link` reads only the two entries it links; the entries read are kept for
+  the rest of the run and read again only when a file changed; `dossier sweep` scores only
+  entries that share a word or tag, from words prepared once. Measured on a dossier of 6,500
+  entries on Windows: one `link` took 0.9 s with 1.8.0 and takes 0.3 s; `sweep` finishes in 37 s
+  (1.8.0 did not finish in 400 s on 3,700 entries). A line of a batch still costs about 0.3 s at
+  this size, because each command still goes through every entry once.
+- **`dossier tool add --topic`** like the other kinds, and `dossier help learn` shows how to
+  write a statement that starts with `--`.
+
+After an upgrade, run `dossier agents install --yes` once in each project, and `dossier prune` in
+a dossier that holds old copies.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1680,7 +1715,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.8.0
+dossier on the server: 1.9.0
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
