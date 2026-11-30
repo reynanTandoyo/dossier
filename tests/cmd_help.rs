@@ -3,6 +3,8 @@
 //! no dossier, so each test runs in an empty temporary folder.
 
 use assert_cmd::Command;
+use clap::Parser;
+use dossier::cli::Cli;
 use predicates::str::{contains, starts_with};
 use serde_json::Value;
 use std::path::Path;
@@ -296,4 +298,61 @@ fn help_approve_starts_with_its_description_without_a_terminal() {
     help(folder.path(), &["approve"])
         .success()
         .stdout(starts_with("approve: Approves drafts"));
+}
+
+/// The words of a command line as a shell reads them, for the single quotes the examples use: a
+/// quoted part keeps its spaces and the quotes are dropped.
+fn shell_words(line: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    let mut in_word = false;
+    let mut quoted = false;
+    for c in line.chars() {
+        match c {
+            '\'' => {
+                quoted = !quoted;
+                in_word = true;
+            }
+            ' ' if !quoted => {
+                if in_word {
+                    words.push(std::mem::take(&mut word));
+                    in_word = false;
+                }
+            }
+            _ => {
+                word.push(c);
+                in_word = true;
+            }
+        }
+    }
+    if in_word {
+        words.push(word);
+    }
+    words
+}
+
+#[test]
+fn help_learn_second_example_parses_when_the_statement_starts_with_dashes() {
+    let folder = tempfile::tempdir().unwrap();
+    let output = help(folder.path(), &["learn", "--json"])
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let value: Value = serde_json::from_slice(&output).expect("the output is JSON");
+    let example = value["data"]["examples"][1]
+        .as_str()
+        .expect("a second example");
+    assert!(example.contains(" -- '--restart"), "{example}");
+    let cli = Cli::try_parse_from(shell_words(example)).expect("the example parses");
+    let dossier::cli::Command::Learn(args) = cli.command else {
+        panic!("not a learn command: {example}");
+    };
+    assert_eq!(
+        args.statement,
+        "--restart keeps the residual history only with the same partitioning"
+    );
+    assert_eq!(args.valid_for, "ExampleSolver 2406 restarts");
+    assert_eq!(args.evidence, "Runs 31 and 32");
+    assert_eq!(args.confidence, "measured");
 }

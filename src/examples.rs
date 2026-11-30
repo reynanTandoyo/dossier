@@ -34,7 +34,7 @@ pub fn of(command: &str) -> Option<[&'static str; 3]> {
         ],
         "learn" => [
             "dossier learn 'Steady mixing-plane runs overpredict stall margin near the stability limit' --valid-for 'Transonic front stages, tip Mach number above 1.1' --evidence 'Steady and transient speedlines, report section 4.2' --confidence simulated --task T-042",
-            "dossier learn 'Transient runs match the rig at the last three speedline points' --valid-for 'Axial compressor at design speed' --evidence 'Rig report 3, speedline plot' --confidence measured --review 2027-06-01 --machine 'axial compressor'",
+            "dossier learn --valid-for 'ExampleSolver 2406 restarts' --evidence 'Runs 31 and 32' --confidence measured -- '--restart keeps the residual history only with the same partitioning'",
             "dossier learn 'Steady mixing-plane runs overpredict stall margin' --valid-for 'Transonic front stages, tip Mach number above 1.1' --evidence 'Report section 4.2 and rig report 3' --confidence measured --update LES-004",
         ],
         "assume" => [
