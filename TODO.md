@@ -14575,10 +14575,8 @@
 - note (2026-11-30, planner): done
 
 ### T-697 · help learn shows how to write a statement that starts with --
-- status: claimed
+- status: done
 - owner: planner
-- claimed: 2026-11-30T20:00+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P3 · difficulty: 1 · type: docs
 - milestone: T-683
 - why: A statement that starts with -- is read as an option; the error has a hint, but no example shows it (issue #1).
@@ -14592,7 +14590,11 @@
   3. Run cargo test --test cmd_help, then the full checks.
 - accept: help learn shows an example with -- before a statement that starts with --, and the example runs.
 - verify: cargo test --test cmd_help
+- verified: 2026-11-30
+- commit: d1504cf
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, planner): done
 
 ## Questions
 
