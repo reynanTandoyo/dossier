@@ -14265,6 +14265,174 @@
 - note (2026-11-30, planner): forced done outside files: docs/design.md
 - note (2026-11-30, planner): done — checks passed: Windows 2816, WSL 2820, CI; the commit also holds the design note on names-check data (docs/design.md), hence --force; tag and install follow
 
+### T-683 · Bulk import fixes: approval survives links and tags, no copies of values, prune, faster link
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: Issues #1 to #3 are fixed for a dossier of thousands of entries (D70, D71): a link, a tag or a topic no longer makes an approved lesson or how-to changed after approval, and the entries already flagged that way clear by themselves; values.md, glossary.md and map.md are no longer copied before each change, and dossier prune removes the copies made before; dossier link reads only the two entries it links. Version 1.9.0 is released, so that the new dossier.exe on another PC can remove its 800 MB of copies.
+- why: A bulk import of about 6,500 entries made 1,109 approved entries fail dossier check, filled 800 MB with copies of values.md, and took 0.9 s per link.
+- summary: Fixes for what went wrong in a big import: approvals broken by links and tags, 800 MB of saved copies, and a slow link command.
+- note (2026-11-30, planner): added
+
+### T-684 · approval: links, tags and topic do not count, and old checksums are compared through the snapshots
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: bug
+- milestone: T-683
+- why: D70: a link, a tag or a topic is not approved content; 1,109 approved lessons and how-tos failed dossier check after a bulk link (issue #3).
+- summary: Linking or tagging an approved lesson no longer makes it count as changed, and lessons already flagged that way clear by themselves.
+- files: src/approval.rs, tests/cmd_link.rs
+- read: docs/design.md, src/snapshot.rs, src/cmd/link.rs, tests/cmd_link.rs, DOSSIER/decisions/DEC-070-d70-links-tags-and-topic-are-not-part-of-the-appro.md
+- steps:
+  1. src/approval.rs: add `pub const METADATA: [&str; 7] = ["related", "refines", "refined-by", "contradicts", "distinct", "tags", "topic"];` with the doc comment `/// The fields that are not approved content (D70): a change of them does not make an entry changed after approval.` The field `code` is NOT in the list (D70 keeps it).
+  2. Keep the current checksum as the old rule: rename `checksum` to `checksum_v1` and `stable` to `stable_v1`, unchanged. Add `stable_v2(bytes)`: as `stable_v1`, but it also skips each line that starts with `- <field>:` for a field in METADATA. Add `checksum_v2(bytes) -> String` returning `format!("v2:{}", hash::sha256_hex(&stable_v2(bytes)))`.
+  3. `record` stores `checksum_v2(bytes)`. The module comment says that the checksum leaves out the METADATA fields (D70) and that a record without the `v2:` prefix is an old one.
+  4. `mark`: when the recorded string starts with `v2:`, Unchanged if it equals `checksum_v2(bytes)`, else Changed. Otherwise (an old record): Unchanged if it equals `checksum_v1(bytes)`; else call `fn approved_snapshot(state, id, recorded) -> Option<Vec<u8>>`, which goes through `snapshot::list(state, id)` newest first and returns the bytes (`snapshot::load`) of the first snapshot whose `checksum_v1` equals the recorded string (errors count as no snapshot). If one is found and `stable_v2(snapshot) == stable_v2(bytes)`, Unchanged; else Changed. The signature of `mark` does not change.
+  5. Unit tests in src/approval.rs (the state folder is a tempfile::TempDir, as the existing tests): a recorded entry whose `- related:`, `- tags:` and `- topic:` lines are added or changed is Unchanged; a changed `- code:` line is Changed; the record starts with `v2:`; an old record (write `{"LES-001":"<checksum_v1 of the approved text>"}` into approved.json by hand) of an entry that is now only linked is Changed without a snapshot and Unchanged when `snapshot::save` holds the approved text; the same old record with a changed section and the approved text as snapshot is Changed. Change the existing tests only where they compare the checksum string itself.
+  6. tests/cmd_link.rs: a test that approves a lesson (copy the setup of the other approved-lesson tests in tests/), links it to a decision, and `dossier check` exits 0 with no `CHANGED` line.
+  7. Run cargo test --lib approval:: and cargo test --test cmd_link, then the full checks.
+- accept: An approved lesson that gets a link, a tag or a topic is not changed after approval, a changed code field still is, and an entry approved under the old checksum and then only linked is not flagged.
+- verify: cargo test --lib approval:: && cargo test --test cmd_link
+- note (2026-11-30, planner): added
+
+### T-685 · set: an LLM's change of only links, tags or topic keeps an approved lesson approved
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: bug
+- milestone: T-683
+- why: D70: today `set --field tags=...` by an LLM takes an approved lesson, how-to or tool back to draft, although tags are not approved content.
+- summary: An AI that changes only the tags or topic of an approved lesson no longer sends it back to draft.
+- depends: T-684
+- files: src/cmd/set.rs, tests/cmd_set.rs
+- read: src/approval.rs, src/cmd/set.rs, tests/cmd_set.rs
+- steps:
+  1. src/cmd/set.rs, in `run` after the loops that fill `changed`: `let only_metadata = sections.is_empty() && fields.iter().all(|(key, _)| approval::METADATA.contains(&key.as_str()));` (adapt to the types of `fields`). Note: when only metadata fields are named, the sections loop added nothing.
+  2. The back-to-draft branch (`if approved_guarded && who.is_llm`) runs only when `!only_metadata`. In the block after it: when `approved_guarded && !dry_run`, an LLM with `only_metadata` leaves the approval record alone (neither `forget` nor `record`); an LLM without it calls `forget` as now; a person calls `record` as now.
+  3. Update the module comment: an LLM's change of only the fields in approval::METADATA (D70) keeps the entry approved.
+  4. tests/cmd_set.rs: an LLM sets `tags` and `topic` on an approved lesson: status stays approved, no `back to draft` in the history line, `dossier check` exits 0; an LLM sets `code` on an approved lesson: it goes back to draft as before (find the existing back-to-draft test and copy its setup).
+  5. Run cargo test --test cmd_set, then the full checks.
+- accept: An LLM's set of only related, refines, refined-by, contradicts, distinct, tags or topic keeps an approved lesson approved and check clean; any other field or a section still takes it back to draft.
+- verify: cargo test --test cmd_set
+- note (2026-11-30, planner): added
+
+### T-686 · tx: no snapshot of values.md, glossary.md and map.md
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: bug
+- milestone: T-683
+- why: D71: a full copy of the whole file before each change grew to 790 MB in a bulk import of 1,830 values (issue #1).
+- summary: The values, glossary and map files are no longer copied in full before every change.
+- files: src/tx.rs, tests/cmd_value.rs
+- read: src/tx.rs, src/values.rs, src/mapfile.rs, src/cmd/term.rs, tests/cmd_value.rs, DOSSIER/decisions/DEC-071-d71-values-md-glossary-md-and-map-md-are-not-copie.md
+- steps:
+  1. src/tx.rs: add `const NOT_COPIED: [&str; 3] = ["VALUES", "GLOSSARY", "MAP"];` with the doc comment `/// The items whose file is not copied before a change (D71): each block keeps its own history lines.` (the IDs are values::ITEM, the ITEM of src/cmd/term.rs and mapfile::ITEM).
+  2. In `snapshot_of`, return None when `NOT_COPIED` contains `op.change.id` (exact match). Update its doc comment and the comment of `apply` and of the queue function that says the old bytes are snapshotted (search for `snapshotted`).
+  3. Change no other behaviour: the journal line of each change is still written.
+  4. tests/cmd_value.rs: a test that runs `value set` twice on the same name and asserts that `DOSSIER/.state/history/VALUES` does not exist while the journal has both lines. If a test in src/tx.rs or tests/ expects a snapshot of VALUES, GLOSSARY or MAP, stop and give the task back with todo stuck naming it.
+  5. Run cargo test --test cmd_value and cargo test --lib tx::, then the full checks.
+- accept: value set, term add and map set write no snapshot; entries and other files are snapshotted as before.
+- verify: cargo test --test cmd_value && cargo test --lib tx::
+- note (2026-11-30, planner): added
+
+### T-687 · The prune command: registered, with help line and examples
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-683
+- why: A new command is registered in the shared command lists; the next task fills in what it does.
+- summary: dossier knows the command prune, shows it in its help with examples, and says that it is not available yet.
+- final: Registers a command in the shared command lists (8 files), as T-677 did
+- files: src/cli.rs, src/cmd/mod.rs, src/cmd/prune.rs, src/cmd/help.rs, src/examples.rs, src/ctx.rs, tests/cmd_agents.rs, tests/cmd_help.rs
+- read: src/cmd/names_check.rs, src/cli.rs, src/cmd/help.rs, src/examples.rs, src/ctx.rs
+- steps:
+  1. Register `prune` exactly as `names-check` was registered (git show 69f4d9f): the subcommand in src/cli.rs (variant `Prune(cmd::prune::Args)` directly after `History`, and its arm in the match, gated like `restore`), `pub mod prune;` in src/cmd/mod.rs in alphabetical order, a help line in src/cmd/help.rs directly after `history`: `("prune", "Removes copies no longer kept")`, and two examples in src/examples.rs: `dossier prune` and `dossier prune --said-by anna`. The size of the COMMANDS array grows by one.
+  2. src/ctx.rs: add "prune" to WRITING (the size grows by one), because it changes the state folder and must name a known person. Do NOT add it to the lists in src/remote/forward.rs.
+  3. src/cmd/prune.rs (new): a module comment naming D71 and saying that only the registration is in place. `Args` with `#[arg(long, value_name = "PERSON")] pub said_by: Option<String>` (`/// The person who decided this; needed when an LLM runs the command (D57)`). `run(args: &Args, g: &Global) -> Result<Output>` returns `Err(Error::new(Code::NotImplemented, "prune is not available yet"))`.
+  4. tests/cmd_agents.rs and tests/cmd_help.rs: update the expected command list and help overview so that `prune` appears where the order puts it, and add a test that `help prune` shows its line and the two examples (copy the test made for `names-check`).
+  5. Run cargo test --test cmd_agents and cargo test --test cmd_help, then the full checks.
+- accept: prune is a registered command with a help line and examples and still answers not available yet.
+- verify: cargo test --test cmd_agents && cargo test --test cmd_help
+- note (2026-11-30, planner): added
+
+### T-688 · prune: remove the old copies of values.md, glossary.md and map.md
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: feature
+- milestone: T-683
+- why: A dossier that was filled before D71 keeps up to 800 MB of copies that nothing needs; files under DOSSIER must not be deleted by hand, so the tool removes them after a person's yes.
+- summary: A command that frees the space taken by the old copies of the values, glossary and map files, after a person says yes.
+- depends: T-687, T-686
+- files: src/cmd/prune.rs, tests/cmd_prune.rs
+- read: src/cmd/reviewed.rs, src/cmd/pack.rs, src/names.rs, src/journal.rs, src/lock.rs, src/tx.rs, tests/cmd_reviewed.rs
+- steps:
+  1. src/cmd/prune.rs, `run`: `let ctx = Ctx::load(g, "prune")?; let who = ctx.writer()?.clone();` then the gate of src/cmd/reviewed.rs: `names::said_by_gate(&who, args.said_by.as_deref(), "prune")?`, and without said-by a person must be at a terminal (Code::NeedsTerminal, same message).
+  2. Take the lock as src/cmd/pack.rs does: `lock::acquire(&ctx.state, ctx.cfg.lock_wait_seconds, &who.name, "prune")?`.
+  3. For each ID in ["VALUES", "GLOSSARY", "MAP"] in this order: the folder `ctx.state.join("history").join(id)`. If it does not exist, skip it. Else count the files directly inside it and the sum of their sizes (std::fs::metadata len). Unless `g.dry_run`, remove the folder with std::fs::remove_dir_all and append one journal line with journal::append: time crate::time::now() (as tx does), name who.name, person who.person, llm who.is_llm, command "prune", id the ID, event "pruned", detail `<n> snapshots, <bytes> bytes`. An I/O error is Code::Io with the path in the message.
+  4. Output: one line per removed folder, `<ID>: removed <n> snapshots (<size>)` where size is the bytes as MB with one decimal (`780.2 MB`) or as KB with one decimal below 1 MB; with --dry-run the verb is `would remove`; a last line `freed <size>` (`would free` with --dry-run). When no folder exists: the single line `nothing to prune`. JSON data: {"removed": [{"id", "snapshots", "bytes"}], "bytes": <total>, "dry_run": <bool>}.
+  5. Nothing else under the state folder is touched: the snapshots of entries (history/DEC-012 and so on), journal.jsonl and approved.json stay.
+  6. Update the module comment: what prune removes and why (D71), who may run it (D57).
+  7. tests/cmd_prune.rs (new; copy the project setup and the LLM/said-by helpers of tests/cmd_reviewed.rs; use DOSSIER_NOW): create history/VALUES with two files, history/MAP with one, and history/DEC-001 with one by hand; an LLM without --said-by is refused and nothing is removed; with --said-by: VALUES and MAP are gone, DEC-001 stays, the output names both and the journal has two `pruned` lines; --dry-run removes nothing; a second run prints `nothing to prune`.
+  8. Run cargo test --test cmd_prune, then the full checks.
+- accept: dossier prune, run by a person or by an LLM with --said-by, removes history/VALUES, GLOSSARY and MAP, says how much it freed, journals each removal and leaves the snapshots of entries alone.
+- verify: cargo test --test cmd_prune
+- note (2026-11-30, planner): added
+
+### T-689 · store::get reads only the file named after the ID
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: bug
+- milestone: T-683
+- why: store::get parses every entry file to find one ID: on 6,500 entries one link takes 0.87 s, almost all of it in two full reads (issue #2).
+- summary: Looking up one entry by its ID reads only that entry's file, so link and other single-entry commands stay fast in a big dossier.
+- files: src/store.rs
+- read: src/store.rs, src/entry/mod.rs, docs/format.md
+- steps:
+  1. src/store.rs, `get`: after computing `wanted`, try the fast path: `Kind::of_id(&wanted)`; when it gives a kind, list `dossier.join(kind.folder())` (read_dir; any error means no fast path) and take the files whose name ends with `.md` and whose name in upper case starts with `<wanted>-` or equals `<wanted>.MD`. Read each with `read_item` and keep those whose `entry.id() == wanted`. When exactly one is kept, return it.
+  2. In every other case (no kind, no folder, no file, a file that fails to read, or more than one match) fall back to the current code (`all` and `find`), so the result is the same as before, including which file wins when two files give the same ID.
+  3. Update the doc comment of `get`: it reads the file named after the ID first and all files only when that does not settle it.
+  4. Unit tests in src/store.rs (see the existing ones for a dossier in a temp folder): an entry found by its file name; an entry whose file name does not start with its ID is still found; two files with the same ID give the same item as `all` would; an unknown ID is NotFound; `p-017:dec-001` finds DEC-001.
+  5. Run cargo test --lib store::, then the full checks.
+- accept: get finds an entry by reading only its own file when the file name starts with the ID, and gives the same results as before in every other case.
+- verify: cargo test --lib store::
+- note (2026-11-30, planner): added
+
+### T-690 · Docs: D70 checksum, D71 no copies of values, glossary and map, the prune command
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: docs
+- milestone: T-683
+- why: format.md and design.md must say what the code now does.
+- summary: The format and design documents describe the new approval checksum, the files that are no longer copied, and the prune command.
+- depends: T-684, T-685, T-688, T-689
+- files: docs/format.md, docs/design.md, docs/requirements.md
+- read: src/approval.rs, src/tx.rs, DOSSIER/decisions/DEC-070-d70-links-tags-and-topic-are-not-part-of-the-appro.md, DOSSIER/decisions/DEC-071-d71-values-md-glossary-md-and-map-md-are-not-copie.md
+- steps:
+  1. docs/format.md: where the state folder lists history/<ID> (search `snapshots of an entry before each change`), add that values.md, glossary.md and map.md have no snapshots (D71). Where `In snapshots and the journal the whole file is one item` is said, say that these three are only in the journal. Where approved.json is described (search `approved.json`; if it is not described, add one line under the state folder list): a JSON object of ID to checksum; `v2:<sha256>` leaves out the lines of history, status, approved, valid-from, valid-until and the fields related, refines, refined-by, contradicts, distinct, tags and topic (D70); a checksum without prefix is the old rule and is compared through the snapshots.
+  2. docs/design.md: in the command table near `history`/`diff`/`restore` add the row `| prune | [--said-by <person>] | removes the old copies of values.md, glossary.md and map.md (D71) |`; under `### approval.rs` add the line for `pub const METADATA`; under `### store.rs` note that `get` reads the file named after the ID first.
+  3. docs/requirements.md: after R-HIST-2 add `R-HIST-6 MUST` — values.md, glossary.md and map.md are not copied before a change (D71); `prune` (a person, or an LLM with --said-by) removes the copies made before. In the requirement on approval (search `changed after approval`), add that a change of links, tags or topic does not count (D70).
+  4. Run cargo test --test cmd_help (the docs are not compiled, but help tests read examples).
+- accept: format.md, design.md and requirements.md describe the v2 checksum, D71 and prune as the code does.
+- verify: cargo test --test cmd_help
+- note (2026-11-30, planner): added
+
+### T-691 · Release 1.9.0: approvals survive links and tags, no copies of values, prune, faster link
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: chore
+- milestone: T-683
+- why: The owner installs the new dossier.exe on another PC to clear its flagged approvals and remove 800 MB of copies (issues #1 to #3).
+- summary: Version 1.9.0 is released and installed: approvals survive links and tags, the copies of values are gone, and link is fast in a big dossier.
+- depends: T-684,T-685,T-686,T-687,T-688,T-689,T-690
+- files: Cargo.toml, Cargo.lock, README.md
+- read: README.md
+- steps:
+  1. Cargo.toml: version 1.9.0; README: status line, a note for 1.9.0, the server sample.
+  2. Measure one link on a dossier of 6,500 entries before (0.87 s with 1.8.0) and after.
+  3. Checks on Windows and WSL; push, wait for CI, tag v1.9.0, install; comment on issues #1 to #3.
+- accept: Version 1.9.0 is tagged and installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- note (2026-11-30, planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
