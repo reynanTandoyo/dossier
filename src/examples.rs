@@ -112,6 +112,11 @@ pub fn of(command: &str) -> Option<[&'static str; 3]> {
             "dossier history T-042",
             "dossier history LES-004",
         ],
+        "prune" => [
+            "dossier prune",
+            "dossier prune --dry-run",
+            "dossier prune --said-by anna",
+        ],
         "diff" => [
             "dossier diff DEC-012",
             "dossier diff DEC-012 2",
@@ -362,6 +367,11 @@ pub fn of(command: &str) -> Option<[&'static str; 3]> {
             "dossier topics add pumps",
             "dossier topics --json",
         ],
+        "retag" => [
+            "dossier retag rig test-rig",
+            "dossier retag ssh-session ssh --dry-run",
+            "dossier retag stall rotating-stall",
+        ],
         "reviewed" => [
             "dossier reviewed DEC-012 --next 2027-06-01",
             "dossier reviewed LES-004 --next 2027-09-30",
@@ -391,6 +401,11 @@ pub fn of(command: &str) -> Option<[&'static str; 3]> {
             "dossier import status",
             "dossier import status --json",
             "dossier import status --dossier ~/work/P-017",
+        ],
+        "batch" => [
+            "dossier batch --from ops.jsonl",
+            "dossier batch --from ops.jsonl --dry-run",
+            "dossier batch --from - < ops.jsonl",
         ],
         "problem" => [
             "dossier problem 'Residual rises again after 40 iterations' --observed 'Run 21 stops at iteration 40' --task T-042",

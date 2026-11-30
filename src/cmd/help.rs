@@ -21,7 +21,7 @@ pub struct Args {
 
 /// Every command of all phases of docs/design.md, in the order of the help overview, each with a
 /// description of at most five words.
-pub const COMMANDS: [(&str, &str); 95] = [
+pub const COMMANDS: [(&str, &str); 98] = [
     ("init", "Creates the dossier folder here"),
     ("where", "Shows folders and project code"),
     ("people", "Adds or extends a person"),
@@ -38,6 +38,7 @@ pub const COMMANDS: [(&str, &str); 95] = [
     ("list", "Lists entries matching filter options"),
     ("search", "Finds entries matching given words"),
     ("history", "Shows events and saved snapshots"),
+    ("prune", "Removes copies no longer kept"),
     ("diff", "Shows changes since a snapshot"),
     ("restore", "Brings back a saved snapshot"),
     ("log", "Shows who did what, when"),
@@ -95,12 +96,14 @@ pub const COMMANDS: [(&str, &str); 95] = [
     ("term", "Adds or looks up terms"),
     ("glossary", "Lists all glossary terms"),
     ("topics", "Lists or adds project topics"),
+    ("retag", "Renames a tag everywhere"),
     ("reviewed", "Confirms an entry still holds"),
     ("checked", "Confirms a lesson's check"),
     ("review-folder", "Shows material from old folder"),
     ("review-document", "Starts reviewing a document"),
     ("reviewed-document", "Marks a document done"),
     ("import", "Shows import progress"),
+    ("batch", "Runs many commands at once"),
     ("problem", "Opens an investigation"),
     ("tried", "Adds an attempt"),
     ("solved", "Closes an investigation as solved"),
