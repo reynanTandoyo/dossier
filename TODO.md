@@ -14132,10 +14132,8 @@
 - note (2026-11-30, planner): added
 
 ### T-677 · The names-check command: registered, with help line and examples
-- status: claimed
+- status: done
 - owner: worker-T-677
-- claimed: 2026-11-30T00:47+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-676
 - why: A new command is registered in the shared command lists; the later task fills in what it does.
@@ -14150,13 +14148,15 @@
   5. Run cargo test --test cmd_agents and cargo test --test cmd_help, then the full checks.
 - accept: names-check is a registered command with a help line and examples and still answers not available yet.
 - verify: cargo test --test cmd_agents && cargo test --test cmd_help
+- verified: 2026-11-30
+- commit: 69f4d9f
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-677): done — done by worker; full suite passed in its worktree
 
 ### T-678 · namecheck: the private list of terms and the search for them as whole words
-- status: claimed
+- status: done
 - owner: worker-T-678
-- claimed: 2026-11-30T00:47+01:00
-- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-676
 - why: The names check needs a list that is never committed and a search that finds a name in every common spelling but not inside a longer word (R-NAMES-1, R-NAMES-2).
@@ -14170,11 +14170,17 @@
   4. Run cargo test --lib namecheck::.
 - accept: namecheck::find finds zebra-corp and Zebra Corp for the term Zebracorp and not zebracorporation.
 - verify: cargo test --lib namecheck::
+- verified: 2026-11-30
+- commit: 2f10158
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-11-30, worker-T-678): done — done by worker; full suite passed in its worktree
 
 ### T-679 · names-check: check the staged lines, all files, and install the hook
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-679
+- claimed: 2026-11-30T01:21+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 2 · type: feature
 - milestone: T-676
 - why: The command is registered and the library finds names; the command must read what git is about to commit (R-NAMES-2, R-NAMES-3).
@@ -14193,8 +14199,10 @@
 - note (2026-11-30, planner): added
 
 ### T-680 · Planner rules: dossier names-check before committing in a public repository
-- status: open
-- owner: —
+- status: claimed
+- owner: worker-T-680
+- claimed: 2026-11-30T01:21+01:00
+- session: a546c85a-ec3d-4847-bbed-ed0de9db2905
 - priority: P2 · difficulty: 1 · type: feature
 - milestone: T-676
 - why: An LLM that commits must know the check exists (R-NAMES-4, D69).
