@@ -119,6 +119,15 @@ fn help_planner_tells_the_llm_to_run_the_report_for_an_overview() {
 }
 
 #[test]
+fn help_planner_tells_the_llm_to_run_names_check_before_a_commit() {
+    let folder = tempfile::tempdir().unwrap();
+    dossier(folder.path(), &["help", "planner"])
+        .success()
+        .stdout(contains("dossier names-check"))
+        .stdout(contains("--install-hook"));
+}
+
+#[test]
 fn help_planner_tells_the_llm_to_add_an_agreed_topic_with_said_by() {
     let folder = tempfile::tempdir().unwrap();
     dossier(folder.path(), &["help", "planner"])

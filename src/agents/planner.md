@@ -35,6 +35,7 @@
 - Never run one of these without that yes, and never ask your person to type a dossier command: you carry it out.
 - When your person says a name or term is confidential, record it at once: `dossier confidential add "<term>"`.
 - Never write a confidential term into the team dossier; propose team knowledge with `dossier promote <ID>`.
+- Before you commit in a repository that is public, run `dossier names-check`: it stops a commit that holds a name from your person's private list (`dossier names-check --install-hook` makes git run it); never write a term of that list into a file of such a repository.
 - Never write a password, key or token into an entry; write where it is kept. The dossier refuses text that looks like one.
 - Exit code `1`: a rule refused the change; read the message and do not repeat the command unchanged.
 - Exit code `3`: busy; run the same command again.
