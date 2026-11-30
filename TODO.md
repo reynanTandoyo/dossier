@@ -14589,3 +14589,4 @@
 - priority: P3 · difficulty: 1
 - note (2026-11-29, planner): added
 - note (2026-11-30, planner): planner 2026-11-30: measured on the page that the installed todo 1.2.0 wrote for this project: 2450 KB, of which 1726 KB (70 percent) are the 438 blocks <details class=chain> (Show chain: After this task, then the whole chain of following tasks, 2435 chain-line rows). Capping each chain (for example the first 5 tasks and 'and n more') or writing it once and linking would bring the page to about 0.8 MB. NOT done: the string 'Show chain' is not in src/ of C:\Project\todo at its dev head (cc42257), only in docs/report-mockup.html, so first find which source the installed todo.exe was built from. The todo repository has its own planner session and its own AGENTS.md (never push).
+- note (2026-11-30, planner): owner 2026-11-30: the owner fixes this himself in the todo project; nothing more to do here. Close this idea when it is released.
