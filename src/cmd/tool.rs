@@ -101,6 +101,9 @@ pub struct AddArgs {
     /// Tag: a comma-separated list of free tags
     #[arg(long)]
     pub tags: Option<String>,
+    /// The topics it is about, from the project's list (dossier topics), comma-separated
+    #[arg(long)]
+    pub topic: Option<String>,
 }
 
 /// Runs `tool`.
@@ -154,6 +157,7 @@ fn add_tool(args: &AddArgs, g: &Global) -> Result<Output> {
         ("machine", given(args.machine.as_deref())),
         ("analysis", given(args.analysis.as_deref())),
         ("tags", given(args.tags.as_deref())),
+        ("topic", given(args.topic.as_deref())),
     ];
     fields.extend(
         optional

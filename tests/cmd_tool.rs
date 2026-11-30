@@ -726,3 +726,39 @@ fn an_entry_that_is_not_a_tool_and_an_unknown_id_are_refused() {
         .code(1)
         .stderr(contains("error: no entry TOOL-009"));
 }
+
+/// Writes `topics = ["pumps", "rig"]` as the first line of dossier.toml, before its first table,
+/// so that the project has a list of topics (R-TOPIC-1).
+fn with_topics(project: &Project) {
+    let path = "DOSSIER/dossier.toml";
+    let text = project.read(path);
+    project.write(path, &format!("topics = [\"pumps\", \"rig\"]\n{text}"));
+}
+
+#[test]
+fn tool_add_takes_a_topic_from_the_projects_list() {
+    let project = Project::new();
+    with_topics(&project);
+
+    // A topic that is not on the list is a usage error, and nothing is written.
+    project
+        .run("anna", &tool_add("command", &["--topic", "valves"]))
+        .failure()
+        .code(2)
+        .stderr(contains(
+            "unknown topic valves; the topics of this project: pumps, rig (dossier topics)",
+        ));
+    assert!(no_tool_written(&project));
+
+    // A topic on the list is written as the field topic.
+    project
+        .run("anna", &tool_add("command", &["--topic", "pumps"]))
+        .success()
+        .stdout("TOOL-001: added (approved)\n");
+    assert_eq!(
+        entry_of(&project, "TOOL-001").field("topic").as_deref(),
+        Some("pumps")
+    );
+    let text = project.read(FILE);
+    assert!(text.lines().any(|line| line == "- topic: pumps"));
+}
