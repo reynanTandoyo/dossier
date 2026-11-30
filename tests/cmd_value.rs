@@ -479,3 +479,28 @@ fn a_changed_value_names_the_usage_records_and_the_entries_that_use_or_mention_i
     assert!(stderr.contains("warning: named in DEC-001"), "{stderr}");
     assert!(!stderr.contains("named in USE-001"), "{stderr}");
 }
+
+#[test]
+fn two_changes_keep_no_snapshot_of_the_values_file_and_both_are_journalled() {
+    let project = Project::new();
+    project
+        .run("anna", &["value", "set", "design.massflow", "12.4 kg/s"])
+        .success();
+    project
+        .run("anna", &["value", "set", "design.massflow", "12.5 kg/s"])
+        .success();
+
+    assert!(
+        !project
+            .root()
+            .join("DOSSIER/.state/history/VALUES")
+            .exists(),
+        "values.md is not copied before a change (D71)"
+    );
+    let journalled = project
+        .entry_journal()
+        .iter()
+        .filter(|record| record.id == "VALUES")
+        .count();
+    assert_eq!(journalled, 2);
+}

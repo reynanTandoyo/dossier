@@ -79,6 +79,9 @@ const ALLOW_NETWORK: &str = "--allow-network-drive";
 /// (R-CONF-7).
 const ALLOW_CREDENTIAL: &str = "--allow-credential-like";
 
+/// The items whose file is not copied before a change (D71): each block keeps its own history lines.
+const NOT_COPIED: [&str; 3] = ["VALUES", "GLOSSARY", "MAP"];
+
 /// A change that writes a `.md` file with text that looks like a credential: its ID, and the lines
 /// that are new and not allowed.
 struct Found {
@@ -132,7 +135,7 @@ impl<'a> Tx<'a> {
 
     /// Queue writing `bytes` to `path` (any file inside the dossier). `old` is the file as read
     /// (None for a new file). The old bytes are snapshotted under change.id when the path ends
-    /// in `.md`.
+    /// in `.md` and change.id is not in NOT_COPIED.
     pub fn put_raw(&mut self, path: PathBuf, old: Option<Vec<u8>>, bytes: Vec<u8>, change: Change) {
         self.queued.push(Queued {
             action: Action::PutRaw { path, bytes },
@@ -152,8 +155,9 @@ impl<'a> Tx<'a> {
 }
 
 /// Refuses a network drive, takes the lock, runs `f`, refuses text that looks like a credential
-/// (R-CONF-7), then for each queued change: saves a snapshot of the old file, replaces the file
-/// with atomic::replace (expecting the old bytes), appends the journal record. With ctx.dry_run
+/// (R-CONF-7), then for each queued change: saves a snapshot of the old file (none for the items
+/// of NOT_COPIED, D71), replaces the file with atomic::replace (expecting the old bytes), appends
+/// the journal record. With ctx.dry_run
 /// nothing is written and the Output gets one warning per change: `dry run: would write <path>`.
 /// A new entry with a new tag that looks like a tag in use adds one warning per such tag, in a
 /// dry run too (R-WRITE-19). An error in `f` writes nothing.
@@ -393,7 +397,7 @@ fn allowed_on_credential() -> bool {
 /// Writes the queued changes in order. Every change is first checked against the file as it was
 /// read, so that a file changed by someone else stops the command before anything is written.
 /// Then, for each change: the old bytes are saved as a snapshot, the file is replaced or removed,
-/// and the journal line is appended.
+/// and the journal line is appended. The old bytes are kept only where `snapshot_of` gives them.
 fn apply(ctx: &Ctx, who: &Who, time: &str, queued: &[Queued]) -> Result<()> {
     for op in queued {
         check(op)?;
@@ -417,8 +421,12 @@ fn apply(ctx: &Ctx, who: &Who, time: &str, queued: &[Queued]) -> Result<()> {
 
 /// The old bytes that a change keeps as a snapshot under its ID: every change of an entry, and
 /// a change of another file only when that file is a `.md` file (pictures and values files of
-/// other kinds keep no snapshot). None for a new file.
+/// other kinds keep no snapshot). None for a new file, and for every change of an item in
+/// NOT_COPIED (D71).
 fn snapshot_of(op: &Queued) -> Option<&[u8]> {
+    if NOT_COPIED.contains(&op.change.id.as_str()) {
+        return None;
+    }
     let keeps = match &op.action {
         Action::Put { .. } | Action::Delete { .. } | Action::Rename { .. } => true,
         Action::PutRaw { path, .. } | Action::DeleteRaw { path } => is_md(path),
