@@ -545,3 +545,11 @@
 {"time":"2026-11-30T00:30:43+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"agents","id":"AGENTS","event":"changed","detail":"rules block written"}
 {"time":"2026-11-30T01:20:50+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"agents","id":"AGENTS","event":"changed","detail":"rules block written"}
 {"time":"2026-11-30T01:47:02+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"agents","id":"AGENTS","event":"changed","detail":"rules block written"}
+{"time":"2026-11-30T06:25:39+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-003","event":"created","detail":"draft"}
+{"time":"2026-11-30T06:25:39+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-004","event":"created","detail":"draft"}
+{"time":"2026-11-30T06:25:40+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-005","event":"created","detail":"draft"}
+{"time":"2026-11-30T06:25:40+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-006","event":"created","detail":"draft"}
+{"time":"2026-11-30T06:25:54+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-007","event":"created","detail":"draft"}
+{"time":"2026-11-30T06:25:54+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-008","event":"created","detail":"draft"}
+{"time":"2026-11-30T06:25:54+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-009","event":"created","detail":"draft"}
+{"time":"2026-11-30T06:25:54+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"digest","id":"DIG-010","event":"created","detail":"draft"}
