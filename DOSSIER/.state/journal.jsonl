@@ -563,3 +563,4 @@
 {"time":"2026-11-30T06:27:36+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"approve","id":"DIG-010","event":"approved","detail":""}
 {"time":"2026-11-30T19:24:01+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"decide","id":"DEC-070","event":"created","detail":"approved"}
 {"time":"2026-11-30T19:26:59+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"decide","id":"DEC-071","event":"created","detail":"approved"}
+{"time":"2026-11-30T19:27:06+01:00","name":"reyna - claude","person":"reyna","llm":true,"command":"set","id":"DEC-071","event":"changed","detail":"field tags"}

@@ -9,11 +9,12 @@
 - approved: 2026-11-30T19:26:59+01:00 by reyna
 - valid-from: 2026-11-30T19:26:59+01:00
 - standing: yes
-- tags: snapshot,history,values,glossary,map
+- tags: snapshot,history,value,glossary,map
 - topic: files
 - code: src/tx.rs, src/snapshot.rs
 - history: 2026-11-30T19:26:59+01:00 reyna via reyna - claude: created
 - history: 2026-11-30T19:26:59+01:00 reyna via reyna - claude: approved
+- history: 2026-11-30T19:27:06+01:00 reyna via reyna - claude: changed — field tags
 
 ## Decision
 
