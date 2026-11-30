@@ -228,11 +228,20 @@ DOSSIER/
     holder.json       who holds the lock: name, command, process ID, start time
     ids.json          highest number ever given out per prefix: {"DEC":12,"ASM":3}
     journal.jsonl     one JSON object per change (§11)
-    approved.json     checksum of each approved lesson: {"LES-031":"<sha256 hex>"}
-    history/<ID>/000001.md …   snapshots of an entry before each change
+    approved.json     checksum of each approved entry: {"LES-031":"v2:<sha256 hex>"} (text below)
+    history/<ID>/000001.md …   snapshots of an entry before each change; none of VALUES, GLOSSARY, MAP (D71)
     history/<ID>/index.jsonl   one line per snapshot: {"n":1,"time":"…","name":"…","command":"…"}
     shown/            one file per Claude Code session, the entries shown in it (§36)
 ```
+
+`approved.json` is a JSON object that maps the ID of each approved entry of a guarded kind (lesson,
+how-to, tool, digest) to its checksum. A checksum that starts with `v2:` is the SHA-256 of the
+entry text, with every CRLF read as LF, without the lines `- history:`, `- status:`, `- approved:`,
+`- valid-from:` and `- valid-until:`, and without the lines of the fields `related`, `refines`,
+`refined-by`, `contradicts`, `distinct`, `tags` and `topic` (D70). So a link, a tag or a topic does
+not make an approved entry changed. A checksum without the prefix is the rule before D70, which
+also counts those fields. Such a checksum is unchanged when the entry still hashes to it, or when
+the newest snapshot that hashes to it, compared the same way, has the same text as the entry.
 
 ## 10. dossier.toml
 
@@ -380,9 +389,10 @@ A new block is written as `## <key>`, a blank line, its field lines, a blank lin
 never deleted: an item that ends gets a field saying so (`detached`, below) and keeps its
 history, so that what was true on a date (R-LIFE-9) can be read back.
 
-In snapshots and the journal the whole file is one item with a fixed ID: `VALUES`, `MAP`,
-`EXCHANGE`, and `FILES-<task>` for `files/<task>.md`. The journal `detail` names the block
-(`design.massflow: set — 12.4 kg/s`).
+In snapshots and the journal the whole file is one item with a fixed ID: `VALUES`, `GLOSSARY`,
+`MAP`, `EXCHANGE`, and `FILES-<task>` for `files/<task>.md`. `VALUES`, `GLOSSARY` and `MAP` are
+only in the journal: they have no snapshots, since each of their blocks keeps its own history lines
+(D71). The journal `detail` names the block (`design.massflow: set — 12.4 kg/s`).
 
 ### values.md
 

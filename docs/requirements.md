@@ -389,6 +389,18 @@ Every write command needs a name (D13) and prints one line such as `DEC-012: add
   `new tag <tag>: tags in use that look like it: <a>, <b>; dossier topics --tags counts them`.
   A new tag with no look-alike gives no warning; changing an existing entry gives none. The
   entry is written all the same (D58, D67).
+- **R-WRITE-20 MUST** `batch --from <file or ->` runs many commands in one process. Each line of
+  the file is a JSON array of the words of one command, such as `["link", "DEC-012", "FND-007"]`;
+  blank lines are skipped. The whole file is read and every line checked (JSON, then the command
+  line, and `batch` and `edit` are refused) before any line runs. The lines run in order, each as
+  it would run alone, with its own history and journal lines. The batch stops at the first failing
+  line: the lines before it stay written, and the error says how many lines were done. `-` reads
+  standard input.
+- **R-WRITE-21 MUST** `retag <old> <new>` renames a tag, in any case, in every entry that carries
+  it, or merges it into a tag the entry already has. Only the field `tags` changes, written joined
+  with a comma; no status or approval changes, since tags are not approved content (D70). Each
+  changed entry gets one history line and one journal line, in one transaction; a dry run writes
+  nothing. An empty tag, or one with a comma, is refused.
 - **R-WRITE-10 SHOULD** `--dry-run` on every write command prints what would be written and
   changes nothing.
 - **R-WRITE-11 SHOULD** When a new lesson or how-to is added, `dossier` prints the titles of up
@@ -513,7 +525,10 @@ follow the same pattern from version 1.4.1.)
   replacement. Retired entries are shown only with `--all`, with the reason.
 - **R-LIFE-6 MUST** The tool records a checksum of each approved lesson and how-to at approval.
   When the file is later changed by hand, `check`, `show` and `brief` mark the entry as
-  `changed after approval` until a person approves it again.
+  `changed after approval` until a person approves it again. A change of only its links, tags or
+  topic does not count: the fields `related`, `refines`, `refined-by`, `contradicts`, `distinct`,
+  `tags` and `topic` are left out of the checksum (D70), so an LLM's change of them does not take
+  an approved entry back to draft.
 - **R-LIFE-9 MUST** `--on <date>` on `list`, `search`, `show`, `story`, `status`, `brief`,
   `values` and `files` prints what was in force on that date: entries whose `valid-from` is on or
   before it and whose `valid-until` is empty or after it, values as they were, and file lists as
@@ -682,7 +697,9 @@ Several commands choose entries that are related to a text: `decide` (R-CTX-13),
   `superseded-by`. Each pair is listed once, the pair with the highest score first, at most 20 pairs (`--limit`), as two
   lines `<ID> · <kind> · <title>` and a blank line, under a first line that says how many pairs
   there are. With no pair it prints `no entries in force look alike`. It changes nothing (D63);
-  `--json` returns the pairs with their IDs, titles and score.
+  `--json` returns the pairs with their IDs, titles and score. It reads the entries once and scores
+  only the candidates that share a word or a tag with each candidate, so that it also finishes on a
+  dossier of thousands of entries; the pairs it lists are the same as if every pair were scored.
 - **R-SWEEP-2 SHOULD** After the pairs `sweep` prints the rules for judging them, for the LLM in
   the session: read both entries; when they say the same, the newer replaces the older
   (`supersede`); when one no longer holds, `retire` it; when both hold but pull against each
@@ -1284,6 +1301,11 @@ depend on which of the two a command was typed on.
   `log [--kind <kind>] [--person <name>] [--event <event>] [--since <date>] [--until <date>]`
   prints one line per event, newest first: time, person, LLM, event, ID and title. `show` prints
   an entry's history lines; `list --wide` adds the time and person of creation and approval.
+- **R-HIST-7 MUST** `values.md`, `glossary.md` and `map.md` are not copied before a change, since
+  each of their blocks keeps its own history lines (D71). `prune [--said-by <person>]` removes the
+  copies made before: a person at a terminal, or an LLM with `--said-by` (D57). It removes the
+  folders `history/VALUES`, `history/GLOSSARY` and `history/MAP` and writes one journal line per
+  folder; the snapshots of entries stay.
 
 ### 5.16 Checking — CHECK
 

@@ -280,10 +280,17 @@ pub struct Item { pub path: PathBuf, pub raw: Vec<u8>, pub entry: Entry }
 /// Every entry file of the dossier, sorted by ID. Files that fail to parse become warnings
 /// `<path>:<line>: <message>`.
 pub fn all(dossier: &Path) -> (Vec<Item>, Vec<String>);
-/// By ID, with or without a place prefix (`P-017:DEC-012`), any case. Code::NotFound.
+/// By ID, with or without a place prefix (`P-017:DEC-012`), any case. Code::NotFound. The file
+/// named after the ID is read first; `all` reads every file only when that does not settle it.
 pub fn get(dossier: &Path, id: &str) -> Result<Item>;
+/// Removes one path from the process cache of `all`. `tx` calls it after it writes or removes a file.
+pub fn forget(path: &Path);
 pub fn path_for(dossier: &Path, kind: Kind, id: &str, title: &str) -> PathBuf;
 ```
+
+`all` keeps a process cache by full path: an item is kept with the length and modified time of its
+file, and a file whose length and modified time are unchanged is not read again. A symbolic link
+is never cached. A path that is no longer in the folder of a kind leaves the cache.
 
 ### ids.rs
 
@@ -320,10 +327,16 @@ pub enum Mark { Unchanged, Changed, NotRecorded }
 pub fn record(state: &Path, id: &str, bytes: &[u8]) -> Result<()>;
 pub fn forget(state: &Path, id: &str) -> Result<()>;
 pub fn mark(state: &Path, id: &str, bytes: &[u8]) -> Mark;
+/// The fields that are not approved content (D70): related, refines, refined-by, contradicts,
+/// distinct, tags, topic. `code` is not one of them.
+pub const METADATA: [&str; 7];
 ```
 
 The checksum covers the file without its `- history:` lines and without the `status`,
-`approved`, `valid-from` and `valid-until` lines.
+`approved`, `valid-from` and `valid-until` lines. Since D70 it also leaves out the lines of the
+METADATA fields, and its record starts with `v2:`. A record without the prefix is the rule before
+D70 (`checksum_v1`); `mark` compares it with the approved text of the newest snapshot that hashes
+to it (`approved_snapshot`), and a snapshot that cannot be read does not count.
 
 ### tx.rs
 
@@ -339,9 +352,10 @@ impl<'a> Tx<'a> {
     pub fn rename(&mut self, old: &Item, new_path: PathBuf, text: String, change: Change);
 }
 /// Refuses a network drive, takes the lock, runs `f`, then for each queued change: saves a
-/// snapshot of the old file, replaces the file with atomic::replace (expecting the old bytes),
-/// appends the journal record. With ctx.dry_run nothing is written and the Output gets one
-/// warning per change: `dry run: would write <path>`. An error in `f` writes nothing.
+/// snapshot of the old file (none for the items VALUES, GLOSSARY and MAP, D71), replaces the file
+/// with atomic::replace (expecting the old bytes), appends the journal record. With ctx.dry_run
+/// nothing is written and the Output gets one warning per change: `dry run: would write <path>`.
+/// An error in `f` writes nothing.
 pub fn write<F>(ctx: &Ctx, f: F) -> Result<Output>
     where F: FnOnce(&mut Tx) -> Result<Output>;
 ```
@@ -512,6 +526,9 @@ Every command also takes the global options. `ID` accepts any case.
 | `history` | `<ID or task>` | events in time order, and the snapshots of an entry |
 | `diff` | `<ID> [<n>]` | changes between snapshot n (default: the latest) and the file |
 | `restore` | `<ID> <n>` | brings a snapshot back; a person at a terminal |
+| `prune` | `[--said-by <person>]` | removes the copies of `values.md`, `glossary.md` and `map.md` that older versions made before each change (folders `history/VALUES`, `history/GLOSSARY`, `history/MAP`, D71), with one `pruned` journal line per folder; a person at a terminal, or an LLM with `--said-by` (D57); it takes the lock also with `--dry-run`, which removes nothing and prints `would remove` and `would free`; with no folder, `nothing to prune` |
+| `batch` | `--from <file or ->` | runs one command per line of the file, each line a JSON array of the words of a command such as `["link", "DEC-012", "FND-007"]`, in one process; every line is read and checked before any runs; stops at the first failing line, whose error says how many lines were done; `batch` and `edit` cannot run in a batch; `-` reads standard input |
+| `retag` | `<old> <new>` | renames a tag in every entry that carries it, or merges it into a tag the entry already has; the tags of an entry are written joined with a comma; only `tags` changes (no status, no approval); one history line and one journal line per changed entry, in one transaction; a dry run writes nothing |
 | `log` | `[--kind] [--person] [--event] [--since] [--until]` | who did what when |
 | `review-task` | `<task>` | material and drafting rules |
 | `drafts` | `[--mine]` | drafts, oldest first |
@@ -612,7 +629,8 @@ pub fn unchecked(flag: Option<&str>) -> Who;
 
 // tx.rs
 /// Queue writing `bytes` to `path` (any file inside the dossier). `old` is the file as read (None
-/// for a new file). The old bytes are snapshotted under change.id when the path ends in `.md`.
+/// for a new file). The old bytes are snapshotted under change.id when the path ends in `.md`, and
+/// not for the items VALUES, GLOSSARY and MAP (D71).
 pub fn put_raw(&mut self, path: PathBuf, old: Option<Vec<u8>>, bytes: Vec<u8>, change: Change);
 /// Queue removing a file that is still `old`.
 pub fn delete_raw(&mut self, path: PathBuf, old: Vec<u8>, change: Change);
@@ -1396,6 +1414,19 @@ pub fn of(items: &[Item]) -> Index;
 pub fn weight(&self, holders: usize) -> u32;
 /// Points for a query: 5 per weighted stem in the title, 1 in the sections, 3 per weighted tag.
 pub fn weighted(item: &Item, query: &Query, index: &Index) -> u32;
+/// The stems and tags of one item, found once: what `weighted` reads of the item.
+pub struct Prepared { pub title: HashSet<String>, pub sections: HashSet<String>,
+    pub tag_stems: HashSet<String>, pub tags: HashSet<String> }
+impl Prepared { /// True when the item carries one of the folded query tags.
+    pub fn carries(&self, query_tags: &HashSet<String>) -> bool; }
+/// The Prepared of each item, in the order of `items`.
+pub fn prepare(items: &[Item]) -> Vec<Prepared>;
+/// As `weighted`, from the Prepared of the item.
+pub fn weighted_prepared(prepared: &Prepared, query: &Query, index: &Index) -> u32;
+/// The rule of `weighted`, with the stems of the query words (`query_stems`) and the folded query
+/// tags (`folded`) given, so that one query scores many items without stemming again.
+pub fn score_prepared(prepared: &Prepared, query_stems: &[String], query_tags: &HashSet<String>,
+    index: &Index) -> u32;
 /// The points an item must reach: (sum of the weights of the query's stems + 2) / 3.
 pub fn needed(query: &Query, index: &Index) -> u32;
 /// The items with a score above 0 that carry a query tag or reach `needed`, highest first, then newest `created`, then ID, then path.
@@ -1772,7 +1803,7 @@ empty and whose `check-state` is not `checked`, and `"lessons_owing_a_check": n`
 
 | Command | Arguments | Result |
 |---|---|---|
-| `sweep` | `[--limit <n>]` (default 20) | Reads the entries once (`store::all`). The candidates are the approved decisions, findings, lessons and how-tos. One `select::Index::of` the candidates. For each candidate the query is its tag fields (`machine`, `analysis`, `software`, `tags`, `topic`) and the words of its title, as `search --similar` builds it; `select::ranked_in` gives the related candidates with their score. A pair is kept when the two are different entries and neither names the other in `related`, `refines`, `refined-by`, `contradicts`, `distinct`, `supersedes` or `superseded-by`; a pair found from both sides is kept once with the higher score. Order: score, highest first, then the two IDs. Text: `<n> pairs of entries in force look alike:` (`1 pair of entries in force looks alike:`), a blank line, then per pair two lines `<ID> · <kind> · <title>` and a blank line, then RULES. With no pair: `no entries in force look alike`, without the rules. Data: `{"pairs": [{"a": {"id", "kind", "title"}, "b": {…}, "score": n}…]}`. It takes no lock and writes nothing. |
+| `sweep` | `[--limit <n>]` (default 20) | Reads the entries once (`store::all`). The candidates are the approved decisions, findings, lessons and how-tos. One `select::Index::of` and one `select::prepare` of the candidates. Their stems (title, sections and tag words) are indexed once in `by_stem`, and their tags in `by_tag`, each as the positions of the candidates that hold it. For each candidate the query is its tag fields (`machine`, `analysis`, `software`, `tags`, `topic`) and the words of its title, as `search --similar` builds it; only the candidates that share one of its query stems or query tags are scored, with `select::score_prepared`, and kept when the score is above 0 and they carry a query tag or reach `select::needed`. That is the rule of `select::ranked_in`, so the pairs are the same as when every pair is scored. A pair is kept when the two are different entries and neither names the other in `related`, `refines`, `refined-by`, `contradicts`, `distinct`, `supersedes` or `superseded-by`; a pair found from both sides is kept once with the higher score. Order: score, highest first, then the two IDs. Text: `<n> pairs of entries in force look alike:` (`1 pair of entries in force looks alike:`), a blank line, then per pair two lines `<ID> · <kind> · <title>` and a blank line, then RULES. With no pair: `no entries in force look alike`, without the rules. Data: `{"pairs": [{"a": {"id", "kind", "title"}, "b": {…}, "score": n}…]}`. It takes no lock and writes nothing. |
 
 ```rust
 // cmd/sweep.rs
