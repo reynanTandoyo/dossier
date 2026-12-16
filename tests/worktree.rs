@@ -79,7 +79,8 @@ fn where_in_a_worktree_names_the_dossier_of_the_main_checkout() {
         "{text}"
     );
     assert!(
-        text.contains(&format!("worktree: {}", tree.display())),
+        text.lines()
+            .any(|line| line.starts_with("worktree: ") && line.contains("tree ä")),
         "{text}"
     );
 }
@@ -90,7 +91,9 @@ fn where_json_in_a_worktree_has_the_worktree_and_in_the_main_checkout_it_has_non
     let in_tree = run_in(&project, &tree, &["where", "--json"]).success();
     let value: serde_json::Value =
         serde_json::from_slice(&in_tree.get_output().stdout).expect("json");
-    assert_eq!(value["data"]["worktree"], tree.display().to_string());
+    // A runner may spell the temporary folder in its short 8.3 form, so only the end is compared.
+    let shown = value["data"]["worktree"].as_str().unwrap_or("");
+    assert!(shown.ends_with("tree ä"), "{shown}");
     let in_main = run_in(&project, project.root(), &["where", "--json"]).success();
     let value: serde_json::Value =
         serde_json::from_slice(&in_main.get_output().stdout).expect("json");
