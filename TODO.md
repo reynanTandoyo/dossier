@@ -14684,27 +14684,33 @@
 - note (2026-12-16, sonnet-planner): added
 - note (2026-12-16, sonnet-planner): done — From a linked git worktree dossier now uses the main checkout's dossier, so IDs and the lock are in one place.
 
-### T-702 · sweep compares every pair of entries: 108 s on 6,500 entries (issue #2)
-- status: open
-- owner: —
+### T-702 · sweep scores the pairs on all cores: 100 s to 18 s on 6,500 entries, the same list (issue #2)
+- status: done
+- owner: sonnet-planner
 - priority: P3 · difficulty: 4 · type: bug
 - why: Measured on 6,500 invented entries: sweep takes 108 s because it ranks every pair; issue #2 reported more than 400 s on a real dossier.
 - summary: Makes the sweep of look-alike entries fast on a big dossier by comparing only entries that share words.
+- commit: 75afa65
+- by: Reynan Henry Tandoyo
 - note (2026-12-16, sonnet-planner): added
+- note (2026-12-16, sonnet-planner): done — sweep takes 18 s instead of 100 s on 6,500 entries and lists the same pairs.
 
-### T-703 · One command in its own process reads every entry: show, list and search take 0.7 to 1.9 s on 6,500 entries (issue #2)
-- status: open
-- owner: —
+### T-703 · store::all reads the entry files on all cores: show 2.5 s to 0.25 s on 6,500 entries (issue #2)
+- status: done
+- owner: sonnet-planner
 - priority: P3 · difficulty: 4 · type: feature
 - why: Measured on 6,500 invented entries: every command that reads the dossier opens every file; an index in .state would avoid that (issue #2, idea 2) but must stay right when files change.
 - summary: Looks at an index of the entries so a single command on a big dossier does not open every file.
+- commit: 2597c7a
+- by: Reynan Henry Tandoyo
 - note (2026-12-16, sonnet-planner): added
+- note (2026-12-16, sonnet-planner): done — A command that reads the whole dossier takes 0.25 to 0.5 s instead of 2.5 s on 6,500 entries, by reading the files on all cores; no index is kept.
 
 ### T-704 · A change writes about 15 files (history snapshot, journal, ids): 26 ms per change on 6,500 entries (issue #2)
 - status: open
 - owner: —
 - priority: P3 · difficulty: 4 · type: feature
-- why: After the reading was fixed, a batch line of 26 ms is the cost of the file writes of one change; fewer files per change would need a different history format.
+- why: Measured on 6,500 entries: of 26 ms per change, the file writes take 7.8 ms each (new file, flush, rename over), the snapshot 4 ms, the journal 0.5 ms. Flushing is about 4 ms of each write; a shorter pause before a retried rename changed nothing. Fewer files per change would need a different history format.
 - summary: Looks at writing fewer files for each change, so a batch of thousands of changes takes seconds.
 - note (2026-12-16, sonnet-planner): added
 
