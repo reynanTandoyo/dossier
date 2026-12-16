@@ -14714,6 +14714,22 @@
 - summary: Looks at writing fewer files for each change, so a batch of thousands of changes takes seconds.
 - note (2026-12-16, sonnet-planner): added
 
+### T-705 · Release 1.10.0: clear writer names, one dossier for linked worktrees, faster reading on big dossiers
+- status: done
+- owner: sonnet-planner
+- priority: P1 · difficulty: 1 · type: chore
+- why: The owner wants the fixes of issues #4 and #2 installed and released on GitHub for Windows and Linux.
+- summary: Version 1.10.0 is released and installed: clearer writer-name errors, one dossier for all linked worktrees, and much faster reading on a dossier of thousands of entries.
+- files: Cargo.toml,Cargo.lock,README.md
+- read: README.md,.github/workflows/release.yml
+- accept: Version 1.10.0 is tagged, the release has the Windows and Linux files, the new dossier.exe is installed, and the checks pass on Windows, WSL and CI.
+- verify: cargo test --all-features
+- verified: 2026-12-16
+- commit: 7f91801
+- by: Reynan Henry Tandoyo
+- note (2026-12-16, sonnet-planner): added
+- note (2026-12-16, sonnet-planner): done — Version 1.10.0 is tagged and released for Windows and Linux, and the released dossier.exe is installed.
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
