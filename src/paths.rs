@@ -62,6 +62,11 @@ pub fn stored(root: &Path, cwd: &Path, typed: &str) -> Result<String> {
     } else {
         format!("{base}/{typed}")
     };
+    // In a linked worktree, a path of the worktree counts as the same path of the main checkout.
+    let full = match crate::worktree::active() {
+        Some(redirect) => remapped(&full, &redirect.worktree, &redirect.main),
+        None => full,
+    };
     let root = split(&slashed(root));
     let path = split(&full);
     let inside = same(&path.anchor, &root.anchor)
@@ -84,6 +89,37 @@ pub fn stored(root: &Path, cwd: &Path, typed: &str) -> Result<String> {
         .map(String::as_str)
         .collect::<Vec<_>>()
         .join("/"))
+}
+
+/// `path` with the folder `from` at its start replaced by `to`; a path that is not inside `from`
+/// as it is. Nothing touches the disk.
+fn remapped(path: &str, from: &Path, to: &Path) -> String {
+    let from = split(&slashed(from));
+    let path = split(path);
+    let inside = same(&path.anchor, &from.anchor)
+        && path.segments.len() >= from.segments.len()
+        && from
+            .segments
+            .iter()
+            .zip(&path.segments)
+            .all(|(a, b)| same(a, b));
+    if !inside {
+        return path_text(&path);
+    }
+    let mut out = split(&slashed(to));
+    out.segments
+        .extend(path.segments.into_iter().skip(from.segments.len()));
+    path_text(&out)
+}
+
+/// The text of a split path, with `/` between its parts.
+fn path_text(path: &Split) -> String {
+    let rest = path.segments.join("/");
+    if path.anchor.is_empty() || path.anchor.ends_with('/') {
+        format!("{}{rest}", path.anchor)
+    } else {
+        format!("{}/{rest}", path.anchor)
+    }
 }
 
 /// A stored path with the separator of this system.
@@ -247,6 +283,23 @@ mod tests {
         );
         assert_eq!(at(ROOT, ".").unwrap(), "");
         assert_eq!(at(ROOT, "./lessons/").unwrap(), "lessons");
+    }
+
+    #[test]
+    fn remapped_moves_a_path_of_the_worktree_to_the_main_checkout_and_keeps_others() {
+        let from = Path::new("/work/trees/a b");
+        let to = Path::new("/work/proj");
+        assert_eq!(
+            remapped("/work/trees/a b/src/../src/x.rs", from, to),
+            "/work/proj/src/x.rs"
+        );
+        assert_eq!(remapped("/work/trees/a b", from, to), "/work/proj");
+        assert_eq!(
+            remapped("/work/trees/a bc/x.rs", from, to),
+            "/work/trees/a bc/x.rs"
+        );
+        assert_eq!(remapped("/elsewhere/x.rs", from, to), "/elsewhere/x.rs");
+        assert_eq!(remapped("src/x.rs", from, to), "src/x.rs");
     }
 
     #[test]

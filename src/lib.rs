@@ -61,6 +61,7 @@ pub mod time;
 pub mod todo_bridge;
 pub mod tx;
 pub mod values;
+pub mod worktree;
 
 // Every unit test that sets or removes an environment variable, or changes the current folder,
 // holds this lock for its whole run (ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner())),

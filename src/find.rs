@@ -1,6 +1,7 @@
 //! Finding the DOSSIER folder of a project.
 
 use crate::error::{Code, Error, Result};
+use crate::worktree;
 use std::path::{Path, PathBuf};
 
 /// The name of the dossier folder (format.md §9).
@@ -14,7 +15,9 @@ fn is_dossier(folder: &Path) -> bool {
 }
 
 /// The DOSSIER folder: `explicit` if given, else the first `DOSSIER` folder found walking up
-/// from `start`. Missing: Code::NoDossier, message names `dossier init`.
+/// from `start`; when that lies in a linked git worktree and the main checkout has a dossier at
+/// the same place, the one of the main checkout (`explicit` is never redirected). Missing:
+/// Code::NoDossier, message names `dossier init`.
 pub fn find(start: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
     if let Some(folder) = explicit {
         if is_dossier(folder) {
@@ -28,7 +31,7 @@ pub fn find(start: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
             ),
         ));
     }
-    start
+    let found = start
         .ancestors()
         .map(|folder| folder.join(FOLDER))
         .find(|candidate| is_dossier(candidate))
@@ -37,7 +40,15 @@ pub fn find(start: &Path, explicit: Option<&Path>) -> Result<PathBuf> {
                 Code::NoDossier,
                 "no DOSSIER folder found here or above; create one with: dossier init --code <code>",
             )
-        })
+        })?;
+    // A linked git worktree uses the dossier of the main checkout (D72).
+    match worktree::redirect(&found, is_dossier) {
+        Some((dossier, redirect)) => {
+            worktree::activate(redirect);
+            Ok(dossier)
+        }
+        None => Ok(found),
+    }
 }
 
 #[cfg(test)]

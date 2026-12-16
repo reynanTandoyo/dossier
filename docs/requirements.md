@@ -165,6 +165,7 @@ an LLM starts with the right context.
 | D67 | A search word that equals a tag, or has the stem of a word of a tag, counts like a tag (3 times the weight) in every ranking path (search, decide, learn, brief --task): stronger than a word in the text, weaker than a word in the title and weaker than a link. (Owner, 2026-11-29.) A word that the title or text of the entry already holds is not counted again as a tag word: the first measurement (tests/ranking_bench.rs) showed that counting it twice made search slightly worse. | A tag is a weak link that groups entries and helps an LLM search and link; until now a tag counted only when the query itself named tags, so the tags the LLMs write were ignored by `brief --task` and by a plain search. |
 | D68 | A finding does not store the git commit it was seen at; the overview page works out the commit from the date of the finding when it builds the page. (Owner, 2026-11-29.) | Tasks already record their commit and findings name their task; the planner writes findings after workers ran in worktrees that start at the last pushed commit (FND-013), so a stored hash would often be the wrong commit. |
 | D69 | A names check before commit is built: `names-check` scans the lines about to be committed for the confidential terms in a private list file of each person, kept outside every repository, and an optional pre-commit hook runs it. (Owner, 2026-11-29.) | It enforces by machine that test data in the public repositories is invented, and a list of terms must never be committed to a public repository. |
+| D72 | A linked git worktree has no dossier of its own: from inside one, `dossier` works on the `DOSSIER/` folder of the main checkout, as `todo` works on its `TODO.md`, so that IDs, the write lock and the journal are in one place; `where` names the worktree and `--dossier` is never redirected. Paths typed in the worktree are stored as paths of the main checkout. (Owner, 2026-12-16, issue #4.) | Three workers in three worktrees wrote `FND-103` twice and `INV-003` into copies that never reached the main branch, and the coordinator wrote another `FND-103`; the entries were not lost only because someone looked in every worktree. |
 
 ---
 
@@ -229,6 +230,10 @@ The exact format is fixed in [`docs/format.md`](format.md); where the two differ
 - **R-PLACE-8 MUST** A project dossier whose team dossier can't be reached still works for
   everything inside the project; commands that need the team dossier fail with an error that
   names the path.
+- **R-PLACE-9 MUST** From inside a linked git worktree (made with `git worktree add`), `dossier`
+  works on the project dossier of the main checkout when that has a `DOSSIER/` folder at the same
+  place; otherwise on the worktree's own. `--dossier` is never redirected. A path typed in the
+  worktree is stored as the same path of the main checkout, and `where` names the worktree (D72).
 
 ### 5.2 Entries — ENTRY
 
@@ -1659,7 +1664,7 @@ forwarded through ssh.
 
 | Area | Requirements |
 |---|---|
-| Places | R-PLACE-1, 2, 7, 8 (a project dossier without a team dossier) |
+| Places | R-PLACE-1, 2, 7, 8 (a project dossier without a team dossier), 9 |
 | Entries: decision, assumption, finding, lesson | R-ENTRY-1 to 7, 10, 13, 14, 15, 19 |
 | Identity | R-ID-1 to 4 |
 | Writing | R-WRITE-1 to 4, 7 to 11, 14, 16 |

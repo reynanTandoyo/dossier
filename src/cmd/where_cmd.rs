@@ -5,6 +5,7 @@ use crate::cli::Global;
 use crate::ctx::Ctx;
 use crate::error::Result;
 use crate::output::Output;
+use crate::worktree;
 use serde_json::json;
 
 /// The arguments of `where`.
@@ -18,12 +19,20 @@ pub fn run(_args: &Args, g: &Global) -> Result<Output> {
     let dossier = ctx.dossier.display().to_string();
     let state = ctx.state.display().to_string();
     let code = ctx.cfg.code.clone();
-    let text = format!("project: {project}\ndossier: {dossier}\nstate: {state}\ncode: {code}");
-    let data = json!({
+    let mut text = format!("project: {project}\ndossier: {dossier}\nstate: {state}\ncode: {code}");
+    let mut data = json!({
         "project": project,
         "dossier": dossier,
         "state": state,
         "code": code,
     });
+    // In a linked git worktree the dossier of the main checkout is used (D72): say which worktree.
+    if let Some(redirect) = worktree::active() {
+        let tree = redirect.worktree.display().to_string();
+        text.push_str(&format!(
+            "\nworktree: {tree} (this linked worktree works on the dossier of the main checkout)"
+        ));
+        data["worktree"] = json!(tree);
+    }
     Ok(Output::with(text, data))
 }
