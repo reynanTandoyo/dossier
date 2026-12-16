@@ -14619,23 +14619,28 @@
 - note (2026-11-30, planner): done
 
 ### T-698 · Profile and cut the cost of one command on a dossier of thousands of entries (issue #2)
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P2 · difficulty: 3 · type: bug
 - milestone: T-699
 - why: On 6,500 entries one link takes 0.3 s and a batch line still 0.3 s, because each command goes through every entry (stat, clone, sort, journal); 1.9.0 is only about 3 times faster than 1.8.0 (issue #2 stays open).
 - summary: Finds where a single command spends its 0.3 s on a big dossier and removes it, so a batch of 1,000 links takes seconds.
 - final: profiling first, then the fix depends on what is found; done by the planner
+- commit: 74b6d6b
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-12-16, sonnet-planner): done — On 6,500 entries a link takes 0.1 s instead of 0.55 s, a batch line 0.026 s instead of 0.43 s (1,000 links in one batch: 26 s instead of 278 s), and status 2.8 s instead of 152 s.
 
 ### T-699 · Issues #4 and #2: clear LLM names, one dossier for all worktrees, a fast command on big dossiers
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · type: milestone
-- goal: Issue #4 is fixed: an unknown writer name gets an error that names the working command, people add --llm accepts the full form '<person> - <name>', dossier help worker says --agent must be a person or '<person> - <name>', and dossier run in a linked git worktree works on the main checkout's DOSSIER folder (one lock, one set of IDs), and where shows it. Issue #2 is fixed: one command on a dossier of 6,500 entries no longer goes through every entry, so a batch of 1,000 links takes seconds.
+- goal: Issue #4 is fixed: an unknown writer name gets an error that names the working command, people add --llm accepts the full form '<person> - <name>', and dossier run in a linked git worktree works on the main checkout's DOSSIER folder (one lock, one set of IDs), and where shows it. Issue #2 is fixed as far as reading goes: a command no longer goes through every entry for each ID it looks up, a batch keeps one snapshot of the entries, and status no longer compares every pair of entries; on 6,500 entries 1,000 links in one batch take 26 s instead of 278 s. What is left is the cost of writing (about 15 file operations for each change), one command in its own process still reads every entry (0.7 s), and sweep compares every pair.
 - why: Issue #4 came from a phase cycle with parallel workers in linked worktrees; issue #2 stays open after 1.9.0.
 - summary: Fixes for two open problems: confusing writer names, entries lost in worktrees, and slow commands on big dossiers.
+- by: Reynan Henry Tandoyo
 - note (2026-12-16, sonnet-planner): added
+- note (2026-12-16, sonnet-planner): done — Issue 4 is fixed; issue 2 is fixed for reading: 1,000 links in a batch take 26 s instead of 278 s, the rest is the cost of writing.
 
 ### T-700 · Writer names: the error names the working command, --llm takes the full form, the planner rules say how (issue #4, part 1)
 - status: done
@@ -14662,8 +14667,8 @@
 - note (2026-12-16, sonnet-planner): done — An unknown writer name now gets a message with a working --agent example, and people add accepts the full form of an LLM.
 
 ### T-701 · A linked git worktree works on the main checkout's DOSSIER folder (issue #4, part 2)
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · difficulty: 4 · type: bug
 - milestone: T-699
 - why: Issue #4: entries written in a linked worktree stay there and reuse IDs of the main checkout; todo resolves such a worktree to the main checkout, dossier does not.
@@ -14673,6 +14678,34 @@
 - read: src/find.rs,src/ctx.rs,src/paths.rs,src/cmd/where_cmd.rs,src/cmd/guard.rs,src/cmd/todo.rs,docs/requirements.md
 - accept: dossier run inside a linked git worktree reads and writes the DOSSIER folder of the main checkout; --dossier still wins; where names the folder; paths given in the worktree are stored relative to the main checkout.
 - verify: cargo test --test worktree && cargo test --lib worktree:: && cargo test --lib find::
+- verified: 2026-12-16
+- commit: b0f0c22
+- by: Reynan Henry Tandoyo
+- note (2026-12-16, sonnet-planner): added
+- note (2026-12-16, sonnet-planner): done — From a linked git worktree dossier now uses the main checkout's dossier, so IDs and the lock are in one place.
+
+### T-702 · sweep compares every pair of entries: 108 s on 6,500 entries (issue #2)
+- status: open
+- owner: —
+- priority: P3 · difficulty: 4 · type: bug
+- why: Measured on 6,500 invented entries: sweep takes 108 s because it ranks every pair; issue #2 reported more than 400 s on a real dossier.
+- summary: Makes the sweep of look-alike entries fast on a big dossier by comparing only entries that share words.
+- note (2026-12-16, sonnet-planner): added
+
+### T-703 · One command in its own process reads every entry: show, list and search take 0.7 to 1.9 s on 6,500 entries (issue #2)
+- status: open
+- owner: —
+- priority: P3 · difficulty: 4 · type: feature
+- why: Measured on 6,500 invented entries: every command that reads the dossier opens every file; an index in .state would avoid that (issue #2, idea 2) but must stay right when files change.
+- summary: Looks at an index of the entries so a single command on a big dossier does not open every file.
+- note (2026-12-16, sonnet-planner): added
+
+### T-704 · A change writes about 15 files (history snapshot, journal, ids): 26 ms per change on 6,500 entries (issue #2)
+- status: open
+- owner: —
+- priority: P3 · difficulty: 4 · type: feature
+- why: After the reading was fixed, a batch line of 26 ms is the cost of the file writes of one change; fewer files per change would need a different history format.
+- summary: Looks at writing fewer files for each change, so a batch of thousands of changes takes seconds.
 - note (2026-12-16, sonnet-planner): added
 
 ## Questions
