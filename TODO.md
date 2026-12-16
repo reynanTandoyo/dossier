@@ -1,5 +1,5 @@
 <!-- todo-format: 3 -->
-<!-- todo-tool: 1.2.0 -->
+<!-- todo-tool: 1.5.0 -->
 # dossier
 
 <!-- todo:begin -->
@@ -14622,9 +14622,58 @@
 - status: open
 - owner: —
 - priority: P2 · difficulty: 3 · type: bug
+- milestone: T-699
 - why: On 6,500 entries one link takes 0.3 s and a batch line still 0.3 s, because each command goes through every entry (stat, clone, sort, journal); 1.9.0 is only about 3 times faster than 1.8.0 (issue #2 stays open).
 - summary: Finds where a single command spends its 0.3 s on a big dossier and removes it, so a batch of 1,000 links takes seconds.
+- final: profiling first, then the fix depends on what is found; done by the planner
 - note (2026-11-30, planner): added
+
+### T-699 · Issues #4 and #2: clear LLM names, one dossier for all worktrees, a fast command on big dossiers
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: Issue #4 is fixed: an unknown writer name gets an error that names the working command, people add --llm accepts the full form '<person> - <name>', dossier help worker says --agent must be a person or '<person> - <name>', and dossier run in a linked git worktree works on the main checkout's DOSSIER folder (one lock, one set of IDs), and where shows it. Issue #2 is fixed: one command on a dossier of 6,500 entries no longer goes through every entry, so a batch of 1,000 links takes seconds.
+- why: Issue #4 came from a phase cycle with parallel workers in linked worktrees; issue #2 stays open after 1.9.0.
+- summary: Fixes for two open problems: confusing writer names, entries lost in worktrees, and slow commands on big dossiers.
+- note (2026-12-16, sonnet-planner): added
+
+### T-700 · Writer names: the error names the working command, --llm takes the full form, the planner rules say how (issue #4, part 1)
+- status: done
+- owner: sonnet-planner
+- priority: P1 · difficulty: 2 · type: bug
+- milestone: T-699
+- why: Issue #4: 'coordinator' is refused, the error asks for 'people add --llm <name>', and --llm '<person> - claude' is refused for its spaces; what works is --agent '<person> - claude', which needs no registration.
+- summary: Makes the refusal of an unknown writer name say what to type, and lets a registered LLM be written in its full form.
+- final: small, but the exact places are found while working; done by the planner
+- files: src/names.rs,src/cmd/people.rs,src/agents/planner.md,tests/cmd_topics.rs,tests/cmd_people.rs
+- read: src/names.rs,src/cmd/people.rs,src/agents/planner.md,tests/cmd_topics.rs,tests/cmd_people.rs
+- steps:
+  1. src/names.rs fn unknown: keep the start "'X' is neither a person nor an LLM in dossier.toml" and the lists of members, people and LLMs, on one line. Then: Write as a person, or as an LLM named <person> - <anything>; that needs no registration, for example --agent "<first person> - claude" (the first person of cfg.people, else of cfg.members, else the word <person>). Then: To register a short LLM name instead: dossier people add <person> --llm <name>.
+  2. src/cmd/people.rs fn add: before check_name, an LLM given as "<person> - <name>" with the same person as the argument (ignoring case) is shortened to "<name>"; any other value is checked as before. The shortened names are what is written, journalled and returned.
+  3. src/agents/planner.md: the line "Write under your own name" adds that a name that is not a person (dossier people list) or "<person> - <anything>" is refused.
+  4. Update tests/cmd_topics.rs for the new message (keep the check of the start). Add tests: unknown() gives the example with the first person; people add anna --llm "anna - claude" registers "claude"; people add anna --llm "ben - claude" is still refused for the space; the name "anna - claude" writes without registration.
+  5. Run the verify command, then cargo fmt --all -- --check, cargo clippy --all-targets --all-features -- -D warnings and cargo test --all-features.
+- accept: An unknown writer name is refused with a message that gives a working --agent example; people add accepts '<person> - <name>' for the person it adds.
+- verify: cargo test --test cmd_people && cargo test --test cmd_topics && cargo test --lib names::
+- verified: 2026-12-16
+- commit: 7908013
+- by: Reynan Henry Tandoyo
+- note (2026-12-16, sonnet-planner): added
+- note (2026-12-16, sonnet-planner): done — An unknown writer name now gets a message with a working --agent example, and people add accepts the full form of an LLM.
+
+### T-701 · A linked git worktree works on the main checkout's DOSSIER folder (issue #4, part 2)
+- status: open
+- owner: —
+- priority: P1 · difficulty: 4 · type: bug
+- milestone: T-699
+- why: Issue #4: entries written in a linked worktree stay there and reuse IDs of the main checkout; todo resolves such a worktree to the main checkout, dossier does not.
+- summary: Makes dossier, like todo, use the one dossier of the main checkout from every linked worktree, so IDs and the lock are in one place.
+- final: design across several parts of the code (root, paths, ctx); done by the planner
+- files: src/worktree.rs,src/lib.rs,src/find.rs,src/ctx.rs,src/paths.rs,src/cmd/where_cmd.rs,docs/requirements.md,docs/format.md,tests/worktree.rs
+- read: src/find.rs,src/ctx.rs,src/paths.rs,src/cmd/where_cmd.rs,src/cmd/guard.rs,src/cmd/todo.rs,docs/requirements.md
+- accept: dossier run inside a linked git worktree reads and writes the DOSSIER folder of the main checkout; --dossier still wins; where names the folder; paths given in the worktree are stored relative to the main checkout.
+- verify: cargo test --test worktree && cargo test --lib worktree:: && cargo test --lib find::
+- note (2026-12-16, sonnet-planner): added
 
 ## Questions
 
