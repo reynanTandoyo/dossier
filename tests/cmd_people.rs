@@ -403,3 +403,51 @@ fn a_dry_run_adds_no_journal_line() {
     .success();
     assert_eq!(journal_text(folder.path()), before);
 }
+
+#[test]
+fn an_llm_given_in_its_full_form_is_registered_by_its_short_name() {
+    let folder = project();
+    dossier(
+        folder.path(),
+        &["people", "add", "anna", "--llm", "anna - claude"],
+    )
+    .success()
+    .stdout("added anna with claude\n");
+    assert_eq!(
+        stdout_of(folder.path(), &["people", "list"]),
+        "anna: claude\n"
+    );
+}
+
+#[test]
+fn an_llm_given_in_the_full_form_of_another_person_is_still_refused() {
+    let folder = project();
+    let before = settings(folder.path());
+    dossier(
+        folder.path(),
+        &["people", "add", "anna", "--llm", "ben - claude"],
+    )
+    .code(1)
+    .stderr(contains(
+        "error: an LLM's name must not be empty or contain a space",
+    ));
+    assert_eq!(settings(folder.path()), before);
+}
+
+#[test]
+fn a_name_of_the_form_person_dash_anything_writes_without_registration() {
+    let folder = project();
+    dossier(folder.path(), &["people", "add", "anna"]).success();
+    dossier(
+        folder.path(),
+        &[
+            "found",
+            "a pump hums",
+            "--topic",
+            "pumps",
+            "--agent",
+            "anna - claude",
+        ],
+    )
+    .success();
+}

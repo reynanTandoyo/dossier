@@ -62,6 +62,8 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
 /// written.
 fn add(dossier: &Path, g: &Global, person: &str, llms: &[String]) -> Result<Output> {
     check_name(person, "a person's name")?;
+    let shortened: Vec<String> = llms.iter().map(|llm| short_llm(person, llm)).collect();
+    let llms = shortened.as_slice();
     for llm in llms {
         check_name(llm, "an LLM's name")?;
     }
@@ -73,6 +75,17 @@ fn add(dossier: &Path, g: &Global, person: &str, llms: &[String]) -> Result<Outp
     config::add_person(dossier, person, llms)?;
     record_change(dossier, g, person, llms)?;
     Ok(Output::with(text, json!({"person": person, "llms": llms})))
+}
+
+/// An LLM given in its full form `<person> - <name>` for this same person (ignoring case) as
+/// the short `<name>` that is registered; any other value as it is.
+fn short_llm(person: &str, llm: &str) -> String {
+    match llm.split_once(" - ") {
+        Some((owner, name)) if owner.trim().to_lowercase() == person.to_lowercase() => {
+            name.trim().to_string()
+        }
+        _ => llm.to_string(),
+    }
 }
 
 /// The line of a successful add: `added anna`, or `added anna with anna-claude, anna-codex`.

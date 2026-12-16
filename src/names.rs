@@ -237,12 +237,20 @@ fn unknown(cfg: &Config, name: &str) -> Error {
     } else {
         llms.join(", ")
     };
+    let example = cfg
+        .people
+        .first()
+        .map(|person| person.name.as_str())
+        .or_else(|| cfg.members.first().map(String::as_str))
+        .unwrap_or("<person>");
     Error::new(
         Code::UnknownName,
         format!(
             "'{name}' is neither a person nor an LLM in dossier.toml. Members: {members}. \
-             People: {people}. LLMs: {llms}; add one with: dossier people add <person> --llm <name>. \
-             An LLM is named <person> - <anything>."
+             People: {people}. LLMs: {llms}. Write as a person, or as an LLM named \
+             <person> - <anything>; that needs no registration, for example \
+             --agent \"{example} - claude\". To register a short LLM name instead: \
+             dossier people add <person> --llm <name>."
         ),
     )
 }
@@ -337,9 +345,36 @@ mod tests {
             error.message
         );
         assert!(
-            error
-                .message
-                .contains("add one with: dossier people add <person> --llm <name>"),
+            error.message.contains(
+                "To register a short LLM name instead: dossier people add <person> --llm <name>"
+            ),
+            "{}",
+            error.message
+        );
+        assert!(
+            error.message.contains("--agent \"Anna - claude\""),
+            "{}",
+            error.message
+        );
+    }
+
+    #[test]
+    fn the_example_of_the_refusal_uses_a_member_and_without_any_person_the_word_person() {
+        let mut cfg = Config {
+            people: Vec::new(),
+            ..team()
+        };
+        cfg.members = vec!["dora".to_string()];
+        let error = resolve(&cfg, Some("carl")).expect_err("carl is refused");
+        assert!(
+            error.message.contains("--agent \"dora - claude\""),
+            "{}",
+            error.message
+        );
+        cfg.members.clear();
+        let error = resolve(&cfg, Some("carl")).expect_err("carl is refused");
+        assert!(
+            error.message.contains("--agent \"<person> - claude\""),
             "{}",
             error.message
         );

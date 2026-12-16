@@ -1,7 +1,7 @@
 # Planner rules (dossier help planner)
 
 - Use one unique name per agent: pass `--agent <name>` or set `DOSSIER_AGENT`.
-- Write under your own name: `<your person> - <your model>`, for example `tony - claude opus 5.5 high` (DOSSIER_AGENT).
+- Write under your own name: `<your person> - <your model>`, for example `tony - claude opus 5.5 high` (DOSSIER_AGENT). A name that is neither a person (`dossier people list`) nor `<person> - <anything>` is refused; `<person> - <anything>` needs no registration.
 - Start a session with `dossier brief`.
 - Before a task, run `dossier brief --task <id>`.
 - Before work that no task asks for, run `dossier status`.
