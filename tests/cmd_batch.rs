@@ -276,3 +276,152 @@ fn an_edit_line_is_refused() {
         .code(2)
         .stderr(contains("line 1: edit cannot run in a batch"));
 }
+
+/// Every file under the DOSSIER folder of the project, by path relative to it, with its bytes;
+/// the lock file is left out, since it holds the name of its last holder and a time.
+fn dossier_files(project: &Project) -> std::collections::BTreeMap<String, Vec<u8>> {
+    fn walk(base: &std::path::Path, folder: &std::path::Path, out: &mut Vec<(String, Vec<u8>)>) {
+        for entry in std::fs::read_dir(folder).expect("a folder").flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(base, &path, out);
+            } else {
+                let relative = path
+                    .strip_prefix(base)
+                    .expect("inside the base")
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                out.push((relative, std::fs::read(&path).expect("a file")));
+            }
+        }
+    }
+    let base = project.root().join("DOSSIER");
+    let mut files = Vec::new();
+    walk(&base, &base, &mut files);
+    files
+        .into_iter()
+        .filter(|(relative, _)| !relative.ends_with("write.lock"))
+        .collect()
+}
+
+/// The commands of a mixed batch: new entries, a new tag, links between entries made earlier in
+/// the same batch, a change of a field and a link of another type.
+fn mixed_commands() -> Vec<Value> {
+    vec![
+        json!([
+            "found",
+            "The seal near the pump leaks",
+            "--topic",
+            "pumps",
+            "--tags",
+            "seal, pump"
+        ]),
+        json!([
+            "found",
+            "The valve near the rotor sticks",
+            "--topic",
+            "pumps",
+            "--tags",
+            "valve"
+        ]),
+        json!([
+            "found",
+            "The gasket near the flange wears",
+            "--topic",
+            "pumps",
+            "--tags",
+            "gasket, seal"
+        ]),
+        decide(FIRST),
+        json!(["link", "FND-001", "DEC-001"]),
+        json!(["set", "FND-002", "--field", "tags=valve, rotor"]),
+        json!(["link", "FND-001", "FND-003", "--as", "refines"]),
+        json!([
+            "found",
+            "The bearing near the shaft whines",
+            "--topic",
+            "pumps",
+            "--tags",
+            "bearing"
+        ]),
+        json!(["link", "FND-004", "FND-002"]),
+        json!(["link", "FND-004", "FND-002"]),
+    ]
+}
+
+#[test]
+fn a_batch_writes_exactly_what_the_same_commands_write_one_by_one() {
+    let batch = Project::new();
+    let single = Project::new();
+    let commands = mixed_commands();
+    batch.write("batch.jsonl", &file_of(&commands));
+
+    batch
+        .run("anna", &["batch", "--from", "batch.jsonl"])
+        .success()
+        .stdout(contains("10 lines done\n"));
+    for command in &commands {
+        let words: Vec<String> = command
+            .as_array()
+            .expect("an array")
+            .iter()
+            .map(|word| word.as_str().expect("a word").to_string())
+            .collect();
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        single.run("anna", &words).success();
+    }
+
+    let from_batch = dossier_files(&batch);
+    let from_single = dossier_files(&single);
+    assert_eq!(
+        from_batch.keys().collect::<Vec<_>>(),
+        from_single.keys().collect::<Vec<_>>()
+    );
+    for (path, bytes) in &from_batch {
+        assert_eq!(
+            String::from_utf8_lossy(bytes),
+            String::from_utf8_lossy(&from_single[path]),
+            "{path}"
+        );
+    }
+    // The second link of the same pair changed nothing; the entries made in the batch are linked.
+    assert_eq!(
+        field_of(&batch, "FND-004", "related").as_deref(),
+        Some("FND-002")
+    );
+    assert_eq!(
+        field_of(&batch, "FND-002", "tags").as_deref(),
+        Some("valve, rotor")
+    );
+}
+
+#[test]
+fn a_batch_after_another_process_wrote_sees_its_entries() {
+    // The batch reads the dossier when its first line runs; a change that a second program makes
+    // between two batches is part of the next one, and the IDs go on after it.
+    let project = Project::new();
+    project.write(
+        "first.jsonl",
+        &file_of(&[json!(["found", "The seal leaks", "--topic", "pumps"])]),
+    );
+    project
+        .run("anna", &["batch", "--from", "first.jsonl"])
+        .success();
+    project
+        .run("anna", &["found", "The valve sticks", "--topic", "pumps"])
+        .success()
+        .stdout(contains("FND-002"));
+    project.write(
+        "second.jsonl",
+        &file_of(&[
+            json!(["found", "The rotor wobbles", "--topic", "pumps"]),
+            json!(["link", "FND-001", "FND-002"]),
+            json!(["link", "FND-002", "FND-003"]),
+        ]),
+    );
+    project
+        .run("anna", &["batch", "--from", "second.jsonl"])
+        .success()
+        .stdout(contains("found: FND-003"))
+        .stdout(contains("3 lines done\n"));
+}

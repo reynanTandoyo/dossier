@@ -181,6 +181,8 @@ where
         )?)
     };
 
+    // Another process may have changed entries since the snapshot of a batch was made.
+    store::verify(&ctx.dossier);
     let mut tx = Tx {
         ctx,
         time: time::now(),
@@ -197,7 +199,9 @@ where
             output.warn(dry_run_warning(&ctx.root, queued))
         }));
     }
-    apply(ctx, who, &tx.time, &tx.queued)?;
+    let applied = apply(ctx, who, &tx.time, &tx.queued);
+    store::note_journal(&ctx.dossier);
+    applied?;
     if allowed {
         allow_found(ctx, who, &tx.time, &found)?;
     }
@@ -247,14 +251,15 @@ fn new_tag_hints(ctx: &Ctx, queued: &[Queued]) -> Vec<String> {
         return Vec::new();
     }
     let queued_ids: HashSet<&str> = queued.iter().map(|op| op.change.id.as_str()).collect();
-    let (items, _) = store::all(&ctx.dossier);
-    let in_use: BTreeSet<String> = items
-        .iter()
-        .filter(|item| !queued_ids.contains(item.entry.id().as_str()))
-        .flat_map(|item| item.entry.list("tags"))
-        .map(|tag| tag.trim().to_lowercase())
-        .filter(|tag| !tag.is_empty())
-        .collect();
+    let in_use: BTreeSet<String> = store::with_all(&ctx.dossier, |items, _| {
+        items
+            .iter()
+            .filter(|item| !queued_ids.contains(item.entry.id().as_str()))
+            .flat_map(|item| item.entry.list("tags"))
+            .map(|tag| tag.trim().to_lowercase())
+            .filter(|tag| !tag.is_empty())
+            .collect()
+    });
     let in_use_stems: Vec<(&String, HashSet<String>)> = in_use
         .iter()
         .map(|tag| (tag, select::stems(tag).into_iter().collect()))

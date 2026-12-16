@@ -8,7 +8,10 @@
 //! runs, so a bad file runs nothing. `--from -` reads standard input.
 //!
 //! The lines run in order. Each command takes the lock and writes its own transaction exactly as
-//! it does alone, with its history lines and its journal lines. The global options of the batch
+//! it does alone, with its history lines and its journal lines. The entries are read once for the
+//! whole batch (`store::trust_snapshot`) and each change is put into what was read, so a line does
+//! not go through every entry of the dossier again; a change that another program makes between
+//! two lines is noticed by the journal, a file edited by hand is not. The global options of the batch
 //! (`--agent`, `--dossier`, `--project`, `--team`, `--dry-run`) fill in what a line leaves out.
 //! The commands `batch` and `edit` are refused in a batch.
 //!
@@ -19,6 +22,7 @@
 use crate::cli::{Cli, Command, Global, run_command};
 use crate::error::{Code, Error, Result};
 use crate::output::Output;
+use crate::store;
 use clap::Parser;
 use serde_json::json;
 use std::io::Read;
@@ -139,6 +143,8 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
         });
     }
     let total = lines.len();
+    // The lines keep one snapshot of the entries instead of reading the dossier for each (issue #2).
+    let _snapshot = store::trust_snapshot();
     let mut texts = Vec::new();
     let mut results = Vec::new();
     let mut warnings = Vec::new();

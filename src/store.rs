@@ -29,21 +29,207 @@ fn cache() -> Option<std::sync::MutexGuard<'static, HashMap<PathBuf, Cached>>> {
     CACHE.get_or_init(|| Mutex::new(HashMap::new())).lock().ok()
 }
 
-/// Removes one path from the cache of items read in this process. `tx` calls it after it writes or
-/// removes a file, so that the next `all` reads that file again.
+/// The entries of a dossier as of one full read, kept for the length of a run that trusts it (a
+/// batch), and patched by `forget` after each change that `tx` makes (issue #2).
+struct Snapshot {
+    dossier: PathBuf,
+    items: Vec<Item>,
+    warnings: Vec<String>,
+    /// The length of journal.jsonl when the snapshot was last known to be current: every change of
+    /// an entry appends to it, so another writer shows as a longer journal.
+    journal: Option<u64>,
+}
+
+/// The snapshot of the run, if it trusts one.
+static SNAPSHOT: Mutex<Option<Snapshot>> = Mutex::new(None);
+
+/// Which dossiers this run trusts a snapshot for (see `trust_snapshot`): None, any, or one.
+static TRUSTING: Mutex<Trust> = Mutex::new(Trust::Nothing);
+
+/// The scope of the trust in a snapshot.
+#[derive(Clone, PartialEq)]
+enum Trust {
+    Nothing,
+    Any,
+    /// One dossier only, so that tests of this module do not change what the other tests read.
+    #[cfg(test)]
+    Only(PathBuf),
+}
+
+/// Whether this run trusts a snapshot of `dossier`.
+#[cfg_attr(not(test), allow(unused_variables))]
+fn trusts(dossier: &Path) -> bool {
+    TRUSTING.lock().is_ok_and(|trust| match &*trust {
+        Trust::Nothing => false,
+        Trust::Any => true,
+        #[cfg(test)]
+        Trust::Only(only) => only == dossier,
+    })
+}
+
+/// What `trust_snapshot` gives back: while it lives, `all` and `with_all` keep the entries they
+/// read and `tx` patches them after each change, so a command does not read the whole dossier
+/// again. Dropping it ends that and drops the snapshot.
+pub struct Trusting(());
+
+/// Makes this run keep a snapshot of the entries, for a batch of commands in one process. A change
+/// that another process makes meanwhile through `tx` is noticed (`verify`); a file that someone
+/// edits by hand meanwhile is not, which the rules of the dossier do not allow anyway, and `tx`
+/// still refuses to overwrite a file that is not as it was read.
+pub fn trust_snapshot() -> Trusting {
+    set_trust(Trust::Any)
+}
+
+/// `trust_snapshot` for one dossier.
+#[cfg(test)]
+fn trust_snapshot_of(dossier: &Path) -> Trusting {
+    set_trust(Trust::Only(dossier.to_path_buf()))
+}
+
+fn set_trust(trust: Trust) -> Trusting {
+    if let Ok(mut current) = TRUSTING.lock() {
+        *current = trust;
+    }
+    Trusting(())
+}
+
+impl Drop for Trusting {
+    fn drop(&mut self) {
+        if let Ok(mut current) = TRUSTING.lock() {
+            *current = Trust::Nothing;
+        }
+        if let Ok(mut snapshot) = SNAPSHOT.lock() {
+            *snapshot = None;
+        }
+    }
+}
+
+/// The length of the journal of `dossier`, None when it cannot be read.
+fn journal_len(dossier: &Path) -> Option<u64> {
+    std::fs::metadata(dossier.join(".state").join("journal.jsonl"))
+        .ok()
+        .map(|data| data.len())
+}
+
+/// Drops the snapshot of `dossier` when its journal is not the length it was when the snapshot was
+/// last current: another process changed an entry since. `tx` calls it once it holds the lock.
+pub fn verify(dossier: &Path) {
+    if !trusts(dossier) {
+        return;
+    }
+    if let Ok(mut snapshot) = SNAPSHOT.lock()
+        && snapshot
+            .as_ref()
+            .is_some_and(|kept| kept.dossier == dossier && kept.journal != journal_len(dossier))
+    {
+        *snapshot = None;
+    }
+}
+
+/// Records the journal of `dossier` as the length the snapshot is current for. `tx` calls it after
+/// it has written its changes and their journal lines.
+pub fn note_journal(dossier: &Path) {
+    if let Ok(mut snapshot) = SNAPSHOT.lock()
+        && let Some(kept) = snapshot.as_mut()
+        && kept.dossier == dossier
+    {
+        kept.journal = journal_len(dossier);
+    }
+}
+
+/// Removes one path from the cache of items read in this process, and brings the snapshot to the
+/// new state of the file. `tx` calls it after it writes or removes a file, so that the next `all`
+/// reads that file again.
 pub fn forget(path: &Path) {
+    forget_cached(path);
+    patch(path);
+}
+
+/// Removes one path from the cache of items read in this process only. `scan` uses it, and it
+/// runs while the snapshot is locked, so it must not touch the snapshot.
+fn forget_cached(path: &Path) {
     if let Some(mut cache) = cache() {
         cache.remove(path);
     }
 }
 
-/// Every entry file of the dossier, sorted by ID: by the number after the prefix, an ID with no
+/// Brings the snapshot, when there is one, to the state of the file at `path`: the item of the
+/// path is taken out and, when the file is there, read and put at its place in the order of `all`.
+/// A file that does not read gives up the snapshot, so that the next `all` makes the warning.
+/// Only a `.md` file directly inside the folder of a kind is part of a snapshot.
+fn patch(path: &Path) {
+    let Ok(mut guard) = SNAPSHOT.lock() else {
+        return;
+    };
+    let Some(kept) = guard.as_mut() else {
+        return;
+    };
+    let in_a_kind_folder = path.extension().is_some_and(|extension| extension == "md")
+        && path.parent().is_some_and(|parent| {
+            Kind::all()
+                .iter()
+                .any(|kind| kept.dossier.join(kind.folder()) == parent)
+        });
+    if !in_a_kind_folder {
+        return;
+    }
+    kept.items.retain(|item| item.path != path);
+    let own_warning = format!("{}: ", path.display());
+    kept.warnings
+        .retain(|warning| !warning.starts_with(&own_warning));
+    if !path.is_file() {
+        return;
+    }
+    match read_item(path) {
+        Ok(item) => {
+            let key = (id_key(&item.entry.id()), item.path.clone());
+            let at = kept
+                .items
+                .partition_point(|other| (id_key(&other.entry.id()), other.path.clone()) < key);
+            kept.items.insert(at, item);
+        }
+        Err(_) => *guard = None,
+    }
+}
+
+/// Runs `f` on every entry file of the dossier and the warnings, as `all` gives them, without
+/// copying them when the run keeps a snapshot. `f` must not call into this module.
+pub fn with_all<R>(dossier: &Path, f: impl FnOnce(&[Item], &[String]) -> R) -> R {
+    if trusts(dossier)
+        && let Ok(mut guard) = SNAPSHOT.lock()
+    {
+        if guard.as_ref().is_none_or(|kept| kept.dossier != dossier) {
+            let (items, warnings) = scan(dossier);
+            *guard = Some(Snapshot {
+                dossier: dossier.to_path_buf(),
+                items,
+                warnings,
+                journal: journal_len(dossier),
+            });
+        }
+        if let Some(kept) = guard.as_ref() {
+            return f(&kept.items, &kept.warnings);
+        }
+    }
+    let (items, warnings) = scan(dossier);
+    f(&items, &warnings)
+}
+
+/// Every entry file of the dossier, sorted by ID (see `scan`). With a snapshot (`trust_snapshot`)
+/// it is a copy of the snapshot, without reading the folders.
+pub fn all(dossier: &Path) -> (Vec<Item>, Vec<String>) {
+    with_all(dossier, |items, warnings| {
+        (items.to_vec(), warnings.to_vec())
+    })
+}
+
+/// Reads every entry file of the dossier, sorted by ID: by the number after the prefix, an ID with no
 /// number last, then by prefix. Only the files directly inside each kind's folder whose name ends
 /// with `.md` are read, and a missing folder is empty. A file that cannot be read, is not UTF-8 or
 /// fails to parse is skipped and gives the warning `<path>: <message>`; the message of a parse
 /// error starts with `line <n>: `. A file whose length and modified time are those of the last
 /// time this process read it is not read again.
-pub fn all(dossier: &Path) -> (Vec<Item>, Vec<String>) {
+fn scan(dossier: &Path) -> (Vec<Item>, Vec<String>) {
     let mut warnings = Vec::new();
     let mut found: Vec<(PathBuf, Option<Stamp>)> = Vec::new();
     let mut folders = HashSet::new();
@@ -121,7 +307,7 @@ fn stamp(metadata: &std::fs::Metadata) -> Option<Stamp> {
 /// the cache.
 fn read_cached(path: &Path, stamp: Option<Stamp>) -> std::result::Result<Item, String> {
     let Some((len, modified)) = stamp else {
-        forget(path);
+        forget_cached(path);
         return read_item(path);
     };
     if let Some(cache) = cache()
@@ -139,7 +325,7 @@ fn read_cached(path: &Path, stamp: Option<Stamp>) -> std::result::Result<Item, S
             Ok(item)
         }
         Err(warning) => {
-            forget(path);
+            forget_cached(path);
             Err(warning)
         }
     }
@@ -154,14 +340,17 @@ pub fn get(dossier: &Path, id: &str) -> Result<Item> {
         .rsplit_once(':')
         .map_or(id, |(_, rest)| rest)
         .to_uppercase();
-    if let Some(item) = named_after(dossier, &wanted) {
+    // With a snapshot the item is taken from it, as the first of its ID in the order of `all`;
+    // without one the file named after the ID is read first.
+    if !trusts(dossier)
+        && let Some(item) = named_after(dossier, &wanted)
+    {
         return Ok(item);
     }
-    let (items, _) = all(dossier);
-    items
-        .into_iter()
-        .find(|item| item.entry.id() == wanted)
-        .ok_or_else(|| Error::new(Code::NotFound, format!("no entry {wanted}")))
+    with_all(dossier, |items, _| {
+        items.iter().find(|item| item.entry.id() == wanted).cloned()
+    })
+    .ok_or_else(|| Error::new(Code::NotFound, format!("no entry {wanted}")))
 }
 
 /// The one file that is named after `wanted` (`<ID>-<slug>.md` or `<ID>.md`, in upper case
@@ -178,9 +367,10 @@ fn named_after(dossier: &Path, wanted: &str) -> Option<Item> {
         let path = dir_entry.path();
         let name = dir_entry.file_name().to_string_lossy().into_owned();
         let upper = name.to_uppercase();
+        // The name is compared first: `is_file` is a system call, and a folder holds thousands.
         if name.ends_with(".md")
-            && path.is_file()
             && (upper.starts_with(dashed.as_str()) || upper == exact)
+            && path.is_file()
         {
             candidates.push(path);
         }
@@ -624,5 +814,116 @@ mod tests {
         assert!(warnings.is_empty(), "{warnings:?}");
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].path, path);
+    }
+
+    /// Only the tests that trust a snapshot take this lock, since the snapshot is one slot.
+    static SNAPSHOT_TESTS: Mutex<()> = Mutex::new(());
+
+    fn ids(items: &[Item]) -> Vec<String> {
+        items.iter().map(|item| item.entry.id()).collect()
+    }
+
+    fn write_entry(dossier: &Path, relative: &str, heading: &str) -> PathBuf {
+        put(
+            dossier,
+            relative,
+            entry_text(heading, "decision").as_bytes(),
+        )
+    }
+
+    #[test]
+    fn a_snapshot_is_patched_by_forget_and_gives_the_order_of_all() {
+        let _only = SNAPSHOT_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+        let (_temp, dossier) = dossier();
+        write_entry(&dossier, "decisions/DEC-001-a.md", "DEC-001 · A");
+        write_entry(&dossier, "decisions/DEC-003-c.md", "DEC-003 · C");
+        let _trusting = trust_snapshot_of(&dossier);
+        assert_eq!(ids(&all(&dossier).0), ["DEC-001", "DEC-003"]);
+
+        // A new file is part of it once forgotten, at its place in the order.
+        let new = write_entry(&dossier, "decisions/DEC-002-b.md", "DEC-002 · B");
+        forget(&new);
+        assert_eq!(ids(&all(&dossier).0), ["DEC-001", "DEC-002", "DEC-003"]);
+
+        // A changed file is read again.
+        let changed = dossier.join("decisions").join("DEC-001-a.md");
+        fs::write(&changed, entry_text("DEC-001 · Changed", "decision")).expect("write");
+        forget(&changed);
+        let (items, _) = all(&dossier);
+        assert_eq!(items[0].entry.title(), "Changed");
+
+        // A removed file is gone.
+        fs::remove_file(&new).expect("remove");
+        forget(&new);
+        assert_eq!(ids(&all(&dossier).0), ["DEC-001", "DEC-003"]);
+        assert_eq!(
+            get(&dossier, "dec-003").expect("found").entry.id(),
+            "DEC-003"
+        );
+        assert!(matches!(get(&dossier, "DEC-002"), Err(ref e) if e.code == Code::NotFound));
+    }
+
+    #[test]
+    fn a_snapshot_does_not_read_the_folders_again_and_verify_drops_it_when_the_journal_grew() {
+        let _only = SNAPSHOT_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+        let (_temp, dossier) = dossier();
+        fs::create_dir_all(dossier.join(".state")).expect("state folder");
+        let journal = dossier.join(".state").join("journal.jsonl");
+        fs::write(&journal, "one\n").expect("journal");
+        write_entry(&dossier, "decisions/DEC-001-a.md", "DEC-001 · A");
+        let _trusting = trust_snapshot_of(&dossier);
+        assert_eq!(ids(&all(&dossier).0), ["DEC-001"]);
+
+        // A file that nobody told the store about is not seen: that is what the snapshot saves.
+        write_entry(&dossier, "decisions/DEC-002-b.md", "DEC-002 · B");
+        assert_eq!(ids(&all(&dossier).0), ["DEC-001"]);
+        verify(&dossier);
+        assert_eq!(ids(&all(&dossier).0), ["DEC-001"]);
+
+        // Another writer made a change: its journal line shows, and the snapshot is read again.
+        fs::write(&journal, "one\ntwo\n").expect("journal");
+        verify(&dossier);
+        assert_eq!(ids(&all(&dossier).0), ["DEC-001", "DEC-002"]);
+
+        // After our own change and note_journal the snapshot stays.
+        fs::write(&journal, "one\ntwo\nthree\n").expect("journal");
+        note_journal(&dossier);
+        write_entry(&dossier, "decisions/DEC-003-c.md", "DEC-003 · C");
+        verify(&dossier);
+        assert_eq!(ids(&all(&dossier).0), ["DEC-001", "DEC-002"]);
+    }
+
+    #[test]
+    fn a_file_that_breaks_gives_up_the_snapshot_and_dropping_the_trust_ends_it() {
+        let _only = SNAPSHOT_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+        let (_temp, dossier) = dossier();
+        let path = write_entry(&dossier, "decisions/DEC-001-a.md", "DEC-001 · A");
+        {
+            let _trusting = trust_snapshot_of(&dossier);
+            assert!(all(&dossier).1.is_empty());
+            fs::write(&path, b"not an entry").expect("write");
+            forget(&path);
+            let (items, warnings) = all(&dossier);
+            assert!(items.is_empty());
+            assert_eq!(warnings.len(), 1, "{warnings:?}");
+        }
+        // Without the trust every call reads the folders.
+        write_entry(&dossier, "decisions/DEC-002-b.md", "DEC-002 · B");
+        fs::remove_file(&path).expect("remove");
+        assert_eq!(ids(&all(&dossier).0), ["DEC-002"]);
+    }
+
+    #[test]
+    fn a_trust_for_one_dossier_does_not_touch_another() {
+        let _only = SNAPSHOT_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+        let (_first_temp, first) = dossier();
+        let (_second_temp, second) = dossier();
+        write_entry(&first, "decisions/DEC-001-a.md", "DEC-001 · A");
+        let _trusting = trust_snapshot_of(&first);
+        assert_eq!(ids(&all(&first).0), ["DEC-001"]);
+        write_entry(&second, "decisions/DEC-001-x.md", "DEC-001 · X");
+        assert_eq!(ids(&all(&second).0), ["DEC-001"]);
+        write_entry(&second, "decisions/DEC-002-y.md", "DEC-002 · Y");
+        assert_eq!(ids(&all(&second).0), ["DEC-001", "DEC-002"]);
     }
 }

@@ -4,6 +4,7 @@
 
 use crate::entry::{Entry, Status};
 use crate::store::Item;
+use std::collections::{BTreeSet, HashMap};
 
 /// The most linked entries shown under one entry.
 pub const LINKED_LIMIT: usize = 3;
@@ -102,20 +103,40 @@ pub fn typed_line(entry: &Entry, item: &Item) -> String {
 /// The pairs of approved entries of which one names the other in its contradicts field, each
 /// pair once, the item that comes first in `items` first, in the order of `items`.
 pub fn contradictions<'a>(items: &[&'a Item]) -> Vec<(&'a Item, &'a Item)> {
-    let mut pairs: Vec<(&'a Item, &'a Item)> = Vec::new();
-    for (index, &first) in items.iter().enumerate() {
-        for &second in &items[index + 1..] {
-            let approved = first.entry.status() == Some(Status::Approved)
-                && second.entry.status() == Some(Status::Approved);
-            if approved
-                && (names(&first.entry, "contradicts", second)
-                    || names(&second.entry, "contradicts", first))
+    // Each entry looks up the IDs it names, instead of every pair being compared: thousands of
+    // entries would be millions of pairs (issue #2). An ID that two items hold names both.
+    let mut by_id: HashMap<String, Vec<usize>> = HashMap::new();
+    for (index, item) in items.iter().enumerate() {
+        by_id
+            .entry(item.entry.id().to_ascii_lowercase())
+            .or_default()
+            .push(index);
+    }
+    let approved: Vec<bool> = items
+        .iter()
+        .map(|item| item.entry.status() == Some(Status::Approved))
+        .collect();
+    let mut found: BTreeSet<(usize, usize)> = BTreeSet::new();
+    for (index, item) in items.iter().enumerate() {
+        if !approved[index] {
+            continue;
+        }
+        for wanted in item.entry.list("contradicts") {
+            for &other in by_id
+                .get(&wanted.to_ascii_lowercase())
+                .into_iter()
+                .flatten()
             {
-                pairs.push((first, second));
+                if other != index && approved[other] {
+                    found.insert((index.min(other), index.max(other)));
+                }
             }
         }
     }
-    pairs
+    found
+        .into_iter()
+        .map(|(first, second)| (items[first], items[second]))
+        .collect()
 }
 
 #[cfg(test)]
@@ -425,5 +446,76 @@ mod tests {
         ];
         let refs: Vec<&Item> = items.iter().collect();
         assert!(contradictions(&refs).is_empty());
+    }
+
+    /// The pairs the way they were found before: every pair of the list compared.
+    fn every_pair<'a>(items: &[&'a Item]) -> Vec<(&'a Item, &'a Item)> {
+        let mut pairs = Vec::new();
+        for (index, &first) in items.iter().enumerate() {
+            for &second in &items[index + 1..] {
+                let approved = first.entry.status() == Some(Status::Approved)
+                    && second.entry.status() == Some(Status::Approved);
+                if approved
+                    && (names(&first.entry, "contradicts", second)
+                        || names(&second.entry, "contradicts", first))
+                {
+                    pairs.push((first, second));
+                }
+            }
+        }
+        pairs
+    }
+
+    #[test]
+    fn the_pairs_are_those_of_comparing_every_pair_also_for_names_in_other_case_and_twin_ids() {
+        let mut items = Vec::new();
+        for number in 1..=60 {
+            let id = format!("FND-{number:03}");
+            let status = if number % 7 == 0 { "draft" } else { "approved" };
+            let named = [
+                format!("fnd-{:03}", (number * 5) % 60 + 1),
+                format!("FND-{:03}", (number * 11) % 60 + 1),
+                id.clone(),
+            ];
+            let contradicts = if number % 3 == 0 {
+                named[..2].join(", ")
+            } else if number % 5 == 0 {
+                named[2].clone()
+            } else {
+                String::new()
+            };
+            let mut fields = vec![("status", status)];
+            if !contradicts.is_empty() {
+                fields.push(("contradicts", contradicts.as_str()));
+            }
+            items.push(item(
+                Kind::Finding,
+                &id,
+                &format!("Entry {number}"),
+                &fields,
+            ));
+        }
+        // Two items with the same ID: a name of that ID names both.
+        items.push(item(
+            Kind::Finding,
+            "FND-004",
+            "Twin",
+            &[("status", "approved")],
+        ));
+        let refs: Vec<&Item> = items.iter().collect();
+        let paths = |pairs: Vec<(&Item, &Item)>| -> Vec<(String, String)> {
+            pairs
+                .into_iter()
+                .map(|(a, b)| (a.path.display().to_string(), b.path.display().to_string()))
+                .collect()
+        };
+        let want = paths(every_pair(&refs));
+        assert!(!want.is_empty());
+        assert_eq!(paths(contradictions(&refs)), want);
+        let reversed: Vec<&Item> = items.iter().rev().collect();
+        assert_eq!(
+            paths(contradictions(&reversed)),
+            paths(every_pair(&reversed))
+        );
     }
 }

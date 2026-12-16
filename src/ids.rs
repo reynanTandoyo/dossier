@@ -88,12 +88,13 @@ fn not_valid(path: &Path) -> Error {
 /// whether or not that file parses.
 fn highest_on_disk(dossier: &Path, kind: Kind) -> Result<u64> {
     let prefix = kind.prefix();
-    let (items, _warnings) = store::all(dossier);
-    let in_ids = items
-        .iter()
-        .filter_map(|item| number_of_id(&item.entry.id(), prefix))
-        .max()
-        .unwrap_or(0);
+    let in_ids = store::with_all(dossier, |items, _warnings| {
+        items
+            .iter()
+            .filter_map(|item| number_of_id(&item.entry.id(), prefix))
+            .max()
+            .unwrap_or(0)
+    });
     Ok(in_ids.max(highest_in_file_names(dossier, kind)?))
 }
 
