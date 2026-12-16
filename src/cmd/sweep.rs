@@ -14,6 +14,7 @@ use crate::select::{self, Query};
 use crate::store::{self, Item};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::ops::Range;
 
 /// The tag fields of an entry, as `search --similar` reads them (R-READ-9).
 const TAG_FIELDS: [&str; 5] = ["machine", "analysis", "software", "tags", "topic"];
@@ -29,6 +30,9 @@ const NAMING_FIELDS: [&str; 7] = [
     "supersedes",
     "superseded-by",
 ];
+
+/// From this many candidates on, the pairs are scored on several threads.
+const PARALLEL_FROM: usize = 200;
 
 /// The line printed when no pair looks alike (R-SWEEP-1).
 const NONE: &str = "no entries in force look alike";
@@ -98,47 +102,55 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
 
     // Each pair once, keyed by the positions of its two entries in `candidates`, with the higher
     // of the two scores found from either side. Only the entries that share a stem or a tag with
-    // the candidate are scored; the others have no points.
-    let mut scores: BTreeMap<(usize, usize), u32> = BTreeMap::new();
-    for (candidate_at, candidate) in candidates.iter().enumerate() {
-        let query = Query {
-            tags: TAG_FIELDS
-                .iter()
-                .flat_map(|key| candidate.entry.list(key))
-                .collect(),
-            words: select::words(&candidate.entry.title()),
-        };
-        let query_tags = select::folded(&query.tags);
-        let mut sharing: BTreeSet<usize> = BTreeSet::new();
-        let query_stems = select::query_stems(&query);
-        for stem in &query_stems {
-            sharing.extend(by_stem.get(stem.as_str()).into_iter().flatten());
-        }
-        for tag in &query_tags {
-            sharing.extend(by_tag.get(tag.as_str()).into_iter().flatten());
-        }
-        let threshold = select::needed(&query, &index);
-        for other_at in sharing {
-            let Some(held) = prepared.get(other_at) else {
+    // the candidate are scored; the others have no points. The candidates are scored in parts on
+    // several threads, and the parts are put together keeping the higher score of a pair.
+    let score_part = |part: std::ops::Range<usize>| -> BTreeMap<(usize, usize), u32> {
+        let mut scores: BTreeMap<(usize, usize), u32> = BTreeMap::new();
+        for candidate_at in part {
+            let Some(candidate) = candidates.get(candidate_at) else {
                 continue;
             };
-            if other_at == candidate_at {
-                continue;
+            let query = Query {
+                tags: TAG_FIELDS
+                    .iter()
+                    .flat_map(|key| candidate.entry.list(key))
+                    .collect(),
+                words: select::words(&candidate.entry.title()),
+            };
+            let query_tags = select::folded(&query.tags);
+            let mut sharing: BTreeSet<usize> = BTreeSet::new();
+            let query_stems = select::query_stems(&query);
+            for stem in &query_stems {
+                sharing.extend(by_stem.get(stem.as_str()).into_iter().flatten());
             }
-            let score = select::score_prepared(held, &query_stems, &query_tags, &index);
-            if score == 0 || !(held.carries(&query_tags) || score >= threshold) {
-                continue;
+            for tag in &query_tags {
+                sharing.extend(by_tag.get(tag.as_str()).into_iter().flatten());
             }
-            if names(candidate_at, other_at) || names(other_at, candidate_at) {
-                continue;
+            let threshold = select::needed(&query, &index);
+            for other_at in sharing {
+                let Some(held) = prepared.get(other_at) else {
+                    continue;
+                };
+                if other_at == candidate_at {
+                    continue;
+                }
+                let score = select::score_prepared(held, &query_stems, &query_tags, &index);
+                if score == 0 || !(held.carries(&query_tags) || score >= threshold) {
+                    continue;
+                }
+                if names(candidate_at, other_at) || names(other_at, candidate_at) {
+                    continue;
+                }
+                let pair = (candidate_at.min(other_at), candidate_at.max(other_at));
+                scores
+                    .entry(pair)
+                    .and_modify(|kept| *kept = (*kept).max(score))
+                    .or_insert(score);
             }
-            let pair = (candidate_at.min(other_at), candidate_at.max(other_at));
-            scores
-                .entry(pair)
-                .and_modify(|kept| *kept = (*kept).max(score))
-                .or_insert(score);
         }
-    }
+        scores
+    };
+    let scores = score_in_parts(candidates.len(), &score_part);
 
     let sort_ids: Vec<String> = candidates.iter().map(|item| item.entry.id()).collect();
     let mut ordered: Vec<(u32, usize, usize)> = scores
@@ -171,6 +183,48 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
     Ok(warnings
         .into_iter()
         .fold(Output::with(text, data), |out, warning| out.warn(warning)))
+}
+
+/// The pair scores of `part` run on consecutive ranges of `0..total`, on one thread per core when
+/// there are many candidates, put together keeping the higher score of a pair. A thread that fails
+/// is run again on this one, so the result is always that of one thread over everything.
+fn score_in_parts<F>(total: usize, part: &F) -> BTreeMap<(usize, usize), u32>
+where
+    F: Fn(Range<usize>) -> BTreeMap<(usize, usize), u32> + Sync,
+{
+    let threads = std::thread::available_parallelism().map_or(1, |count| count.get());
+    if threads < 2 || total < PARALLEL_FROM {
+        return part(0..total);
+    }
+    let size = total.div_ceil(threads.min(16));
+    let ranges: Vec<Range<usize>> = (0..total)
+        .step_by(size)
+        .map(|start| start..(start + size).min(total))
+        .collect();
+    let parts: Vec<BTreeMap<(usize, usize), u32>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = ranges
+            .iter()
+            .map(|range| {
+                let range = range.clone();
+                scope.spawn(move || part(range))
+            })
+            .collect();
+        handles
+            .into_iter()
+            .zip(&ranges)
+            .map(|(handle, range)| handle.join().unwrap_or_else(|_| part(range.clone())))
+            .collect()
+    });
+    let mut scores: BTreeMap<(usize, usize), u32> = BTreeMap::new();
+    for part in parts {
+        for (pair, score) in part {
+            scores
+                .entry(pair)
+                .and_modify(|kept| *kept = (*kept).max(score))
+                .or_insert(score);
+        }
+    }
+    scores
 }
 
 /// Whether an entry is approved and of a kind that `sweep` compares: a decision, finding, lesson
@@ -234,4 +288,35 @@ fn entry_data(item: &Item) -> Value {
         "kind": kind_name(item),
         "title": item.entry.title(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The scores of the candidates of `part`: pair (n, n + 1) with a score of its own, and the
+    /// pair (0, n) seen from two sides with two scores, so that the higher one has to win.
+    fn scores_of(part: Range<usize>) -> BTreeMap<(usize, usize), u32> {
+        let mut scores = BTreeMap::new();
+        for n in part {
+            scores.insert((n, n + 1), (n % 13) as u32);
+            let low = if n % 2 == 0 { 1 } else { 9 };
+            scores
+                .entry((0, n + 2))
+                .and_modify(|kept: &mut u32| *kept = (*kept).max(low))
+                .or_insert(low);
+        }
+        scores
+    }
+
+    #[test]
+    fn scoring_in_parts_gives_what_one_thread_over_everything_gives() {
+        for total in [0, 1, 199, 200, 1000, 1537] {
+            assert_eq!(
+                score_in_parts(total, &scores_of),
+                scores_of(0..total),
+                "{total}"
+            );
+        }
+    }
 }
