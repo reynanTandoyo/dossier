@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.9.0**
+**Status: v1.10.0**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1505,6 +1505,43 @@ Version 1.9.0 fixes what went wrong when a dossier of thousands of entries was f
 After an upgrade, run `dossier agents install --yes` once in each project, and `dossier prune` in
 a dossier that holds old copies.
 
+### What version 1.10.0 adds
+
+Version 1.10.0 fixes the two open issues of a dossier that agents work on in parallel, and makes
+a dossier of thousands of entries much faster to read.
+
+- **A name that is not known is refused with a working example** (issue #4). The error now says
+  `--agent "<person> - claude"`: an LLM named `<person> - <anything>` needs no registration (D34).
+  `dossier people add <person> --llm "<person> - <name>"` is accepted for that person and
+  registers `<name>`.
+- **A linked git worktree works on the dossier of the main checkout** (issue #4, decision D72,
+  R-PLACE-9). From inside a worktree made with `git worktree add`, `dossier` finds the `DOSSIER/`
+  folder of the main checkout, as `todo` finds its `TODO.md`, so IDs, the write lock and the
+  journal are in one place and entries written by parallel workers no longer stay in their
+  worktree with colliding IDs. `dossier where` names the worktree; `--dossier <path>` is never
+  redirected; a path typed in the worktree is stored as the same path of the main checkout. A
+  worktree whose main checkout has no dossier keeps its own.
+- **Faster on a dossier of thousands of entries** (issue #2, which stays open). Measured on 6,500
+  entries on Windows with 16 cores, against 1.9.0:
+
+  | | 1.9.0 | 1.10.0 |
+  |---|---|---|
+  | one `link` | 0.55 s | 0.10 s |
+  | a line of a `batch` | 0.43 s | 0.026 s |
+  | 1,000 links in one `batch` | 278 s | 26 s |
+  | `show` | 2.5 s | 0.25 s |
+  | `status` | 152 s | 0.5 s |
+  | `sweep` | 100 s | 18 s (the same list) |
+
+  A lookup by ID no longer makes a system call for every file of the folder. A `batch` keeps one
+  snapshot of the entries and patches it after each change; a change that another program makes
+  between two lines is noticed through the journal, a file edited by hand is not. The entries
+  are read on several threads, `sweep` scores its pairs on several threads, and `status` no
+  longer compares every pair of entries. What is left of a `batch` line is the file operations of
+  one change (the history copy, the entry, the journal).
+
+After an upgrade nothing has to be done in a project.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1715,7 +1752,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.9.0
+dossier on the server: 1.10.0
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
