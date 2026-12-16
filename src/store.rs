@@ -279,14 +279,43 @@ fn scan(dossier: &Path) -> (Vec<Item>, Vec<String>) {
     }
 
     let mut items = Vec::new();
-    for (path, stamp) in found {
-        match read_cached(&path, stamp) {
+    for read in read_all(&found) {
+        match read {
             Ok(item) => items.push(item),
             Err(warning) => warnings.push(warning),
         }
     }
     items.sort_by_cached_key(|item| (id_key(&item.entry.id()), item.path.clone()));
     (items, warnings)
+}
+
+/// From this many files on, the files are read on several threads.
+const PARALLEL_FROM: usize = 512;
+
+/// The result of `read_cached` for each of `found`, in the same order. Thousands of files are
+/// read on one thread per core: opening and parsing a file takes the same time for each, and the
+/// disk answers several at once. A thread that fails is run again on this one.
+fn read_all(found: &[(PathBuf, Option<Stamp>)]) -> Vec<std::result::Result<Item, String>> {
+    let one_by_one = |part: &[(PathBuf, Option<Stamp>)]| -> Vec<std::result::Result<Item, String>> {
+        part.iter()
+            .map(|(path, stamp)| read_cached(path, *stamp))
+            .collect()
+    };
+    let threads = std::thread::available_parallelism().map_or(1, |count| count.get());
+    if threads < 2 || found.len() < PARALLEL_FROM {
+        return one_by_one(found);
+    }
+    let size = found.len().div_ceil(threads.min(16));
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = found
+            .chunks(size)
+            .map(|part| (part, scope.spawn(move || one_by_one(part))))
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|(part, handle)| handle.join().unwrap_or_else(|_| one_by_one(part)))
+            .collect()
+    })
 }
 
 /// The length and modified time of a file, taken before it is read.
@@ -925,5 +954,33 @@ mod tests {
         assert_eq!(ids(&all(&second).0), ["DEC-001"]);
         write_entry(&second, "decisions/DEC-002-y.md", "DEC-002 · Y");
         assert_eq!(ids(&all(&second).0), ["DEC-001", "DEC-002"]);
+    }
+
+    #[test]
+    fn many_files_are_read_on_several_threads_and_come_in_the_same_order_with_the_same_warnings() {
+        let _only = SNAPSHOT_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+        let (_temp, dossier) = dossier();
+        let count = PARALLEL_FROM * 2 + 7;
+        for number in 1..=count {
+            let id = format!("DEC-{number:04}");
+            write_entry(
+                &dossier,
+                &format!("decisions/{id}-d.md"),
+                &format!("{id} · Decision {number}"),
+            );
+        }
+        let broken = put(&dossier, "decisions/DEC-9000-broken.md", b"not an entry");
+        let (items, warnings) = all(&dossier);
+        assert_eq!(items.len(), count);
+        let want: Vec<String> = (1..=count)
+            .map(|number| format!("DEC-{number:04}"))
+            .collect();
+        assert_eq!(ids(&items), want);
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].starts_with(&broken.display().to_string()));
+        // Read again from the cache, the same.
+        let (again, again_warnings) = all(&dossier);
+        assert_eq!(ids(&again), want);
+        assert_eq!(again_warnings, warnings);
     }
 }
