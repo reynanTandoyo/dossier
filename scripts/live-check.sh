@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# The live check of `phase run live-check`: runs the built program for real in a throwaway
+# project folder, as a person would. It never touches this repository's DOSSIER, the user's
+# project register or a real server. Test data is invented.
+#
+#   cargo build --release && bash scripts/live-check.sh
+#   DOSSIER_BIN=/path/to/dossier bash scripts/live-check.sh   # another build
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+bin="${DOSSIER_BIN:-}"
+if [ -z "$bin" ]; then
+    for candidate in "$here/target/release/dossier" "$here/target/release/dossier.exe"; do
+        [ -f "$candidate" ] && bin="$candidate" && break
+    done
+fi
+[ -n "$bin" ] && [ -f "$bin" ] || { echo "live-check: no built program; run cargo build --release" >&2; exit 2; }
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+proj="$work/Prüf stand"            # a space and a non-ASCII letter on purpose
+mkdir -p "$proj"
+cd "$proj"
+
+export DOSSIER_REGISTER="$work/projects.toml"
+export DOSSIER_AGENT=anna
+unset TODO_AGENT DOSSIER_ROLE SSH_CONNECTION DOSSIER_NOW
+
+step=0
+run() {
+    step=$((step + 1))
+    echo "[$step] dossier $*"
+    "$bin" "$@" >"$work/out.txt" 2>&1 || { cat "$work/out.txt" >&2; echo "live-check: step $step failed: dossier $*" >&2; exit 1; }
+}
+expect() {   # expect <text>: the last output holds <text>
+    grep -qF -- "$1" "$work/out.txt" || { cat "$work/out.txt" >&2; echo "live-check: step $step did not print: $1" >&2; exit 1; }
+}
+
+echo "program: $("$bin" --version)"
+run init --code P-001
+run people add anna --llm anna-claude
+run decide "Pumps are logged once a minute" --reason "A slower log hid the spike" --topic process
+run found "The spike lasted four minutes" --evidence "run 17 of the test rig" --topic process
+run decide "Spikes are alarms from three minutes" --reason "Run 17 showed four minutes" --topic process --besides
+run link DEC-001 FND-001
+run list
+expect DEC-001
+expect FND-001
+run show DEC-001
+expect "Pumps are logged once a minute"
+run search spike
+expect FND-001
+run check
+run status
+run report --html
+run where
+expect "Prüf stand"
+
+# A batch writes the same entries as single commands (the snapshot of 1.10.0).
+printf '%s\n' \
+    '["found", "Valve 3 sticks when cold", "--topic", "process"]' \
+    '["found", "Valve 4 sticks when cold", "--topic", "process"]' \
+    '["link", "FND-002", "FND-003"]' > "$work/batch.txt"
+run batch --from "$work/batch.txt"
+run check
+
+# A refused call names its cause (issue 5): a missing option is named, not only the hint.
+if "$bin" decide "x" --topic process >"$work/out.txt" 2>&1; then
+    echo "live-check: decide without --reason succeeded" >&2; exit 1
+fi
+expect "--reason"
+
+echo "live-check: ok ($step commands)"
