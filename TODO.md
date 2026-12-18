@@ -1,5 +1,5 @@
 <!-- todo-format: 3 -->
-<!-- todo-tool: 1.5.0 -->
+<!-- todo-tool: 1.8.0 -->
 # dossier
 
 <!-- todo:begin -->
@@ -14729,6 +14729,22 @@
 - by: Reynan Henry Tandoyo
 - note (2026-12-16, sonnet-planner): added
 - note (2026-12-16, sonnet-planner): done — Version 1.10.0 is tagged and released for Windows and Linux, and the released dossier.exe is installed.
+
+### T-706 · Set up phase for this project: phase.toml and a live check that runs the built program
+- status: done
+- owner: sonnet-planner
+- priority: P2 · difficulty: 1 · type: chore
+- why: The owner wants dossier worked through phase (test, build, live check), and phase start refuses without a live check command.
+- summary: phase is set up: phase.toml names the test, build and live-check commands, and scripts/live-check.sh runs the built program for real in a throwaway folder.
+- files: phase.toml,scripts/live-check.sh
+- read: AGENTS.md,.github/workflows/ci.yml
+- accept: bash scripts/live-check.sh prints live-check: ok against a release build, and phase status shows no config problem.
+- verify: bash scripts/live-check.sh
+- verified: 2026-12-18
+- commit: 5040215
+- by: Reynan Henry Tandoyo
+- note (2026-12-18, sonnet-planner): added
+- note (2026-12-18, sonnet-planner): done
 
 ## Questions
 
