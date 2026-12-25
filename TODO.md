@@ -14895,10 +14895,8 @@
 - note (2026-12-25, sonnet-planner): done — The check of the built program now also runs when phase starts it.
 
 ### T-714 · Release 1.10.1: a mistyped command names its cause in one line
-- status: claimed
+- status: done
 - owner: sonnet-planner
-- claimed: 2026-12-25T10:24+01:00
-- session: b86a7dd6-3691-433b-885f-912e926f727a
 - priority: P1 · difficulty: 1 · type: chore
 - why: The owner wants the fix of issue #5 installed and released on GitHub for Windows and Linux.
 - summary: Version 1.10.1 with the clearer message for a mistyped command is released and installed.
@@ -14910,7 +14908,11 @@
   3. Install the released dossier.exe and compare its SHA-256.
 - accept: v1.10.1 is released with the Windows and Linux files, installed, and the checks passed on Linux and CI.
 - verify: git grep -q 1.10.1 -- Cargo.toml
+- verified: 2026-12-25
+- commit: db92023
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): done — Version 1.10.1 is released for Windows and Linux, and the released dossier.exe is installed.
 
 ## Questions
 
