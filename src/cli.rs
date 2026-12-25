@@ -1,8 +1,9 @@
 //! The command line: the global options, the commands, and the dispatch to each command.
 
 use crate::cmd;
-use crate::error::Result;
+use crate::error::{Code, Error, Result};
 use crate::output::Output;
+use crate::usage;
 use clap::Parser;
 use std::path::PathBuf;
 
@@ -185,9 +186,10 @@ fn gated(check: &Result<Option<String>>, run: impl FnOnce() -> Result<Output>) -
 
 /// Runs the program with the process arguments and returns its exit code.
 ///
-/// A command run on a server is forwarded first (`remote::forward::maybe`). A parse error
-/// prints clap's message and returns 2; `--help` and `--version` return 0. The version check of
-/// the PC (`remote::version::check`) runs after the arguments are parsed and before the command.
+/// A command run on a server is forwarded first (`remote::forward::maybe`). A parse error is
+/// written in one line that names its cause (`usage::line`, R-OUT-8) and returns 2; `--help` and
+/// `--version` return 0. The version check of the PC (`remote::version::check`) runs after the
+/// arguments are parsed and before the command.
 pub fn main_exit() -> u8 {
     group_writable();
     let args: Vec<String> = std::env::args().collect();
@@ -197,11 +199,23 @@ pub fn main_exit() -> u8 {
     let cli = match Cli::try_parse_from(&args) {
         Ok(cli) => cli,
         Err(error) => {
-            let _ = error.print();
-            return match error.kind() {
-                clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion => 0,
-                _ => 2,
+            use clap::error::ErrorKind;
+            let help_code = match error.kind() {
+                ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => Some(0),
+                ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => Some(2),
+                _ => None,
             };
+            if let Some(code) = help_code {
+                let _ = error.print();
+                return code;
+            }
+            let command = usage::command_name(&args);
+            let message = usage::line(&error, command.as_deref());
+            return crate::output::emit(
+                command.as_deref().unwrap_or("usage"),
+                usage::wants_json(&args),
+                &Err(Error::new(Code::Usage, message)),
+            );
         }
     };
     let g = &cli.global;

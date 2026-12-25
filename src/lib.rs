@@ -60,6 +60,7 @@ pub mod term;
 pub mod time;
 pub mod todo_bridge;
 pub mod tx;
+pub mod usage;
 pub mod values;
 pub mod worktree;
 
