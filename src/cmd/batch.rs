@@ -23,6 +23,7 @@ use crate::cli::{Cli, Command, Global, run_command};
 use crate::error::{Code, Error, Result};
 use crate::output::Output;
 use crate::store;
+use crate::usage;
 use clap::Parser;
 use serde_json::json;
 use std::io::Read;
@@ -96,11 +97,9 @@ fn refused(command: &Command) -> Option<&'static str> {
 fn parse_line(number: usize, words: &[String], g: &Global) -> Result<Cli> {
     let mut argv = vec!["dossier".to_string()];
     argv.extend(words.iter().cloned());
-    let mut cli = Cli::try_parse_from(argv).map_err(|error| {
-        let message = error.to_string();
-        let first = message.lines().next().unwrap_or("");
-        let first = first.strip_prefix("error: ").unwrap_or(first);
-        Error::new(Code::Usage, format!("line {number}: {first}"))
+    let mut cli = Cli::try_parse_from(&argv).map_err(|error| {
+        let message = usage::line(&error, usage::command_name(&argv).as_deref());
+        Error::new(Code::Usage, format!("line {number}: {message}"))
     })?;
     if let Some(name) = refused(&cli.command) {
         return Err(Error::new(

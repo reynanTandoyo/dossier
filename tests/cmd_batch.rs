@@ -250,6 +250,31 @@ fn json_gives_the_done_count_and_a_result_per_line() {
     assert_eq!(results[2]["command"], "link");
 }
 
+/// The one error line of a batch whose second line is `line`; nothing of the batch was written.
+fn refused_second_line(line: Value) -> String {
+    let project = Project::new();
+    project.write("batch.jsonl", &file_of(&[decide(FIRST), line]));
+    let output = project
+        .run("anna", &["batch", "--from", "batch.jsonl"])
+        .code(2)
+        .get_output()
+        .clone();
+    let text = String::from_utf8(output.stderr).expect("UTF-8");
+    assert_eq!(text.matches('\n').count(), 1, "one line: {text:?}");
+    assert!(text.starts_with("error: line 2: "), "{text}");
+    assert!(!has_entry(&project, "DEC-001"), "line 1 did not run");
+    text
+}
+
+#[test]
+fn a_line_with_a_missing_or_an_unknown_option_names_it() {
+    let text = refused_second_line(json!(["decide", "x", "--topic", "process"]));
+    assert!(text.contains("not provided: --reason <REASON>;"), "{text}");
+    let text = refused_second_line(json!(["decide", "x", "--evidence", "y"]));
+    assert!(text.contains("'--evidence'"), "{text}");
+    assert!(text.contains("--reason <REASON>"), "{text}");
+}
+
 #[test]
 fn a_batch_line_is_refused() {
     let project = Project::new();
