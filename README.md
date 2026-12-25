@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.10.1**
+**Status: v1.10.2**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1553,6 +1553,21 @@ After an upgrade nothing has to be done in a project.
 - **A `batch` names the missing option of a refused line.** Before, the message ended with
   `the following required arguments were not provided:`.
 
+### What version 1.10.2 adds
+
+- **`decide`, `learn` and `value set` are faster in a `batch` on a big dossier** (issue #2). Measured
+  on 8,700 invented entries and 2,200 values on Windows, for one line of a batch:
+
+  | | 1.10.1 | 1.10.2 |
+  |---|---|---|
+  | `decide` | about 145 ms | 30 to 35 ms |
+  | `learn` | 105 to 150 ms | 33 to 35 ms |
+  | `value set` | 95 to 105 ms | 50 to 60 ms |
+
+  The output and the files are the same as before. A line no longer copies every entry or finds the
+  word stems of every decision again. `link`, `found` and `set` take as long as before: what is left
+  there is writing the files.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1763,7 +1778,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.10.1
+dossier on the server: 1.10.2
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
