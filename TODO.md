@@ -1,5 +1,5 @@
 <!-- todo-format: 3 -->
-<!-- todo-tool: 1.8.0 -->
+<!-- todo-tool: 1.9.0 -->
 # dossier
 
 <!-- todo:begin -->
@@ -14745,6 +14745,107 @@
 - by: Reynan Henry Tandoyo
 - note (2026-12-18, sonnet-planner): added
 - note (2026-12-18, sonnet-planner): done
+
+### T-707 · Update phase.toml for phase 1.1.0
+- status: claimed
+- owner: sonnet-planner
+- claimed: 2026-12-25T09:40+01:00
+- session: b86a7dd6-3691-433b-885f-912e926f727a
+- priority: P2 · difficulty: 1 · type: chore
+- why: phase 1.1.0 builds the worker models in, adds test stages and test-changed; and the live check command found the bash of WSL when phase was started from PowerShell.
+- summary: phase.toml follows phase 1.1.0: built-in models, format and lint stages, only changed tests, and a live check that always uses the bash of Git.
+- files: phase.toml
+- read: scripts/live-check.sh,AGENTS.md
+- accept: phase status shows no note about old default models, and phase runs the test, build and live-check commands successfully from PowerShell.
+- verify: phase status
+- note (2026-12-25, sonnet-planner): added
+
+### T-708 · A mistyped command names its cause in one line (issue #5)
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: Every command line that dossier cannot read gives one line that names what is missing or unknown, also with --json and in a batch, so an LLM that sees only the first or the last line of the output knows what to fix.
+- why: Issue #5: decide printed only the hint for --help. The parser puts the cause first and the hint last, so a reader of the last line never sees the cause; a batch does not name a missing option, and --json gives no JSON.
+- summary: When a command is typed wrong, dossier says in one line what is missing or unknown, in every output form.
+- note (2026-12-25, sonnet-planner): added
+
+### T-709 · Rule R-OUT-8 and the design of usage errors
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: docs
+- milestone: T-708
+- why: The workers need the exact form of the line and the signatures before they write code.
+- summary: The rules say how dossier reports a mistyped command.
+- files: docs/requirements.md,docs/design.md
+- read: src/cli.rs,src/output.rs
+- steps:
+  1. In docs/requirements.md, after R-OUT-7 (section 5.19), add: "- **R-OUT-8 MUST** A command line that cannot be read gives one line that names its cause, the same for every command: `error: <cause>; usage: <usage>; help: dossier <command> --help`. A missing option is named, a similar name is suggested, and the exit code is `2`. With `--json` it is the error object of R-OUT-1 with the code of wrong usage; in a `batch` the line starts with `line <n>: `. `--help`, `--version` and a command without its subcommand print the help text as before." Wrap it at the width of the lines around it.
+  2. In the coverage table of the same file change "R-OUT-1 to 5" to "R-OUT-1 to 5, 8".
+  3. In docs/design.md section 4, replace the sentence "A parse error prints clap's message and returns 2." with: a parse error becomes `Error::new(Code::Usage, usage::line(&error, command))` and is written by `output::emit` (R-OUT-8); help and version texts are printed by clap.
+  4. In docs/design.md, next to the other module signatures, add `src/usage.rs` with: `pub fn line(error: &clap::Error, command: Option<&str>) -> String`, `pub fn command_name(args: &[String]) -> Option<String>`, `pub fn wants_json(args: &[String]) -> bool`.
+- accept: Both documents describe the one-line usage error and the three functions of the new module.
+- verify: git grep -q R-OUT-8 -- docs/requirements.md && git grep -q usage::line -- docs/design.md
+- note (2026-12-25, sonnet-planner): added
+
+### T-710 · One-line usage errors for every command, also with --json
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: bug
+- milestone: T-708
+- why: The cause stands first and a general hint last, so the last line says nothing; with --json standard output stays empty, against R-OUT-1.
+- summary: A mistyped command gives one line, or one JSON error, that names the cause.
+- final: One small module with its call and its tests; the steps are written down.
+- depends: T-709
+- files: src/usage.rs,src/lib.rs,src/cli.rs,tests/cmd_usage.rs
+- read: src/output.rs,src/error.rs,tests/common/mod.rs
+- steps:
+  1. Create src/usage.rs and add `pub mod usage;` to src/lib.rs in alphabetical place.
+  2. `line(error, command)`: take error.to_string(). Cause = the lines up to the first blank line, without the prefix "error: ", trimmed; leave out a line that starts with "[subcommands:". When the first line ends with ":", join the others after it with ", " (so: "the following required arguments were not provided: --reason <REASON>"); otherwise join with a space. Tip = the text of a "tip: " line, only when it holds the word "similar". Usage = the "Usage: " line with "dossier.exe" written as "dossier". Result: "<cause> (<tip>); usage: <usage>; help: dossier <command> --help", without the part that is missing; without a command the help part is "dossier --help". The result never holds a line break.
+  3. `command_name(args)`: the first argument after the program name that is a subcommand of `Cli::command()`; skip options, and the value after --agent, --dossier and --project; stop at "--".
+  4. `wants_json(args)`: "--json" stands in the arguments before a "--".
+  5. In main_exit (src/cli.rs): DisplayHelp and DisplayVersion print and return 0 as now; DisplayHelpOnMissingArgumentOrSubcommand prints and returns 2 as now; every other parse error returns `output::emit(command or "usage", wants_json, &Err(Error::new(Code::Usage, usage::line(..))))`. Update the doc comment of main_exit.
+  6. Unit tests in src/usage.rs: missing option, two missing options, unknown option, misspelled option with its tip, unknown command, a value with a line break in it.
+  7. tests/cmd_usage.rs (new; every test in a temporary folder, with `mod common;`): `decide x --topic process --evidence y` (the call of issue #5) gives exactly one line on standard error that names --evidence and, in its usage, --reason; `decide x --topic process` names --reason; `link DEC-001` names <B>; `decid x` suggests decide; each with exit code 2. The same with --json: one JSON object on standard output with ok false and schema dossier.decide.v1, and nothing on standard error. One test goes over every subcommand of Cli::command() with the option --no-such-option: one line that names it, exit code 2. `--help` and `--version` still exit with 0.
+- accept: The call of issue #5 prints one line that names --evidence and --reason, and every command does the same for an unknown option; with --json it is one JSON object.
+- verify: cargo test --all-features --test cmd_usage
+- note (2026-12-25, sonnet-planner): added
+
+### T-711 · A batch names the missing option of a refused line
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: bug
+- milestone: T-708
+- why: A batch keeps only the first line of the parser's message, which ends with a colon and names nothing.
+- summary: A batch says which option is missing in a refused line.
+- depends: T-710
+- files: src/cmd/batch.rs,tests/cmd_batch.rs
+- read: docs/design.md
+- steps:
+  1. In parse_line (src/cmd/batch.rs) replace the first-line text of a parse error by `crate::usage::line(&error, words.first().map(String::as_str))`, keeping the prefix "line <n>: ". Remove code that is unused after that.
+  2. In tests/cmd_batch.rs add a test: the line ["decide", "x", "--topic", "process"] is refused with exit code 2, one error line that starts with "error: line 1: " and names --reason, and no entry is written.
+  3. Add the same test for an unknown option, and adjust existing tests only where they compare the old text.
+- accept: A batch line without --reason is refused with a message that names --reason and its line number.
+- verify: cargo test --all-features --test cmd_batch
+- note (2026-12-25, sonnet-planner): added
+
+### T-712 · The live check covers the calls of issue #5
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: test
+- milestone: T-708
+- why: The present check looks for --reason anywhere in the output, so it passed while issue #5 was open.
+- summary: The check of the built program also reads only the last line of an error.
+- depends: T-710,T-711
+- files: scripts/live-check.sh
+- read: phase.toml
+- steps:
+  1. In scripts/live-check.sh, in the part "A refused call names its cause", run the call of issue #5 (`decide "x" --topic process --evidence "y"`) and check that `tail -n 1` of its output holds "--evidence" and "--reason".
+  2. Do the same for a batch line without --reason: the last line holds "--reason".
+  3. Run the same call with --json and check that standard output holds "\"ok\":false".
+  4. Build with cargo build --release and run the script with the bash of Git.
+- accept: The live check passes with the new build and fails with version 1.10.0.
+- verify: git -c alias.live-check='!bash scripts/live-check.sh' live-check
+- note (2026-12-25, sonnet-planner): added
 
 ## Questions
 
