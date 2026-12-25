@@ -14919,13 +14919,16 @@
 - note (2026-12-25, sonnet-planner): done — Version 1.10.1 is released for Windows and Linux, and the released dossier.exe is installed.
 
 ### T-715 · Bulk changes: a line of a batch no longer computes over the whole dossier (issue #2)
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · type: milestone
 - goal: In a batch on a dossier of thousands of entries, decide, learn and value set take about as long as a link: what is left is writing the files. The files and the output stay exactly the same.
 - why: Issue #2 is about link, found, decide, learn, assume, value set and set, but only link was measured so far. On 8,700 entries a decide took about 155 ms per line, learn 100 ms and value set 103 ms, most of it computing.
 - summary: Big imports get faster: recording decisions, lessons and values no longer works through the whole dossier for each one.
+- commit: a46e8d5
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): done — In a big batch, decisions and lessons are recorded three to four times faster and values about twice as fast, with the same files and output.
 
 ### T-716 · Ranking keeps the word stems of each entry and counts only the words of the query
 - status: done
@@ -14973,6 +14976,24 @@
 - note (2026-12-25, sonnet-planner): added
 - note (2026-12-25, sonnet-planner): verify deferred
 - note (2026-12-25, sonnet-planner): done — Setting a value is about twice as fast in a big batch, with the same warnings and files.
+
+### T-718 · Release 1.10.2: faster decide, learn and value set in a batch
+- status: claimed
+- owner: sonnet-planner
+- claimed: 2026-12-25T11:26+01:00
+- session: b86a7dd6-3691-433b-885f-912e926f727a
+- priority: P1 · difficulty: 1 · type: chore
+- why: The owner wants the rest of issue #2 released on GitHub for Windows and Linux and installed.
+- summary: Version 1.10.2 with the faster batch is released and installed.
+- files: Cargo.toml,Cargo.lock,README.md
+- read: .github/workflows/release.yml
+- steps:
+  1. Set the version, add the README section.
+  2. Run the checks on Linux (WSL) and CI, push, tag v1.10.2.
+  3. Install the released dossier.exe and compare its SHA-256.
+- accept: v1.10.2 is released with the Windows and Linux files, installed, and the checks passed on Linux and CI.
+- verify: git grep -q 1.10.2 -- Cargo.toml
+- note (2026-12-25, sonnet-planner): added
 
 ## Questions
 
