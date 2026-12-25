@@ -64,10 +64,26 @@ printf '%s\n' \
 run batch --from "$work/batch.txt"
 run check
 
-# A refused call names its cause (issue 5): a missing option is named, not only the hint.
-if "$bin" decide "x" --topic process >"$work/out.txt" 2>&1; then
-    echo "live-check: decide without --reason succeeded" >&2; exit 1
-fi
-expect "--reason"
+# A refused call names its cause in its last line (issue 5): a reader may see only that line.
+refused() { # refused <arguments>: the call fails with exit code 2; its output is in out.txt
+    local code=0
+    step=$((step + 1))
+    echo "[$step] dossier $* (refused)"
+    "$bin" "$@" >"$work/out.txt" 2>&1 || code=$?
+    [ "$code" = 2 ] || { cat "$work/out.txt" >&2; echo "live-check: step $step gave exit code $code, not 2" >&2; exit 1; }
+}
+expect_last() { # expect_last <text>: the last line of the output holds <text>
+    tail -n 1 "$work/out.txt" | grep -qF -- "$1" || { cat "$work/out.txt" >&2; echo "live-check: the last line of step $step does not name: $1" >&2; exit 1; }
+}
+refused decide "x" --topic process --evidence "y"
+expect_last "--evidence"
+expect_last "--reason"
+refused decide "x" --topic process --evidence "y" --json
+expect_last '"ok":false'
+expect_last "--evidence"
+printf '%s\n' '["decide", "x", "--topic", "process"]' > "$work/bad.txt"
+refused batch --from "$work/bad.txt"
+expect_last "line 1: "
+expect_last "--reason"
 
 echo "live-check: ok ($step commands)"
