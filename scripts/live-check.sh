@@ -8,6 +8,14 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# phase 1.1.0 gives the live check a log file that is opened for appending only. On Windows the
+# bash of Git cannot write to such a file, so the first echo would end this script without a word.
+# Then the output goes to target/live-check.log instead.
+if ! echo "live-check: start" 2>/dev/null; then
+    mkdir -p "$here/target"
+    exec >"$here/target/live-check.log" 2>&1
+fi
 bin="${DOSSIER_BIN:-}"
 if [ -z "$bin" ]; then
     for candidate in "$here/target/release/dossier" "$here/target/release/dossier.exe"; do
