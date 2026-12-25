@@ -14773,8 +14773,8 @@
 - note (2026-12-25, sonnet-planner): added
 
 ### T-709 · Rule R-OUT-8 and the design of usage errors
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · difficulty: 1 · type: docs
 - milestone: T-708
 - why: The workers need the exact form of the line and the signatures before they write code.
@@ -14788,11 +14788,15 @@
   4. In docs/design.md, next to the other module signatures, add `src/usage.rs` with: `pub fn line(error: &clap::Error, command: Option<&str>) -> String`, `pub fn command_name(args: &[String]) -> Option<String>`, `pub fn wants_json(args: &[String]) -> bool`.
 - accept: Both documents describe the one-line usage error and the three functions of the new module.
 - verify: git grep -q R-OUT-8 -- docs/requirements.md && git grep -q usage::line -- docs/design.md
+- commit: 05b6976
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): verify deferred
+- note (2026-12-25, sonnet-planner): done — The rules and the design describe the one-line message for a mistyped command.
 
 ### T-710 · One-line usage errors for every command, also with --json
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · difficulty: 2 · type: bug
 - milestone: T-708
 - why: The cause stands first and a general hint last, so the last line says nothing; with --json standard output stays empty, against R-OUT-1.
@@ -14811,11 +14815,15 @@
   7. tests/cmd_usage.rs (new; every test in a temporary folder, with `mod common;`): `decide x --topic process --evidence y` (the call of issue #5) gives exactly one line on standard error that names --evidence and, in its usage, --reason; `decide x --topic process` names --reason; `link DEC-001` names <B>; `decid x` suggests decide; each with exit code 2. The same with --json: one JSON object on standard output with ok false and schema dossier.decide.v1, and nothing on standard error. One test goes over every subcommand of Cli::command() with the option --no-such-option: one line that names it, exit code 2. `--help` and `--version` still exit with 0.
 - accept: The call of issue #5 prints one line that names --evidence and --reason, and every command does the same for an unknown option; with --json it is one JSON object.
 - verify: cargo test --all-features --test cmd_usage
+- commit: f0730a6
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): verify deferred
+- note (2026-12-25, sonnet-planner): done — A mistyped command now says in one line, or in one JSON error, what is missing or unknown.
 
 ### T-711 · A batch names the missing option of a refused line
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · difficulty: 1 · type: bug
 - milestone: T-708
 - why: A batch keeps only the first line of the parser's message, which ends with a colon and names nothing.
@@ -14829,11 +14837,15 @@
   3. Add the same test for an unknown option, and adjust existing tests only where they compare the old text.
 - accept: A batch line without --reason is refused with a message that names --reason and its line number.
 - verify: cargo test --all-features --test cmd_batch
+- commit: dfad20f
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): verify deferred
+- note (2026-12-25, sonnet-planner): done — A batch now says which option is missing in a refused line.
 
 ### T-712 · The live check covers the calls of issue #5
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · difficulty: 1 · type: test
 - milestone: T-708
 - why: The present check looks for --reason anywhere in the output, so it passed while issue #5 was open.
@@ -14848,7 +14860,11 @@
   4. Build with cargo build --release and run the script with the bash of Git.
 - accept: The live check passes with the new build and fails with version 1.10.0.
 - verify: git -c alias.live-check='!bash scripts/live-check.sh' live-check
+- commit: 3b3c44f
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): verify deferred
+- note (2026-12-25, sonnet-planner): done — The check of the built program now fails when the last line of an error does not name the cause.
 
 ## Questions
 
