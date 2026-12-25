@@ -1,5 +1,5 @@
 <!-- todo-format: 3 -->
-<!-- todo-tool: 1.9.0 -->
+<!-- todo-tool: 1.10.0 -->
 # dossier
 
 <!-- todo:begin -->
@@ -14869,6 +14869,26 @@
 - note (2026-12-25, sonnet-planner): added
 - note (2026-12-25, sonnet-planner): verify deferred
 - note (2026-12-25, sonnet-planner): done — The check of the built program now fails when the last line of an error does not name the cause.
+
+### T-713 · The live check stops without a word when phase starts it
+- status: done
+- owner: sonnet-planner
+- priority: P1 · difficulty: 1 · type: bug
+- milestone: T-708
+- why: phase 1.1.0 gives the live check a log file opened for appending only; the bash of Git cannot write to it, so the first echo of the script fails and the check ends with exit code 1 and no output.
+- summary: The check of the built program also works when phase starts it on Windows.
+- files: scripts/live-check.sh
+- read: phase.toml
+- steps:
+  1. At the start of scripts/live-check.sh, try to write one line to standard output; when that fails, send the output to target/live-check.log.
+  2. Name the reason in a comment.
+- accept: phase run live-check passes on Windows, and a direct run still prints its steps.
+- verify: git grep -q live-check.log -- scripts/live-check.sh
+- commit: df3aeee
+- by: Reynan Henry Tandoyo
+- note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): verify deferred
+- note (2026-12-25, sonnet-planner): done — The check of the built program now also runs when phase starts it.
 
 ## Questions
 
