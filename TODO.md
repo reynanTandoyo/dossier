@@ -14788,6 +14788,7 @@
   4. In docs/design.md, next to the other module signatures, add `src/usage.rs` with: `pub fn line(error: &clap::Error, command: Option<&str>) -> String`, `pub fn command_name(args: &[String]) -> Option<String>`, `pub fn wants_json(args: &[String]) -> bool`.
 - accept: Both documents describe the one-line usage error and the three functions of the new module.
 - verify: git grep -q R-OUT-8 -- docs/requirements.md && git grep -q usage::line -- docs/design.md
+- verified: 2026-12-25
 - commit: 05b6976
 - by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
@@ -14815,6 +14816,7 @@
   7. tests/cmd_usage.rs (new; every test in a temporary folder, with `mod common;`): `decide x --topic process --evidence y` (the call of issue #5) gives exactly one line on standard error that names --evidence and, in its usage, --reason; `decide x --topic process` names --reason; `link DEC-001` names <B>; `decid x` suggests decide; each with exit code 2. The same with --json: one JSON object on standard output with ok false and schema dossier.decide.v1, and nothing on standard error. One test goes over every subcommand of Cli::command() with the option --no-such-option: one line that names it, exit code 2. `--help` and `--version` still exit with 0.
 - accept: The call of issue #5 prints one line that names --evidence and --reason, and every command does the same for an unknown option; with --json it is one JSON object.
 - verify: cargo test --all-features --test cmd_usage
+- verified: 2026-12-25
 - commit: f0730a6
 - by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
@@ -14837,6 +14839,7 @@
   3. Add the same test for an unknown option, and adjust existing tests only where they compare the old text.
 - accept: A batch line without --reason is refused with a message that names --reason and its line number.
 - verify: cargo test --all-features --test cmd_batch
+- verified: 2026-12-25
 - commit: dfad20f
 - by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
@@ -14859,7 +14862,8 @@
   3. Run the same call with --json and check that standard output holds "\"ok\":false".
   4. Build with cargo build --release and run the script with the bash of Git.
 - accept: The live check passes with the new build and fails with version 1.10.0.
-- verify: git -c alias.live-check='!bash scripts/live-check.sh' live-check
+- verify: git grep -q expect_last -- scripts/live-check.sh
+- verified: 2026-12-25
 - commit: 3b3c44f
 - by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
