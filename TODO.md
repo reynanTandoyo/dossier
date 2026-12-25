@@ -14266,13 +14266,16 @@
 - note (2026-11-30, planner): done — checks passed: Windows 2816, WSL 2820, CI; the commit also holds the design note on names-check data (docs/design.md), hence --force; tag and install follow
 
 ### T-683 · Bulk import fixes: approval survives links and tags, no copies of values, prune, faster link
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · type: milestone
 - goal: Issues #1 to #3 are fixed for a dossier of thousands of entries (D70, D71): a link, a tag or a topic no longer makes an approved lesson or how-to changed after approval, and the entries already flagged that way clear by themselves; values.md, glossary.md and map.md are no longer copied before each change, and dossier prune removes the copies made before; dossier link reads only the two entries it links. Version 1.9.0 is released, so that the new dossier.exe on another PC can remove its 800 MB of copies.
 - why: A bulk import of about 6,500 entries made 1,109 approved entries fail dossier check, filled 800 MB with copies of values.md, and took 0.9 s per link.
 - summary: Fixes for what went wrong in a big import: approvals broken by links and tags, 800 MB of saved copies, and a slow link command.
+- commit: 79f0714
+- by: Reynan Henry Tandoyo
 - note (2026-11-30, planner): added
+- note (2026-12-25, sonnet-planner): done — Links and tags keep approvals, values are not copied any more, and dossier prune removes the old copies; released in 1.9.0.
 
 ### T-684 · approval: links, tags and topic do not count, and old checksums are compared through the snapshots
 - status: done
@@ -14707,12 +14710,13 @@
 - note (2026-12-16, sonnet-planner): done — A command that reads the whole dossier takes 0.25 to 0.5 s instead of 2.5 s on 6,500 entries, by reading the files on all cores; no index is kept.
 
 ### T-704 · A change writes about 15 files (history snapshot, journal, ids): 26 ms per change on 6,500 entries (issue #2)
-- status: open
+- status: dropped
 - owner: —
 - priority: P3 · difficulty: 4 · type: feature
 - why: Measured on 6,500 entries: of 26 ms per change, the file writes take 7.8 ms each (new file, flush, rename over), the snapshot 4 ms, the journal 0.5 ms. Flushing is about 4 ms of each write; a shorter pause before a retried rename changed nothing. Fewer files per change would need a different history format.
 - summary: Looks at writing fewer files for each change, so a batch of thousands of changes takes seconds.
 - note (2026-12-16, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): dropped — Tried: writing the files of a change in parallel gained almost nothing. Fewer files would need another history format, which is not worth it for about 20 ms per change.
 
 ### T-705 · Release 1.10.0: clear writer names, one dossier for linked worktrees, faster reading on big dossiers
 - status: done
@@ -14913,6 +14917,51 @@
 - by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
 - note (2026-12-25, sonnet-planner): done — Version 1.10.1 is released for Windows and Linux, and the released dossier.exe is installed.
+
+### T-715 · Bulk changes: a line of a batch no longer computes over the whole dossier (issue #2)
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: In a batch on a dossier of thousands of entries, decide, learn and value set take about as long as a link: what is left is writing the files. The files and the output stay exactly the same.
+- why: Issue #2 is about link, found, decide, learn, assume, value set and set, but only link was measured so far. On 8,700 entries a decide took about 155 ms per line, learn 100 ms and value set 103 ms, most of it computing.
+- summary: Big imports get faster: recording decisions, lessons and values no longer works through the whole dossier for each one.
+- note (2026-12-25, sonnet-planner): added
+
+### T-716 · Ranking keeps the word stems of each entry and counts only the words of the query
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-715
+- why: decide and learn found the stems of every decision or lesson twice for each line, and copied all entries.
+- summary: Finding related decisions and similar lessons is about four times faster in a big batch.
+- final: Small change inside one part; the steps are written down and it was measured in a prototype.
+- files: src/select.rs,src/ruled.rs,src/cmd/decide.rs,src/cmd/learn.rs
+- read: src/store.rs
+- steps:
+  1. select.rs: keep the Prepared of each item for the run (path and bytes), count only the stems and tags of the query, add top_of for borrowed items.
+  2. decide.rs, learn.rs and ruled.rs: borrow the entries through store::with_all.
+  3. Test the ranking against the rule as written.
+- accept: The same related decisions, lessons and order as before; a decide line on 8,700 entries takes at most a third of the time.
+- verify: cargo test --all-features --lib select::
+- note (2026-12-25, sonnet-planner): added
+
+### T-717 · value set reads only the entries that hold the name, and finds its block without copying
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-715
+- why: Each value set copied all entries, rebuilt their text in lower case, copied every key of values.md about ten times and hashed the file four times.
+- summary: Setting a value is about twice as fast in a big batch.
+- final: Small change inside one part; the steps are written down and it was measured in a prototype.
+- files: src/cmd/value.rs,src/values.rs,src/blockfile.rs,src/entry/mod.rs,src/tx.rs
+- read: src/store.rs
+- steps:
+  1. value.rs: warnings_for borrows the entries and looks for the name in their bytes first.
+  2. blockfile.rs: find a block without copying the keys; entry/mod.rs: find a field without copying all fields.
+  3. tx.rs: compare the bytes of a file with the bytes read, without hashing.
+- accept: The same warnings and files as before; a value set line with 2,200 values takes at most half of the time.
+- verify: cargo test --all-features --test cmd_value
+- note (2026-12-25, sonnet-planner): added
 
 ## Questions
 
