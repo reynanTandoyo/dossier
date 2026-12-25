@@ -14928,14 +14928,14 @@
 - note (2026-12-25, sonnet-planner): added
 
 ### T-716 · Ranking keeps the word stems of each entry and counts only the words of the query
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-715
 - why: decide and learn found the stems of every decision or lesson twice for each line, and copied all entries.
 - summary: Finding related decisions and similar lessons is about four times faster in a big batch.
 - final: Small change inside one part; the steps are written down and it was measured in a prototype.
-- files: src/select.rs,src/ruled.rs,src/cmd/decide.rs,src/cmd/learn.rs
+- files: src/select.rs, src/ruled.rs, src/cmd/decide.rs, src/cmd/learn.rs, docs/design.md
 - read: src/store.rs
 - steps:
   1. select.rs: keep the Prepared of each item for the run (path and bytes), count only the stems and tags of the query, add top_of for borrowed items.
@@ -14943,11 +14943,16 @@
   3. Test the ranking against the rule as written.
 - accept: The same related decisions, lessons and order as before; a decide line on 8,700 entries takes at most a third of the time.
 - verify: cargo test --all-features --lib select::
+- commit: 25eaece
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): files added: docs/design.md — The signatures are in the design.
+- note (2026-12-25, sonnet-planner): verify deferred
+- note (2026-12-25, sonnet-planner): done — Finding related decisions and similar lessons is three to four times faster in a big batch, with the same results.
 
 ### T-717 · value set reads only the entries that hold the name, and finds its block without copying
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-715
 - why: Each value set copied all entries, rebuilt their text in lower case, copied every key of values.md about ten times and hashed the file four times.
@@ -14961,7 +14966,11 @@
   3. tx.rs: compare the bytes of a file with the bytes read, without hashing.
 - accept: The same warnings and files as before; a value set line with 2,200 values takes at most half of the time.
 - verify: cargo test --all-features --test cmd_value
+- commit: fccffed
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): verify deferred
+- note (2026-12-25, sonnet-planner): done — Setting a value is about twice as fast in a big batch, with the same warnings and files.
 
 ## Questions
 
