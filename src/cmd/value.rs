@@ -14,7 +14,7 @@ use crate::filelist;
 use crate::names::{self, Who};
 use crate::output::Output;
 use crate::paths;
-use crate::store;
+use crate::store::{self, Item};
 use crate::term;
 use crate::tx::{self, Change, Tx};
 use crate::values;
@@ -489,28 +489,50 @@ fn proposal_value(proposal: &str) -> Result<&str> {
 /// record whose Parameters name `{<name>}`, then `named in <ID>` for each other entry whose text
 /// mentions the name.
 fn warnings_for(dossier: &Path, name: &str) -> Vec<String> {
-    let (items, _) = store::all(dossier);
     let reference = format!("{{{name}}}");
-    let mut warnings = Vec::new();
-    let mut used: Vec<String> = Vec::new();
-    for item in &items {
-        let in_parameters = item
-            .entry
-            .section("Parameters")
-            .is_some_and(|body| body.contains(&reference));
-        if item.entry.kind() == Some(Kind::Usage) && in_parameters {
+    store::with_all(dossier, |items, _| {
+        // Only an entry whose bytes hold the name is read closer.
+        let named: Vec<&Item> = items
+            .iter()
+            .filter(|item| may_mention(&item.raw, name))
+            .collect();
+        let (used, others): (Vec<&Item>, Vec<&Item>) = named.into_iter().partition(|item| {
+            item.entry.kind() == Some(Kind::Usage)
+                && item
+                    .entry
+                    .section("Parameters")
+                    .is_some_and(|body| body.contains(&reference))
+        });
+        let used: Vec<String> = used.iter().map(|item| item.entry.id()).collect();
+        let mut warnings: Vec<String> = used.iter().map(|id| format!("used by {id}")).collect();
+        for item in others {
             let id = item.entry.id();
-            warnings.push(format!("used by {id}"));
-            used.push(id);
+            if !used.contains(&id) && mentions(&item.entry.text(), name) {
+                warnings.push(format!("named in {id}"));
+            }
         }
-    }
-    for item in &items {
-        let id = item.entry.id();
-        if !used.contains(&id) && mentions(&item.entry.text(), name) {
-            warnings.push(format!("named in {id}"));
+        warnings
+    })
+}
+
+/// Whether the text in `raw` can name the value `name` (`mentions` decides): the name stands in it,
+/// ignoring ASCII case, or it has one of the two characters whose lower case holds an ASCII letter
+/// (the Kelvin sign U+212A and U+0130).
+fn may_mention(raw: &[u8], name: &str) -> bool {
+    let name = name.as_bytes();
+    let Some(first) = name.first() else {
+        return true;
+    };
+    raw.iter().enumerate().any(|(at, byte)| match byte {
+        0xE2 => raw[at..].starts_with("\u{212A}".as_bytes()),
+        0xC4 => raw[at..].starts_with("\u{130}".as_bytes()),
+        byte => {
+            byte.eq_ignore_ascii_case(first)
+                && raw
+                    .get(at..at + name.len())
+                    .is_some_and(|part| part.eq_ignore_ascii_case(name))
         }
-    }
-    warnings
+    })
 }
 
 /// Whether `text` names the value `name`: the name as a whole word, ignoring case. A letter or
@@ -565,4 +587,37 @@ fn display(value: &str, unit: Option<&str>) -> String {
 /// A failure for a value the person gave, Code::BadValue.
 fn bad(message: impl Into<String>) -> Error {
     Error::new(Code::BadValue, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_text_that_mentions_a_name_passes_the_quick_check() {
+        let names = ["design.massflow", "k", "kelvin.k2", "i", "a-b_c"];
+        let texts = [
+            "The design.massflow is high",
+            "DESIGN.MassFlow",
+            "design.massflow2 is another value",
+            "at the end: design.massflow",
+            "\u{212A}elvin.\u{212A}2 with the Kelvin sign",
+            "\u{212A}",
+            "\u{130}",
+            "é design.massflow ü",
+            "A-B_C",
+            "nothing here",
+            "",
+        ];
+        for name in names {
+            for text in texts {
+                assert!(
+                    !mentions(text, name) || may_mention(text.as_bytes(), name),
+                    "{name} in {text:?}"
+                );
+            }
+        }
+        assert!(mentions("DESIGN.MassFlow", "design.massflow"));
+        assert!(!may_mention("the pump".as_bytes(), "design.massflow"));
+    }
 }

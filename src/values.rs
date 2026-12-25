@@ -89,10 +89,7 @@ pub fn all(file: &BlockFile) -> Vec<Value> {
 
 /// The value of the file with this name.
 pub fn get(file: &BlockFile, name: &str) -> Option<Value> {
-    file.keys()
-        .iter()
-        .any(|key| key == name)
-        .then(|| read_value(file, name))
+    (name.trim() == name && file.has(name)).then(|| read_value(file, name))
 }
 
 /// "<value>[ <unit>]" in force at the end of `date` (YYYY-MM-DD), from the `set` history lines.

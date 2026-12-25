@@ -64,6 +64,11 @@ impl BlockFile {
             .collect()
     }
 
+    /// Whether the file has a block with that key.
+    pub fn has(&self, key: &str) -> bool {
+        block_range(&self.lines, key).is_some()
+    }
+
     /// The value of the first field of a block with that name (history included).
     pub fn field(&self, key: &str, name: &str) -> Option<String> {
         let name = name.trim();
@@ -244,13 +249,16 @@ fn block_starts(lines: &[String]) -> Vec<(String, usize)> {
 /// line or the end of the file. None when there is no such block; the first one counts.
 fn block_range(lines: &[String], key: &str) -> Option<Range<usize>> {
     let key = key.trim();
-    let starts = block_starts(lines);
-    let position = starts.iter().position(|(name, _)| name == key)?;
-    let start = starts[position].1;
-    let end = starts
-        .get(position + 1)
-        .map_or(lines.len(), |(_, index)| *index);
+    let start = lines.iter().position(|line| block_key(line) == Some(key))?;
+    let end = (start + 1..lines.len())
+        .find(|&index| block_key(&lines[index]).is_some())
+        .unwrap_or(lines.len());
     Some(start..end)
+}
+
+/// The key of a `## ` line, trimmed; None for any other line.
+fn block_key(line: &str) -> Option<&str> {
+    content(line).strip_prefix("## ").map(str::trim)
 }
 
 /// The field lines for `fields` as they are written: a name that is not a valid key and a value
@@ -450,6 +458,16 @@ mod tests {
             "<!-- dossier-format: 1 -->\n# Values of P-017\n\n"
         );
         assert!(file.keys().is_empty());
+    }
+
+    #[test]
+    fn a_block_is_found_by_its_trimmed_key_and_the_first_one_counts() {
+        let file =
+            BlockFile::parse("# T\n\n## a \n\n- x: 1\n\n## b\n\n## a\n\n- x: 2\n").expect("parses");
+        assert!(file.has("a") && file.has(" b "));
+        assert!(!file.has("c") && !file.has(""));
+        assert_eq!(file.field("a", "x").as_deref(), Some("1"));
+        assert_eq!(file.fields("b"), []);
     }
 
     #[test]

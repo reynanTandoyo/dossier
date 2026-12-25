@@ -203,10 +203,11 @@ impl Entry {
 
     /// The value of the first line with that key.
     pub fn field(&self, key: &str) -> Option<String> {
-        self.fields()
-            .into_iter()
-            .find(|(name, _)| name == key)
-            .map(|(_, value)| value)
+        self.lines[field_range(&self.lines)]
+            .iter()
+            .filter_map(|line| parse_field(content(line)))
+            .find(|(name, _)| *name == key)
+            .map(|(_, value)| value.to_string())
     }
 
     /// Every field in file order, history included.

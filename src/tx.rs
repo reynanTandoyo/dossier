@@ -1,12 +1,11 @@
 //! Transactions: the one way an entry file is written. Takes the lock, saves the snapshot,
 //! replaces the file, and appends the journal line.
 
-use crate::atomic::{self, Seen};
+use crate::atomic;
 use crate::ctx::Ctx;
 use crate::entry::Entry;
 use crate::error::{Code, Error, Result};
 use crate::gitcommit;
-use crate::hash;
 use crate::journal;
 use crate::lock;
 use crate::names::Who;
@@ -500,8 +499,8 @@ fn forget_touched(op: &Queued) {
 
 /// Replaces the file at `path` with `bytes`, expecting it to be `old` (None: a new file).
 fn replace(path: &Path, bytes: &[u8], old: Option<&[u8]>) -> Result<()> {
-    let expected = old.map(seen_of);
-    atomic::replace(path, bytes, Some(&expected))
+    unchanged(path, old)?;
+    atomic::replace(path, bytes, None)
 }
 
 /// Removes the file at `path`.
@@ -512,18 +511,17 @@ fn remove(path: &Path) -> Result<()> {
 
 /// Code::Changed unless the file at `path` is `old` (None: the file does not exist).
 fn unchanged(path: &Path, old: Option<&[u8]>) -> Result<()> {
-    if atomic::seen(path)? == old.map(seen_of) {
+    let now = match std::fs::read(path) {
+        Ok(bytes) => Some(bytes),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            return Err(Error::new(Code::Io, format!("{}: {error}", path.display())));
+        }
+    };
+    if now.as_deref() == old {
         Ok(())
     } else {
         Err(changed(path))
-    }
-}
-
-/// The length and checksum that `atomic::seen` gives for a file holding `bytes`.
-fn seen_of(bytes: &[u8]) -> Seen {
-    Seen {
-        len: bytes.len() as u64,
-        hash: hash::sha256_hex(bytes),
     }
 }
 
