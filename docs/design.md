@@ -499,8 +499,9 @@ pub struct Global {
 (`ReviewTask(cmd::review_task::Args)` is `review-task`, `Where(cmd::where_cmd::Args)` is
 `where`). clap's own `help` subcommand is switched off; `help` is `cmd::help`.
 `main_exit() -> u8`: collect the arguments, try `remote::forward::maybe`, else parse, call the
-command's `run`, and return `output::emit(name, g.json, &result)`. A parse error prints clap's
-message and returns 2.
+command's `run`, and return `output::emit(name, g.json, &result)`. A parse error becomes
+`Error::new(Code::Usage, usage::line(&error, command))` and is written by `output::emit` too
+(R-OUT-8, section 28); clap prints only the help and version texts.
 
 ## 5. Commands of v0.1
 
@@ -1908,3 +1909,21 @@ longer than the term.
 | Command | Arguments | Result |
 |---|---|---|
 | `names-check` | `[--all]`, `[--install-hook]` | Finds the git work tree of the current folder (Code::Usage `names-check works in a git work tree` when there is none). With `--install-hook`: writes the hook of R-NAMES-3 and prints its path; Code::Refused when `pre-commit` exists. Otherwise loads the list (`list_path`; no list or no file: text `no list of confidential names at <path>: nothing was checked`, exit 0) and checks the added lines of `git diff --cached -U0` (lines numbered from the `+<start>` of each `@@` hunk; the path of `+++ b/<path>`; binary and deleted files skipped), or with `--all` every UTF-8 file of `git ls-files`. One text line `<path>:<line>: <term>` per find; with a find the exit code is 1 (Code::Refused) and the message says how many; with none `no confidential names in the checked lines`. A success has the data `{"found": []}`; a find is an error, so its lines are in the message, one per line, and not in the data. Reads and writes no entry, no journal, takes no lock. |
+
+## 28. Usage errors in one line (R-OUT-8)
+
+`src/usage.rs` turns a parse error of clap into the message of an `Error`:
+
+```rust
+/// One line: the cause, a similar name if clap knows one, the usage and where the help is.
+/// `command` is the command of the line, None when it holds none.
+pub fn line(error: &clap::Error, command: Option<&str>) -> String;
+/// The command of a command line (`args[0]` is the program), without parsing the line.
+pub fn command_name(args: &[String]) -> Option<String>;
+/// Whether `--json` stands in the command line, before a `--`.
+pub fn wants_json(args: &[String]) -> bool;
+```
+
+`main_exit` and `batch` use it. The schema of the JSON error is `dossier.<command>.v1`, or
+`dossier.usage.v1` when the line holds no command. The usage of clap names the options that the
+command needs, so an unknown option and a missing one are both in the line.

@@ -1450,6 +1450,12 @@ depend on which of the two a command was typed on.
 - **R-OUT-7 COULD** `export [--milestone <task>]` writes one Markdown document with the
   project's decisions, findings and usage records in order, as the basis for a project report
   or a handover.
+- **R-OUT-8 MUST** A command line that cannot be read gives one line that names its cause, the
+  same for every command: `error: <cause>; usage: <usage>; help: dossier <command> --help`. A
+  missing option is named, a similar name is suggested, and the exit code is `2`. With `--json`
+  it is the error object of R-OUT-1 with the code of wrong usage; in a `batch` the message
+  starts with `line <n>: `. `--help`, `--version` and a command without its subcommand print the
+  help text.
 
 ---
 
@@ -1676,7 +1682,7 @@ forwarded through ssh.
 | History, checking | R-HIST-1 to 3, R-CHECK-1 |
 | Agents | R-AGENT-1, 2 |
 | Settings | R-CFG-1, 3; the people and their LLMs are listed in the project settings until phase 3 |
-| Output | R-OUT-1 to 5 |
+| Output | R-OUT-1 to 5, 8 |
 | Backup | R-BACKUP-1 to 3 |
 | Running commands from the PC (no file copying yet) | R-REMOTE-1 to 3, 5, 6, 9 to 12 |
 | Windows and Linux together | R-XOS-1 to 4, 6 to 10 (R-XOS-5 comes with the file lists in phase 2) |
