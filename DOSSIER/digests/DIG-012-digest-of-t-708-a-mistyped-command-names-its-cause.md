@@ -2,13 +2,16 @@
 # DIG-012 · Digest of T-708: A mistyped command names its cause in one line (issue #5)
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-12-25T10:22:55+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-708
 - tasks: T-708, T-709, T-710, T-711, T-712, T-713
+- approved: 2026-12-25T10:24:25+01:00 by reyna
+- valid-from: 2026-12-25T10:24:25+01:00
 - history: 2026-12-25T10:22:55+01:00 reyna via reyna - claude: created
+- history: 2026-12-25T10:24:25+01:00 reyna via reyna - claude: approved
 
 ## Summary
 

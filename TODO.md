@@ -14894,6 +14894,24 @@
 - note (2026-12-25, sonnet-planner): verify deferred
 - note (2026-12-25, sonnet-planner): done — The check of the built program now also runs when phase starts it.
 
+### T-714 · Release 1.10.1: a mistyped command names its cause in one line
+- status: claimed
+- owner: sonnet-planner
+- claimed: 2026-12-25T10:24+01:00
+- session: b86a7dd6-3691-433b-885f-912e926f727a
+- priority: P1 · difficulty: 1 · type: chore
+- why: The owner wants the fix of issue #5 installed and released on GitHub for Windows and Linux.
+- summary: Version 1.10.1 with the clearer message for a mistyped command is released and installed.
+- files: Cargo.toml,Cargo.lock,README.md
+- read: .github/workflows/release.yml
+- steps:
+  1. Set the version, add the README section.
+  2. Run the checks on Linux (WSL) and CI, push, tag v1.10.1.
+  3. Install the released dossier.exe and compare its SHA-256.
+- accept: v1.10.1 is released with the Windows and Linux files, installed, and the checks passed on Linux and CI.
+- verify: git grep -q 1.10.1 -- Cargo.toml
+- note (2026-12-25, sonnet-planner): added
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
