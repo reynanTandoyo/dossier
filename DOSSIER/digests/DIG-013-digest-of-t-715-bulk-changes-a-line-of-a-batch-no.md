@@ -2,13 +2,16 @@
 # DIG-013 · Digest of T-715: Bulk changes: a line of a batch no longer computes over the whole dossier (issue #2)
 
 - kind: digest
-- status: draft
+- status: approved
 - created: 2026-12-25T11:26:13+01:00
 - author: reyna
 - via: reyna - claude
 - milestone: T-715
 - tasks: T-715, T-716, T-717
+- approved: 2026-12-25T11:41:02+01:00 by reyna
+- valid-from: 2026-12-25T11:41:02+01:00
 - history: 2026-12-25T11:26:13+01:00 reyna via reyna - claude: created
+- history: 2026-12-25T11:41:02+01:00 reyna via reyna - claude: approved
 
 ## Summary
 

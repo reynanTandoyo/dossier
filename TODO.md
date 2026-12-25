@@ -15316,9 +15316,11 @@
 - note (2026-11-30, planner): dropped — Delivered as T-677 to T-682: dossier names-check with a private list outside every repository, --all and --install-hook (1.8.0).
 
 ### T-633 · todo report --html: the page is 2.5 MB because the same chain lines are repeated (2435 rows for 514 tasks); link to an anchor instead of repeating. Found by a consultant on 2026-11-29; the todo repository is another project, so ask before touching it.
-- status: open
+- status: dropped
 - owner: —
 - priority: P3 · difficulty: 1
+- summary: The status page of todo repeated the same lines many times and was far too big.
 - note (2026-11-29, planner): added
 - note (2026-11-30, planner): planner 2026-11-30: measured on the page that the installed todo 1.2.0 wrote for this project: 2450 KB, of which 1726 KB (70 percent) are the 438 blocks <details class=chain> (Show chain: After this task, then the whole chain of following tasks, 2435 chain-line rows). Capping each chain (for example the first 5 tasks and 'and n more') or writing it once and linking would bring the page to about 0.8 MB. NOT done: the string 'Show chain' is not in src/ of C:\Project\todo at its dev head (cc42257), only in docs/report-mockup.html, so first find which source the installed todo.exe was built from. The todo repository has its own planner session and its own AGENTS.md (never push).
 - note (2026-11-30, planner): owner 2026-11-30: the owner fixes this himself in the todo project; nothing more to do here. Close this idea when it is released.
+- note (2026-12-25, sonnet-planner): dropped — Already fixed in the todo project, in version 1.3.0: each step of a chain is written once. The page of this project is now 1.0 MB for 590 tasks, against 2.5 MB for 514 tasks before (measured with todo 1.10.0).
