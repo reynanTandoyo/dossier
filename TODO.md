@@ -14764,13 +14764,16 @@
 - note (2026-12-25, sonnet-planner): done — The settings of phase follow version 1.1.0, and the tests, the build and the live check run from every shell.
 
 ### T-708 · A mistyped command names its cause in one line (issue #5)
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · type: milestone
 - goal: Every command line that dossier cannot read gives one line that names what is missing or unknown, also with --json and in a batch, so an LLM that sees only the first or the last line of the output knows what to fix.
 - why: Issue #5: decide printed only the hint for --help. The parser puts the cause first and the hint last, so a reader of the last line never sees the cause; a batch does not name a missing option, and --json gives no JSON.
 - summary: When a command is typed wrong, dossier says in one line what is missing or unknown, in every output form.
+- commit: 5164054
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): done — A mistyped command now names its cause in one line, also with --json and in a batch; the live check of the built program tests it.
 
 ### T-709 · Rule R-OUT-8 and the design of usage errors
 - status: done
