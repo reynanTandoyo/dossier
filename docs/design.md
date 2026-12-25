@@ -669,6 +669,7 @@ impl BlockFile {
     pub fn empty(title: &str) -> BlockFile;            // format line, "# <title>", one blank line
     pub fn text(&self) -> String;                      // equals the parsed text
     pub fn keys(&self) -> Vec<String>;                 // `## ` keys in file order
+    pub fn has(&self, key: &str) -> bool;                // whether a block has that key
     pub fn field(&self, key: &str, name: &str) -> Option<String>;
     pub fn fields(&self, key: &str) -> Vec<(String, String)>;   // history included
     pub fn history(&self, key: &str) -> Vec<String>;
@@ -1434,6 +1435,9 @@ pub fn needed(query: &Query, index: &Index) -> u32;
 pub fn ranked<'a>(items: &'a [Item], query: &Query) -> Vec<(u32, &'a Item)>;
 /// The items of the first `limit` rows of `ranked`.
 pub fn top<'a>(items: &'a [Item], query: &Query, limit: usize) -> Vec<&'a Item>;
+/// As `top`, for items borrowed one by one, so that a caller need not copy them. The stems of an item
+/// are kept for the run while its bytes stay the same.
+pub fn top_of<'a>(items: &[&'a Item], query: &Query, limit: usize) -> Vec<&'a Item>;
 /// Some("tag match") when a query tag is carried, else Some("word match") when a query stem is in the title or sections, else None.
 pub fn why(item: &Item, query: &Query) -> Option<&'static str>;
 /// The query with the other spellings of every glossary term it names added to its words.
@@ -1723,7 +1727,7 @@ pub fn titled(entry: &Entry) -> String;
 /// The entries of `items` most related to the query, best first, at most `limit` (select::top),
 /// each as `ruled out: <ID> <title> — revisit if: <condition>`, or with
 /// ` — no condition recorded` in place of the condition. `items` holds only ruled-out entries.
-pub fn lines(items: &[Item], query: &Query, limit: usize) -> Vec<String>;
+pub fn lines(items: &[&Item], query: &Query, limit: usize) -> Vec<String>;
 ```
 
 | Command | Change |

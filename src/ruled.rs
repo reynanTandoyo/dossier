@@ -47,8 +47,8 @@ pub fn titled(entry: &Entry) -> String {
 /// The entries of `items` most related to the query, best first, at most `limit` (select::top),
 /// each as `ruled out: <ID> <title> — revisit if: <condition>`, or with
 /// ` — no condition recorded` in place of the condition. `items` holds only ruled-out entries.
-pub fn lines(items: &[Item], query: &Query, limit: usize) -> Vec<String> {
-    select::top(items, query, limit)
+pub fn lines(items: &[&Item], query: &Query, limit: usize) -> Vec<String> {
+    select::top_of(items, query, limit)
         .into_iter()
         .map(|item| {
             let entry = &item.entry;
@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn lines_gives_the_best_match_first_at_most_the_limit_in_both_forms() {
-        let items = vec![
+        let items = [
             item(
                 Kind::Decision,
                 "DEC-003",
@@ -239,14 +239,14 @@ mod tests {
         let words = query(&["pump", "seal"]);
 
         assert_eq!(
-            lines(&items, &words, RULED_LIMIT),
+            lines(&items.iter().collect::<Vec<_>>(), &words, RULED_LIMIT),
             vec![
                 "ruled out: DEC-001 Pump seal — revisit if: The supplier ships a seal for the new pump",
                 "ruled out: DEC-003 Pump housing — no condition recorded",
             ]
         );
         assert_eq!(
-            lines(&items, &words, 1),
+            lines(&items.iter().collect::<Vec<_>>(), &words, 1),
             vec![
                 "ruled out: DEC-001 Pump seal — revisit if: The supplier ships a seal for the new pump",
             ]
@@ -255,13 +255,13 @@ mod tests {
 
     #[test]
     fn a_query_with_no_words_and_no_tags_gives_no_lines() {
-        let items = vec![item(
+        let items = [item(
             Kind::Decision,
             "DEC-001",
             "Pump seal",
             &[("status", "declined")],
         )];
 
-        assert!(lines(&items, &query(&[]), RULED_LIMIT).is_empty());
+        assert!(lines(&items.iter().collect::<Vec<_>>(), &query(&[]), RULED_LIMIT).is_empty());
     }
 }

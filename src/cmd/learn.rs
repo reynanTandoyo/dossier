@@ -122,13 +122,14 @@ fn add(ctx: &Ctx, args: &Args, confidence: &str, review: Option<&str>) -> Result
     let new = lesson(args, confidence, review);
     let query = similarity_query(args, &new.title);
     tx::write(ctx, |tx| {
-        let (items, _) = store::all(&tx.ctx().dossier);
-        let candidates: Vec<Item> = items.into_iter().filter(in_use_lesson).collect();
         let query = select::widened(&query, &glossary_terms(tx.ctx()));
-        let warnings: Vec<String> = select::top(&candidates, &query, SIMILAR_LIMIT)
-            .into_iter()
-            .map(similar_warning)
-            .collect();
+        let warnings: Vec<String> = store::with_all(&tx.ctx().dossier, |items, _| {
+            let candidates: Vec<&Item> = items.iter().filter(|item| in_use_lesson(item)).collect();
+            select::top_of(&candidates, &query, SIMILAR_LIMIT)
+                .into_iter()
+                .map(similar_warning)
+                .collect()
+        });
 
         let (id, text) = create::create(tx, &new)?;
         let status = Entry::parse(&text)?

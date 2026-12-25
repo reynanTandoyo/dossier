@@ -3,6 +3,8 @@
 use crate::glossary::Term;
 use crate::store::Item;
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// The entry fields whose comma-separated values are tags.
 const TAG_FIELDS: [&str; 5] = ["machine", "analysis", "software", "tags", "topic"];
@@ -46,7 +48,9 @@ pub fn stem(word: &str) -> String {
 
 /// True when the lower-case word is one of COMMON_WORDS.
 pub fn is_common(word: &str) -> bool {
-    COMMON_WORDS.contains(&word.to_lowercase().as_str())
+    COMMON_WORDS
+        .binary_search(&word.to_lowercase().as_str())
+        .is_ok()
 }
 
 /// The stems of the words of `text` that are not common, each once, at its first place.
@@ -110,6 +114,37 @@ impl Index {
             entries: items.len(),
             stems: stem_counts,
             tags: tag_counts,
+        }
+    }
+
+    /// As `of`, but only the stems and the tags of `query` are counted: all that ranking by this
+    /// query reads.
+    fn for_query(prepared: &[Arc<Prepared>], query: &Query) -> Index {
+        let count = |holds: &dyn Fn(&Prepared) -> bool| {
+            prepared.iter().filter(|prepared| holds(prepared)).count()
+        };
+        let stems = query_stems(query)
+            .into_iter()
+            .map(|stem| {
+                let holders = count(&|prepared| {
+                    prepared.title.contains(&stem)
+                        || prepared.sections.contains(&stem)
+                        || prepared.tag_stems.contains(&stem)
+                });
+                (stem, holders)
+            })
+            .collect();
+        let tags = folded(&query.tags)
+            .into_iter()
+            .map(|tag| {
+                let holders = count(&|prepared| prepared.tags.contains(&tag));
+                (tag, holders)
+            })
+            .collect();
+        Index {
+            entries: prepared.len(),
+            stems,
+            tags,
         }
     }
 
@@ -189,15 +224,39 @@ impl Prepared {
 
 /// The Prepared of each item, in the order of `items`.
 pub fn prepare(items: &[Item]) -> Vec<Prepared> {
-    items
-        .iter()
-        .map(|item| Prepared {
-            title: title_stems(item),
-            sections: section_stems(item),
-            tag_stems: item_tag_stems(item),
-            tags: item_tags(item),
-        })
-        .collect()
+    items.iter().map(prepared).collect()
+}
+
+/// The stems and tags of `item`.
+fn prepared(item: &Item) -> Prepared {
+    Prepared {
+        title: title_stems(item),
+        sections: section_stems(item),
+        tag_stems: item_tag_stems(item),
+        tags: item_tags(item),
+    }
+}
+
+/// What `kept` keeps of an item: its bytes when it was prepared, and the result.
+type Kept = (Vec<u8>, Arc<Prepared>);
+
+/// The items prepared in this process, by path.
+static KEPT: OnceLock<Mutex<HashMap<PathBuf, Kept>>> = OnceLock::new();
+
+/// The Prepared of `item`, kept for the rest of the run as long as its bytes are the same: a batch
+/// ranks the same entries for each of its lines, and finding the stems is most of that work.
+fn kept(item: &Item) -> Arc<Prepared> {
+    let Ok(mut map) = KEPT.get_or_init(Mutex::default).lock() else {
+        return Arc::new(prepared(item));
+    };
+    if let Some((raw, found)) = map.get(&item.path)
+        && *raw == item.raw
+    {
+        return Arc::clone(found);
+    }
+    let found = Arc::new(prepared(item));
+    map.insert(item.path.clone(), (item.raw.clone(), Arc::clone(&found)));
+    found
 }
 
 /// The distinct stems of the query words.
@@ -269,19 +328,40 @@ pub fn needed(query: &Query, index: &Index) -> u32 {
 /// The items with a weighted score above 0 that carry a query tag or reach `needed`, with their
 /// score, highest first, then newest `created` first, then ID, then path.
 pub fn ranked<'a>(items: &'a [Item], query: &Query) -> Vec<(u32, &'a Item)> {
-    ranked_in(items, query, &Index::of(items))
+    let items: Vec<&Item> = items.iter().collect();
+    let prepared: Vec<Arc<Prepared>> = items.iter().map(|item| kept(item)).collect();
+    ranked_prepared(
+        &items,
+        &prepared,
+        query,
+        &Index::for_query(&prepared, query),
+    )
 }
 
 /// As ranked, but every weight comes from index (an Index of the whole dossier), not from items.
 pub fn ranked_in<'a>(items: &'a [Item], query: &Query, index: &Index) -> Vec<(u32, &'a Item)> {
+    let items: Vec<&Item> = items.iter().collect();
+    let prepared: Vec<Arc<Prepared>> = items.iter().map(|item| kept(item)).collect();
+    ranked_prepared(&items, &prepared, query, index)
+}
+
+/// The rule of `ranked_in`; `prepared` holds the Prepared of each item.
+fn ranked_prepared<'a>(
+    items: &[&'a Item],
+    prepared: &[Arc<Prepared>],
+    query: &Query,
+    index: &Index,
+) -> Vec<(u32, &'a Item)> {
     let threshold = needed(query, index);
     let query_tags = folded(&query.tags);
+    let query_stems = query_stems(query);
     let mut scored: Vec<(u32, &'a Item)> = items
         .iter()
-        .filter_map(|item| {
-            let points = weighted(item, query, index);
-            let listed = carries_tag(item, &query_tags) || points >= threshold;
-            (points > 0 && listed).then_some((points, item))
+        .zip(prepared)
+        .filter_map(|(item, prepared)| {
+            let points = score_prepared(prepared, &query_stems, &query_tags, index);
+            let listed = prepared.carries(&query_tags) || points >= threshold;
+            (points > 0 && listed).then_some((points, *item))
         })
         .collect();
     scored.sort_by(|(left_points, left), (right_points, right)| {
@@ -296,7 +376,18 @@ pub fn ranked_in<'a>(items: &'a [Item], query: &Query, index: &Index) -> Vec<(u3
 
 /// The items of the first `limit` rows of `ranked`.
 pub fn top<'a>(items: &'a [Item], query: &Query, limit: usize) -> Vec<&'a Item> {
-    top_in(items, query, &Index::of(items), limit)
+    top_of(&items.iter().collect::<Vec<_>>(), query, limit)
+}
+
+/// As `top`, for items that are borrowed one by one, so that a caller need not copy them.
+pub fn top_of<'a>(items: &[&'a Item], query: &Query, limit: usize) -> Vec<&'a Item> {
+    let prepared: Vec<Arc<Prepared>> = items.iter().map(|item| kept(item)).collect();
+    let index = Index::for_query(&prepared, query);
+    ranked_prepared(items, &prepared, query, &index)
+        .into_iter()
+        .take(limit)
+        .map(|(_, item)| item)
+        .collect()
 }
 
 /// The items of the first `limit` rows of `ranked_in`.
@@ -478,6 +569,89 @@ mod tests {
     fn stems_keep_the_first_stem_of_each_meaningful_word() {
         assert_eq!(stems("The pump and the pumps"), vec![stem("pump")]);
         assert!(stems("").is_empty());
+    }
+
+    #[test]
+    fn common_words_are_in_order_for_the_binary_search() {
+        assert!(COMMON_WORDS.is_sorted());
+        assert!(COMMON_WORDS.iter().all(|word| is_common(word)));
+    }
+
+    /// The rule of `ranked` as it is written down: an index of every stem, and each item weighed
+    /// on its own.
+    fn ranked_by_the_rule<'a>(items: &'a [Item], query: &Query) -> Vec<(u32, &'a Item)> {
+        let index = Index::of(items);
+        let tags = folded(&query.tags);
+        let mut scored: Vec<(u32, &Item)> = items
+            .iter()
+            .map(|item| (weighted(item, query, &index), item))
+            .filter(|(points, item)| {
+                *points > 0 && (carries_tag(item, &tags) || *points >= needed(query, &index))
+            })
+            .collect();
+        scored.sort_by(|(left_points, left), (right_points, right)| {
+            right_points
+                .cmp(left_points)
+                .then_with(|| created(right).cmp(&created(left)))
+                .then_with(|| left.entry.id().cmp(&right.entry.id()))
+        });
+        scored
+    }
+
+    #[test]
+    fn ranking_gives_what_the_rule_gives() {
+        const WORDS: [&str; 8] = [
+            "pump", "seal", "leaks", "hall", "speed", "valve", "grease", "the",
+        ];
+        let word = |n: usize| WORDS[n % WORDS.len()];
+        let items: Vec<Item> = (0..120)
+            .map(|n| {
+                item(
+                    &format!("DEC-{n:03}"),
+                    if n % 3 == 0 { EARLY } else { LATE },
+                    &format!("{} {}", word(n), word(n / 3)),
+                    &[("tags", ["seal", "team-pump", "hall", ""][n % 4])],
+                    &[(
+                        "Decision",
+                        &format!("{} near {} {n}", word(n / 7), word(n / 11)),
+                    )],
+                )
+            })
+            .collect();
+        for n in 0..40 {
+            let query = query(
+                &[["seal", "hall", "none"][n % 3]][..n % 2],
+                &[word(n), word(n / 5 + 1), "unknown"],
+            );
+            let plain = |rows: Vec<(u32, &Item)>| -> Vec<(u32, String)> {
+                rows.into_iter()
+                    .map(|(points, item)| (points, item.entry.id()))
+                    .collect()
+            };
+            let expected = plain(ranked_by_the_rule(&items, &query));
+            assert_eq!(plain(ranked(&items, &query)), expected, "query {n}");
+            assert_eq!(
+                plain(ranked_in(&items, &query, &Index::of(&items))),
+                expected,
+                "query {n}, with an index"
+            );
+            let first: Vec<String> = expected.into_iter().take(5).map(|(_, id)| id).collect();
+            assert_eq!(
+                ids(&top(&items, &query, 5)),
+                first,
+                "query {n}, the first 5"
+            );
+        }
+    }
+
+    #[test]
+    fn an_entry_that_changed_is_prepared_again() {
+        let before = item("DEC-777", EARLY, "Pump housing", &[], &[]);
+        let after = item("DEC-777", EARLY, "Seal housing", &[], &[]);
+        assert!(kept(&before).title.contains("pump"));
+        let again = kept(&after);
+        assert!(again.title.contains("seal") && !again.title.contains("pump"));
+        assert!(Arc::ptr_eq(&again, &kept(&after)), "kept for the next line");
     }
 
     #[test]

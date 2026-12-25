@@ -271,28 +271,29 @@ fn search_query(args: &Args, title: &str) -> Query {
 /// that cannot be read adds no terms. The store's warnings about files it could not read are not
 /// shown here.
 fn find_related(dossier: &Path, code: &str, query: &Query) -> (Vec<(String, String)>, Vec<String>) {
-    let (items, _warnings) = store::all(dossier);
-    let mut approved: Vec<Item> = Vec::new();
-    let mut ruled_out: Vec<Item> = Vec::new();
-    for item in items {
-        if item.entry.kind() == Some(Kind::Decision)
-            && item.entry.status() == Some(Status::Approved)
-        {
-            approved.push(item);
-        } else if ruled::is_ruled_out(&item) {
-            ruled_out.push(item);
-        }
-    }
     let terms = glossary::load(dossier, code)
         .map(|(file, _)| glossary::terms(&file))
         .unwrap_or_default();
     let widened = select::widened(query, &terms);
-    let related = select::top(&approved, &widened, RELATED_LIMIT)
-        .into_iter()
-        .map(|item| (item.entry.id(), ruled::titled(&item.entry)))
-        .collect();
-    let lines = ruled::lines(&ruled_out, &widened, ruled::RULED_LIMIT);
-    (related, lines)
+    store::with_all(dossier, |items, _warnings| {
+        let mut approved: Vec<&Item> = Vec::new();
+        let mut ruled_out: Vec<&Item> = Vec::new();
+        for item in items {
+            if item.entry.kind() == Some(Kind::Decision)
+                && item.entry.status() == Some(Status::Approved)
+            {
+                approved.push(item);
+            } else if ruled::is_ruled_out(item) {
+                ruled_out.push(item);
+            }
+        }
+        let related = select::top_of(&approved, &widened, RELATED_LIMIT)
+            .into_iter()
+            .map(|item| (item.entry.id(), ruled::titled(&item.entry)))
+            .collect();
+        let lines = ruled::lines(&ruled_out, &widened, ruled::RULED_LIMIT);
+        (related, lines)
+    })
 }
 
 /// What `--replaces` needs of the old entry: a decision that is approved. Otherwise
