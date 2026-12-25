@@ -14747,18 +14747,21 @@
 - note (2026-12-18, sonnet-planner): done
 
 ### T-707 · Update phase.toml for phase 1.1.0
-- status: claimed
+- status: done
 - owner: sonnet-planner
-- claimed: 2026-12-25T09:40+01:00
-- session: b86a7dd6-3691-433b-885f-912e926f727a
 - priority: P2 · difficulty: 1 · type: chore
 - why: phase 1.1.0 builds the worker models in, adds test stages and test-changed; and the live check command found the bash of WSL when phase was started from PowerShell.
 - summary: phase.toml follows phase 1.1.0: built-in models, format and lint stages, only changed tests, and a live check that always uses the bash of Git.
-- files: phase.toml
+- files: phase.toml, scripts/test.sh
 - read: scripts/live-check.sh,AGENTS.md
 - accept: phase status shows no note about old default models, and phase runs the test, build and live-check commands successfully from PowerShell.
 - verify: phase status
+- verified: 2026-12-25
+- commit: c9cddfb
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): files added: scripts/test.sh — The test command needs its own script.
+- note (2026-12-25, sonnet-planner): done — The settings of phase follow version 1.1.0, and the tests, the build and the live check run from every shell.
 
 ### T-708 · A mistyped command names its cause in one line (issue #5)
 - status: open
