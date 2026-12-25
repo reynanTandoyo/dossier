@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.10.0**
+**Status: v1.10.1**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1542,6 +1542,17 @@ a dossier of thousands of entries much faster to read.
 
 After an upgrade nothing has to be done in a project.
 
+### What version 1.10.1 adds
+
+- **A mistyped command names its cause in one line** (issue #5, R-OUT-8). `error: <cause>; usage:
+  <usage>; help: dossier <command> --help` stands in one line for every command, so a reader who
+  sees only the first or the last line of the output knows which option is missing or unknown.
+  Before, the last line was only `For more information, try '--help'.`
+- **`--json` answers a mistyped command with the JSON error object** (R-OUT-1). Before, standard
+  output stayed empty.
+- **A `batch` names the missing option of a refused line.** Before, the message ended with
+  `the following required arguments were not provided:`.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1752,7 +1763,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.10.0
+dossier on the server: 1.10.1
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
