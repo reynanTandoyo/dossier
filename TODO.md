@@ -14943,6 +14943,7 @@
   3. Test the ranking against the rule as written.
 - accept: The same related decisions, lessons and order as before; a decide line on 8,700 entries takes at most a third of the time.
 - verify: cargo test --all-features --lib select::
+- verified: 2026-12-25
 - commit: 25eaece
 - by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
@@ -14966,6 +14967,7 @@
   3. tx.rs: compare the bytes of a file with the bytes read, without hashing.
 - accept: The same warnings and files as before; a value set line with 2,200 values takes at most half of the time.
 - verify: cargo test --all-features --test cmd_value
+- verified: 2026-12-25
 - commit: fccffed
 - by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
