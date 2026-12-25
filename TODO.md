@@ -14978,10 +14978,8 @@
 - note (2026-12-25, sonnet-planner): done — Setting a value is about twice as fast in a big batch, with the same warnings and files.
 
 ### T-718 · Release 1.10.2: faster decide, learn and value set in a batch
-- status: claimed
+- status: done
 - owner: sonnet-planner
-- claimed: 2026-12-25T11:26+01:00
-- session: b86a7dd6-3691-433b-885f-912e926f727a
 - priority: P1 · difficulty: 1 · type: chore
 - why: The owner wants the rest of issue #2 released on GitHub for Windows and Linux and installed.
 - summary: Version 1.10.2 with the faster batch is released and installed.
@@ -14993,7 +14991,11 @@
   3. Install the released dossier.exe and compare its SHA-256.
 - accept: v1.10.2 is released with the Windows and Linux files, installed, and the checks passed on Linux and CI.
 - verify: git grep -q 1.10.2 -- Cargo.toml
+- verified: 2026-12-25
+- commit: 2c1b6c0
+- by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
+- note (2026-12-25, sonnet-planner): done — Version 1.10.2 is released for Windows and Linux, and the released dossier.exe is installed.
 
 ## Questions
 
