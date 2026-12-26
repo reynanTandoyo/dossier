@@ -15390,8 +15390,8 @@
 - note (2026-12-26, sonnet-planner): done — The help says what each command does and lists the commands in groups.
 
 ### T-737 · Release 1.11.0: a quiet hook, fitting dead ends, complete refusals, assume --code, a grouped help
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · difficulty: 1 · type: chore
 - why: The fixes of the issues #6 to #12 reach the other projects only with a release.
 - summary: Version 1.11.0 with the seven fixes is released for Windows and Linux and installed.
@@ -15406,7 +15406,11 @@
   5. Comment on the issues #6 to #12 and close them.
 - accept: v1.11.0 is released with the Windows and Linux files and installed, the checks passed on Linux and CI, and the seven issues are closed.
 - verify: git grep -q 1.11.0 -- Cargo.toml
+- verified: 2026-12-26
+- commit: d3efc70
+- by: Reynan Henry Tandoyo
 - note (2026-12-26, sonnet-planner): added
+- note (2026-12-26, sonnet-planner): done — Version 1.11.0 is released for Windows and Linux, installed, and the seven issues are closed.
 
 ## Questions
 
