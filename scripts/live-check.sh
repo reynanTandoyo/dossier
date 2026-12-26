@@ -94,4 +94,42 @@ refused batch --from "$work/bad.txt"
 expect_last "line 1: "
 expect_last "--reason"
 
+# The issues #6 to #12 (version 1.11).
+absent() { # absent <text>: the last output does not hold <text>
+    if grep -qF -- "$1" "$work/out.txt"; then cat "$work/out.txt" >&2; echo "live-check: step $step printed: $1" >&2; exit 1; fi
+}
+run --help
+expect "Every day:"
+expect "Records a decision and reason"
+absent "The arguments of"
+
+run assume "The pump factor is 0.8" --reason "Not measured" --topic process --code src/model.rs
+run which src/model.rs --binding
+expect "The pump factor is 0.8"
+
+refused learn "x"
+expect_last "--confidence <measured|simulated|experience|guess>"
+
+run found "Writing the log in parallel made nothing faster" --dead-end --topic storage
+run decide "Airports with frequent weather changes are written first on the board" --reason "Asked for" --topic airports --besides
+absent "ruled out:"
+run decide "The log is written in parallel" --reason "It should be faster" --topic process --besides
+expect "(similar text)"
+
+step=$((step + 1))
+echo "[$step] dossier decide by an LLM without its options (refused)"
+if DOSSIER_AGENT=anna-claude "$bin" decide "Pumps are logged twice a minute" --reason "x" >"$work/out.txt" 2>&1; then
+    echo "live-check: step $step was not refused" >&2; exit 1
+fi
+head -n 1 "$work/out.txt" | grep -qF -- "--replaces <ID> or --besides" || { cat "$work/out.txt" >&2; exit 1; }
+expect_last "--said-by"
+
+# The hook prints nothing for a claim that is only text in a heredoc.
+printf '%s' '{"tool_name":"Bash","tool_input":{"command":"cat > a.md <<EOF\ntodo stuck T-001\nEOF\nls"},"tool_response":{"stdout":""}}' > "$work/hook.json"
+run after < "$work/hook.json"
+absent "T-001"
+printf '%s' '{"tool_name":"Bash","tool_input":{"command":"todo stuck T-001"},"tool_response":{"stdout":""}}' > "$work/hook.json"
+run after < "$work/hook.json"
+expect "T-001 was given back"
+
 echo "live-check: ok ($step commands)"
