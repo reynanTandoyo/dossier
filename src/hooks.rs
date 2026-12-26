@@ -1,7 +1,9 @@
 //! The Claude Code hooks that `dossier hooks install` keeps in `.claude/settings.json`.
 
 use crate::error::{Code, Error, Result};
+use crate::shellcmd::{self, Shell};
 use serde_json::{Map, Value, json};
+use std::path::PathBuf;
 
 /// The command of the SessionStart hook: it prints the brief.
 pub const BRIEF: &str = "dossier brief";
@@ -148,19 +150,148 @@ pub enum TodoEvent {
     Stuck(String),
 }
 
+/// A todo event and the folder the command changed to before it; None when it changed none.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Found {
+    pub event: TodoEvent,
+    pub folder: Option<PathBuf>,
+}
+
 /// The todo event of a Claude Code PostToolUse payload of a shell tool; None for anything else.
-/// The first event of the command text counts; a simple command with `--dry-run`, `--help` or
-/// `-h` is no event.
-pub fn todo_event(payload: &str) -> Option<TodoEvent> {
+/// Only a command that the shell runs counts (`shellcmd::commands`), and the first event of the
+/// command text; a simple command with `--dry-run`, `--help` or `-h` is no event, nor is one that
+/// works on another list (`--file`, `TODO_FILE=`) or in a folder that is not known.
+pub fn todo_event(payload: &str) -> Option<Found> {
     let value: Value = serde_json::from_str(without_mark(payload)).ok()?;
     let command = value.get("tool_input")?.get("command")?.as_str()?;
-    command_parts(command).find_map(|part| {
-        let words: Vec<&str> = part.split_whitespace().map(unquote).collect();
-        if words.iter().any(|word| NO_EVENT_FLAGS.contains(word)) {
-            return None;
+    let shell = match value.get("tool_name").and_then(Value::as_str) {
+        Some("PowerShell") => Shell::PowerShell,
+        _ => Shell::Posix,
+    };
+    let mut folder = Folder::Unchanged;
+    for words in shellcmd::commands(command, shell) {
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        if let Some(typed) = changed_folder(&words) {
+            let cwd = value.get("cwd").and_then(Value::as_str);
+            folder = folder.then(typed, cwd);
+            continue;
         }
-        part_event(&words, &value)
-    })
+        if words.iter().any(|word| NO_EVENT_FLAGS.contains(word)) || other_list(&words) {
+            continue;
+        }
+        if let Some(event) = part_event(&words, &value) {
+            return match folder {
+                Folder::Unchanged => Some(Found {
+                    event,
+                    folder: None,
+                }),
+                Folder::Known(path) => Some(Found {
+                    event,
+                    folder: Some(path),
+                }),
+                Folder::Unknown => None,
+            };
+        }
+    }
+    None
+}
+
+/// The folder that the commands read so far have changed to.
+enum Folder {
+    Unchanged,
+    Known(PathBuf),
+    /// It does not exist, or the text does not say it.
+    Unknown,
+}
+
+impl Folder {
+    /// The folder after a further change to the folder as typed (None when the command names
+    /// none). A relative folder is taken from the folder so far, at first from the payload's
+    /// `cwd`; when it is not there and `cwd` itself ends with it, it is `cwd`, because the payload
+    /// may hold the folder after the command.
+    fn then(self, typed: Option<&str>, cwd: Option<&str>) -> Folder {
+        let Some(typed) = typed.filter(|typed| is_plain_folder(typed)) else {
+            return Folder::Unknown;
+        };
+        let typed = PathBuf::from(drive_path(typed));
+        let base = match self {
+            _ if typed.is_absolute() => PathBuf::new(),
+            Folder::Known(path) => path,
+            Folder::Unknown => return Folder::Unknown,
+            Folder::Unchanged => match cwd {
+                Some(cwd) => {
+                    let cwd = PathBuf::from(drive_path(cwd));
+                    if !cwd.join(&typed).is_dir() && cwd.ends_with(&typed) {
+                        return Folder::known(cwd);
+                    }
+                    cwd
+                }
+                None => return Folder::Unknown,
+            },
+        };
+        Folder::known(base.join(typed))
+    }
+
+    /// The folder when it exists.
+    fn known(path: PathBuf) -> Folder {
+        if path.is_dir() {
+            Folder::Known(path)
+        } else {
+            Folder::Unknown
+        }
+    }
+}
+
+/// The commands that change the folder.
+const FOLDER_COMMANDS: [&str; 6] = ["cd", "chdir", "pushd", "popd", "sl", "Set-Location"];
+
+/// Some when the simple command changes the folder, with the folder as typed; Some(None) when it
+/// names none.
+fn changed_folder<'a>(words: &[&'a str]) -> Option<Option<&'a str>> {
+    let (program, arguments) = words.split_first()?;
+    FOLDER_COMMANDS
+        .iter()
+        .any(|name| program.eq_ignore_ascii_case(name))
+        .then(|| {
+            arguments
+                .iter()
+                .find(|word| **word == "-" || !word.starts_with('-'))
+                .copied()
+        })
+}
+
+/// Whether the text is the folder itself: not `-`, and without a variable, a home folder or a part
+/// that the shell works out.
+fn is_plain_folder(typed: &str) -> bool {
+    !typed.is_empty()
+        && typed != "-"
+        && !typed.starts_with('~')
+        && !typed.contains(['$', '`', '*', '?', '%'])
+}
+
+/// A folder as Git Bash writes it on Windows, `/c/Project`, as Windows does, `C:/Project`. Any other
+/// text, and every text on another system, stays as it is.
+fn drive_path(typed: &str) -> String {
+    let mut chars = typed.chars();
+    if cfg!(windows)
+        && chars.next() == Some('/')
+        && let Some(drive) = chars.next().filter(char::is_ascii_alphabetic)
+        && matches!(chars.next(), None | Some('/'))
+    {
+        return format!("{}:/{}", drive.to_ascii_uppercase(), chars.as_str());
+    }
+    typed.to_string()
+}
+
+/// Whether a simple command names another task list: `--file` or `TODO_FILE=`.
+fn other_list(words: &[&str]) -> bool {
+    words
+        .iter()
+        .any(|word| *word == "--file" || word.starts_with("--file="))
+        || words
+            .iter()
+            .take_while(|word| is_assignment(word))
+            .any(|word| word.starts_with("TODO_FILE="))
 }
 
 /// {"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":<text>}} as one line.
@@ -171,21 +302,6 @@ pub fn context(text: &str) -> String {
 
 /// The words of a simple command that make it no event.
 const NO_EVENT_FLAGS: [&str; 3] = ["--dry-run", "--help", "-h"];
-
-/// The simple commands of a command text: the text cut at `&&`, `||`, `;`, `|` and line breaks.
-fn command_parts(command: &str) -> impl Iterator<Item = &str> {
-    command
-        .split([';', '|', '\n', '\r'])
-        .flat_map(|part| part.split("&&"))
-}
-
-/// The word without one pair of surrounding double or single quotes.
-fn unquote(word: &str) -> &str {
-    ['"', '\'']
-        .into_iter()
-        .find_map(|quote| word.strip_prefix(quote)?.strip_suffix(quote))
-        .unwrap_or(word)
-}
 
 /// The event of one simple command, given as its words with the quotes removed; None when it runs
 /// no todo command with an event. `payload` is the whole PostToolUse payload.
@@ -466,6 +582,7 @@ fn remove_dossier_hooks(hooks: &mut Map<String, Value>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     /// A settings text with other keys and other hooks in it.
     const OTHER: &str = r#"{
@@ -806,7 +923,116 @@ mod tests {
 
     /// The todo event of `command` when the shell printed nothing.
     fn event_of(command: &str) -> Option<TodoEvent> {
-        todo_event(&shell(command, ""))
+        todo_event(&shell(command, "")).map(|found| found.event)
+    }
+
+    /// What `todo_event` finds in `command`, run with `tool` and the payload's `cwd`.
+    fn found_in(tool: &str, cwd: &Path, command: &str) -> Option<Found> {
+        let payload = json!({
+            "tool_name": tool,
+            "cwd": cwd,
+            "tool_input": {"command": command},
+            "tool_response": {"stdout": ""}
+        });
+        todo_event(&payload.to_string())
+    }
+
+    #[test]
+    fn text_that_only_mentions_a_command_gives_no_event() {
+        let commands = [
+            "cat > a.md <<'EOF'\ntodo claim T-001 --agent x\nEOF\ngh issue create",
+            "echo \"an example:\ntodo claim T-001\n\"",
+            "git commit -m \"$(cat <<'EOF'\nit's\ntodo done T-001\nEOF\n)\"",
+            "ls # todo done T-001",
+        ];
+        for command in commands {
+            assert_eq!(event_of(command), None, "{command}");
+        }
+        let command = "gh issue create --body @'\nit's\ntodo claim T-001\n'@";
+        assert_eq!(found_in("PowerShell", Path::new("."), command), None);
+    }
+
+    #[test]
+    fn a_command_after_a_heredoc_is_found() {
+        assert_eq!(
+            event_of("cat > a.md <<EOF\ntodo claim T-001\nEOF\ntodo claim T-002"),
+            Some(TodoEvent::Claimed("T-002".to_string()))
+        );
+    }
+
+    #[test]
+    fn a_command_for_another_list_gives_no_event() {
+        for command in [
+            "TODO_FILE=x.md todo claim T-1",
+            "todo claim T-1 --file x.md",
+            "todo done T-1 --file=x.md",
+            "todo --file x.md claim T-1",
+        ] {
+            assert_eq!(event_of(command), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn the_folder_the_command_changed_to_is_given() {
+        let root = tempfile::Builder::new()
+            .prefix("Projekt Ä ")
+            .tempdir()
+            .unwrap();
+        let sub = root.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+        let folder = |tool: &str, cwd: &Path, command: &str| {
+            found_in(tool, cwd, command).map(|found| found.folder)
+        };
+        let typed = root.path().display().to_string();
+        let cd = |text: &str| format!("cd {text} && todo claim T-1");
+
+        for tool in ["Bash", "PowerShell"] {
+            assert_eq!(folder(tool, &sub, "todo claim T-1"), Some(None), "{tool}");
+            assert_eq!(
+                folder(tool, &sub, &cd(&format!("'{typed}'"))),
+                Some(Some(root.path().to_path_buf())),
+                "{tool}"
+            );
+            assert_eq!(
+                folder(tool, root.path(), &cd("sub")),
+                Some(Some(sub.clone())),
+                "{tool}"
+            );
+            // The payload may hold the folder after the command.
+            assert_eq!(
+                folder(tool, &sub, &cd("sub")),
+                Some(Some(sub.clone())),
+                "{tool}"
+            );
+        }
+        assert_eq!(
+            folder(
+                "PowerShell",
+                &sub,
+                &format!("Set-Location -LiteralPath '{typed}'; todo claim T-1")
+            ),
+            Some(Some(root.path().to_path_buf()))
+        );
+        assert_eq!(
+            folder(
+                "Bash",
+                &sub,
+                &format!("cd /nowhere; cd '{typed}'; cd sub; todo done T-1")
+            ),
+            Some(Some(sub.clone()))
+        );
+        for unknown in ["missing", "\"$HOME\"", "~/x", "-", "", "/no/such/folder"] {
+            assert_eq!(folder("Bash", root.path(), &cd(unknown)), None, "{unknown}");
+        }
+    }
+
+    #[test]
+    fn a_git_bash_path_is_a_windows_path_on_windows() {
+        let expected = if cfg!(windows) { "C:/x y" } else { "/c/x y" };
+        assert_eq!(drive_path("/c/x y"), expected);
+        assert_eq!(drive_path("/tmp/x"), "/tmp/x");
+        assert_eq!(drive_path("c/x"), "c/x");
+        assert_eq!(drive_path("/ä"), "/ä");
     }
 
     #[test]
@@ -824,7 +1050,7 @@ mod tests {
     #[test]
     fn a_chained_stuck_command_gives_stuck() {
         assert_eq!(
-            event_of(r#"cd /x && todo stuck t-7 --note "no data""#),
+            event_of(r#"ls && todo stuck t-7 --note "no data""#),
             Some(TodoEvent::Stuck("T-7".to_string()))
         );
     }
@@ -865,7 +1091,7 @@ mod tests {
             Some(TodoEvent::Claimed("T-6".to_string()))
         );
         assert_eq!(
-            event_of("cd x && todo claim T-2"),
+            event_of("ls x && todo claim T-2"),
             Some(TodoEvent::Claimed("T-2".to_string()))
         );
         assert_eq!(
@@ -893,7 +1119,7 @@ mod tests {
     }
 
     #[test]
-    fn a_quoted_word_loses_one_pair_of_quotes() {
+    fn a_quoted_word_loses_its_quotes() {
         assert_eq!(
             event_of(r#"todo done "T-5""#),
             Some(TodoEvent::Done("T-5".to_string()))
@@ -911,7 +1137,7 @@ mod tests {
             "T-053 · P2 · claimed · a · Title\n",
         );
         assert_eq!(
-            todo_event(&payload),
+            todo_event(&payload).map(|found| found.event),
             Some(TodoEvent::Claimed("T-053".to_string()))
         );
     }
@@ -976,7 +1202,7 @@ mod tests {
     fn a_byte_order_mark_is_skipped() {
         let payload = format!("\u{feff}{}", shell("todo claim T-3", ""));
         assert_eq!(
-            todo_event(&payload),
+            todo_event(&payload).map(|found| found.event),
             Some(TodoEvent::Claimed("T-3".to_string()))
         );
     }

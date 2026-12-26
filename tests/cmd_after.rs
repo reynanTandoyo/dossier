@@ -331,3 +331,64 @@ fn a_finished_task_in_a_code_project_gives_no_usage_reminder() {
     assert!(context.contains("# Review of T-001"), "{context}");
     assert!(!context.contains("No usage record"), "{context}");
 }
+
+#[test]
+fn a_claim_that_is_only_text_prints_nothing() {
+    let project = Project::new();
+    write_todo(&project, SHOW_T001);
+    project.stdout("anna", &["found", FINDING, "--task", "T-001"]);
+    for command in [
+        "cat > a.md <<'EOF'\ntodo claim T-001 --agent x\nEOF\ngh issue create",
+        "echo \"an example:\ntodo claim T-001\n\"",
+        "git commit -m \"$(cat <<'EOF'\nit's done\ntodo done T-001\nEOF\n)\"",
+    ] {
+        run_after(&project, &shell(command, ""))
+            .success()
+            .stdout(is_empty());
+    }
+    let here_string = shell("gh issue create --body @'\nit's\ntodo claim T-001\n'@", "")
+        .replace("\"Bash\"", "\"PowerShell\"");
+    run_after(&project, &here_string)
+        .success()
+        .stdout(is_empty());
+}
+
+#[test]
+fn a_claim_after_a_heredoc_gives_the_brief() {
+    let project = Project::new();
+    write_todo(&project, SHOW_T001);
+    project.stdout("anna", &["found", FINDING, "--task", "T-001"]);
+    let payload = shell("cat > a.md <<EOF\ntext\nEOF\ntodo claim T-001", "");
+    let output = run_after(&project, &payload).success();
+    let context = context_of(&output.get_output().stdout);
+    assert!(context.contains(FINDING), "{context}");
+}
+
+#[test]
+fn a_claim_in_another_folder_gives_the_brief_of_that_folder_or_nothing() {
+    let project = Project::new();
+    write_todo(&project, SHOW_T001);
+    project.stdout("anna", &["found", FINDING, "--task", "T-001"]);
+    let other = Project::new();
+    let other_finding = "The invented pump was loud at start.";
+    other.stdout("anna", &["found", other_finding, "--task", "T-001"]);
+    let claim_in = |folder: &std::path::Path| {
+        shell(
+            &format!("cd '{}' && todo claim T-001", folder.display()),
+            "",
+        )
+    };
+
+    let output = run_after(&project, &claim_in(other.root())).success();
+    let context = context_of(&output.get_output().stdout);
+    assert!(context.contains(other_finding), "{context}");
+    assert!(!context.contains(FINDING), "{context}");
+
+    let empty = tempfile::tempdir().expect("a temporary folder");
+    run_after(&project, &claim_in(empty.path()))
+        .success()
+        .stdout(is_empty());
+    run_after(&project, &claim_in(&empty.path().join("missing")))
+        .success()
+        .stdout(is_empty());
+}
