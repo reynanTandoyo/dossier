@@ -98,7 +98,7 @@ fn parse_line(number: usize, words: &[String], g: &Global) -> Result<Cli> {
     let mut argv = vec!["dossier".to_string()];
     argv.extend(words.iter().cloned());
     let mut cli = Cli::try_parse_from(&argv).map_err(|error| {
-        let message = usage::line(&error, usage::command_name(&argv).as_deref());
+        let message = usage::line(&error, usage::command_name(&argv).as_deref(), &argv);
         Error::new(Code::Usage, format!("line {number}: {message}"))
     })?;
     if let Some(name) = refused(&cli.command) {

@@ -41,7 +41,7 @@ pub struct Args {
     #[arg(long)]
     pub evidence: String,
     /// How sure we are: measured, simulated, experience or guess
-    #[arg(long)]
+    #[arg(long, value_name = "measured|simulated|experience|guess")]
     pub confidence: String,
     /// The title; by default the first 80 characters of the statement
     #[arg(long)]

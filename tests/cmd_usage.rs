@@ -78,3 +78,72 @@ fn help_and_version_are_printed_as_text() {
     project.run("anna", &["--version"]).success();
     project.run("anna", &["people"]).code(2);
 }
+
+/// The values that the help of `command` lists for its argument `id`.
+fn listed(command: &str, id: &str) -> Vec<String> {
+    let cli = dossier::cli::Cli::command();
+    let command = cli.find_subcommand(command).expect("the command");
+    // `tool` has the option on its subcommand `add`.
+    let command = command.find_subcommand("add").unwrap_or(command);
+    let arg = command
+        .get_arguments()
+        .find(|arg| arg.get_id() == id)
+        .expect("the argument");
+    let names = arg.get_value_names().expect("a value name");
+    let values: Vec<String> = names[0].split('|').map(str::to_string).collect();
+    assert!(values.len() > 1, "{id}: {values:?}");
+    values
+}
+
+#[test]
+fn every_listed_value_is_a_value_the_command_takes() {
+    let learn = [
+        "learn",
+        "x",
+        "--valid-for",
+        "v",
+        "--evidence",
+        "e",
+        "--confidence",
+    ];
+    let tool = [
+        "tool",
+        "add",
+        "--title",
+        "t",
+        "--section",
+        "Purpose=p",
+        "--type",
+    ];
+    let cases: [(&str, &str, &[&str]); 5] = [
+        ("learn", "confidence", &learn),
+        ("tool", "tool_type", &tool),
+        ("link", "as_type", &["link", "FND-001", "FND-002", "--as"]),
+        ("promote", "as_kind", &["promote", "FND-001", "--as"]),
+        (
+            "received",
+            "role",
+            &["received", "a.md", "--from", "x", "--task", "T-1", "--role"],
+        ),
+    ];
+    for (command, id, args) in cases {
+        // What the command says about a value, with the value itself taken out.
+        let answer = |value: &str| {
+            let project = Project::new();
+            project.write("a.md", "invented\n");
+            project.stdout("anna", &["found", "One."]);
+            project.stdout("anna", &["found", "Two."]);
+            let mut args = args.to_vec();
+            args.push(value);
+            let output = project.run("anna", &args).get_output().clone();
+            let text = String::from_utf8_lossy(&output.stderr).replace(value, "VALUE");
+            assert!(!text.contains("; usage: "), "{args:?}: {text}");
+            text
+        };
+        let refused = answer("nonsense");
+        assert!(!refused.is_empty(), "{command} takes any value");
+        for value in listed(command, id) {
+            assert_ne!(answer(&value), refused, "{command}: {value}");
+        }
+    }
+}

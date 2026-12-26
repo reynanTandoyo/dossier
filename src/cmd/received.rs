@@ -50,7 +50,7 @@ pub struct Args {
     #[arg(long)]
     pub task: Option<String>,
     /// The role of the files on the task: description or reference (default: reference)
-    #[arg(long, value_name = "role")]
+    #[arg(long, value_name = "description|reference")]
     pub role: Option<String>,
     /// A note on what was received
     #[arg(long)]

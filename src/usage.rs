@@ -5,9 +5,15 @@
 use crate::cli::Cli;
 use clap::CommandFactory;
 
-/// One line: the cause, a similar name if clap knows one, the usage and where the help is.
-/// `command` is the command of the line, None when it holds none.
-pub fn line(error: &clap::Error, command: Option<&str>) -> String {
+/// The commands whose entry must name a topic when an LLM writes it (R-TOPIC-3) and that have an
+/// argument clap requires.
+const NEEDS_TOPIC: [&str; 6] = ["decide", "assume", "found", "learn", "howto", "problem"];
+
+/// One line: the cause, a similar name if clap knows one, the usage and where the help is. When a
+/// required argument is missing it also names what only an LLM must add (R-OUT-9), so that the next
+/// try is not refused for that. `command` is the command of the line, None when it holds none;
+/// `args` are the words of the line (`args[0]` is the program).
+pub fn line(error: &clap::Error, command: Option<&str>, args: &[String]) -> String {
     let text = error.to_string();
     let mut line = cause(&text);
     if let Some(tip) = text
@@ -21,12 +27,37 @@ pub fn line(error: &clap::Error, command: Option<&str>) -> String {
         let usage = usage.trim().replacen("dossier.exe", "dossier", 1);
         line.push_str(&format!("; usage: {usage}"));
     }
+    if let Some(command) = command
+        && error.kind() == clap::error::ErrorKind::MissingRequiredArgument
+    {
+        let needed = llm_needs(command, args);
+        if !needed.is_empty() {
+            line.push_str(&format!("; an LLM also needs {}", needed.join(" ")));
+        }
+    }
     let help = match command {
         Some(command) => format!("dossier {command} --help"),
         None => "dossier --help".to_string(),
     };
     line.push_str(&format!("; help: {help}"));
     line
+}
+
+/// The options that `command` needs from an LLM and that the line does not have.
+fn llm_needs(command: &str, args: &[String]) -> Vec<&'static str> {
+    let has = |option: &str| {
+        args.iter()
+            .take_while(|word| *word != "--")
+            .any(|word| word.split('=').next() == Some(option))
+    };
+    let mut needed = Vec::new();
+    if command == "decide" && !has("--said-by") {
+        needed.push("--said-by <PERSON>");
+    }
+    if NEEDS_TOPIC.contains(&command) && !has("--topic") {
+        needed.push("--topic <TOPIC>");
+    }
+    needed
 }
 
 /// What was wrong: the lines before the first blank one, as one line. The list of all commands
@@ -95,7 +126,7 @@ mod tests {
     fn message(args: &[&str]) -> String {
         let args = words(args);
         let error = Cli::try_parse_from(&args).expect_err("a line that cannot be read");
-        let text = line(&error, command_name(&args).as_deref());
+        let text = line(&error, command_name(&args).as_deref(), &args);
         assert!(!text.contains(['\n', '\r']), "more than one line: {text:?}");
         text
     }
@@ -105,7 +136,40 @@ mod tests {
         assert_eq!(
             message(&["decide", "x"]),
             "the following required arguments were not provided: --reason <REASON>; \
-             usage: dossier decide --reason <REASON> <DECISION>; help: dossier decide --help"
+             usage: dossier decide --reason <REASON> <DECISION>; \
+             an LLM also needs --said-by <PERSON> --topic <TOPIC>; help: dossier decide --help"
+        );
+    }
+
+    #[test]
+    fn what_an_llm_must_add_is_named_unless_the_line_has_it() {
+        let text = message(&["decide", "x", "--topic", "rig"]);
+        assert!(
+            text.contains("; an LLM also needs --said-by <PERSON>; help"),
+            "{text}"
+        );
+        let text = message(&["decide", "x", "--topic=rig", "--said-by", "anna"]);
+        assert!(!text.contains("an LLM"), "{text}");
+        let text = message(&["learn", "x"]);
+        assert!(
+            text.contains("; an LLM also needs --topic <TOPIC>; help"),
+            "{text}"
+        );
+        let text = message(&["link", "DEC-001"]);
+        assert!(!text.contains("an LLM"), "{text}");
+        let text = message(&["decide", "x", "--no-such-option"]);
+        assert!(!text.contains("an LLM"), "{text}");
+    }
+
+    #[test]
+    fn an_option_with_fixed_values_names_them() {
+        let text = message(&["learn", "x"]);
+        let values = "--confidence <measured|simulated|experience|guess>";
+        assert_eq!(text.matches(values).count(), 2, "{text}");
+        let text = message(&["add"]);
+        assert!(
+            text.contains("<decision|assumption|finding|lesson>"),
+            "{text}"
         );
     }
 

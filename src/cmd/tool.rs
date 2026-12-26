@@ -67,7 +67,7 @@ pub struct AddArgs {
     #[arg(long)]
     pub title: String,
     /// The type of the tool: script, command, software or repo
-    #[arg(long = "type", value_name = "type")]
+    #[arg(long = "type", value_name = "script|command|software|repo")]
     pub tool_type: String,
     /// Where the tool is: a path (a script inside the project folder or an absolute path), a
     /// command name or a URL; optional

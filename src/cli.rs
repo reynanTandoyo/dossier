@@ -210,7 +210,7 @@ pub fn main_exit() -> u8 {
                 return code;
             }
             let command = usage::command_name(&args);
-            let message = usage::line(&error, command.as_deref());
+            let message = usage::line(&error, command.as_deref(), &args);
             return crate::output::emit(
                 command.as_deref().unwrap_or("usage"),
                 usage::wants_json(&args),

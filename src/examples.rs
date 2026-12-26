@@ -23,22 +23,22 @@ pub fn of(command: &str) -> Option<[&'static str; 3]> {
             "dossier add lesson --title 'Tip mesh converges at two million cells' --from notes/lesson.md --field 'confidence=measured' --task T-043",
         ],
         "decide" => [
-            "dossier decide 'Run the last three speedline points transient' --reason 'Steady runs converged where the transient run already showed rotating stall.' --task T-042",
+            "dossier decide 'Run the last three speedline points transient' --reason 'Steady runs converged where the transient run already showed rotating stall.' --task T-042 --topic solver --said-by anna",
             "dossier decide 'Use a finer mesh at the blade tip' --reason 'Tip losses only converge with it.' --rejected 'Keep the coarse mesh: the tip losses are off by 4 percent.' --machine 'axial compressor' --analysis 'steady RANS'",
             "dossier decide 'Run speedline points near stall transient too' --reason 'Steady runs overpredict the stall margin near the limit.' --replaces DEC-012",
         ],
         "found" => [
-            "dossier found 'Halving the time step did not remove the oscillation' --evidence 'Runs 12 and 13, monitor plots in results' --task T-042",
+            "dossier found 'Halving the time step did not remove the oscillation' --evidence 'Runs 12 and 13, monitor plots in results' --task T-042 --topic solver",
             "dossier found 'Mesh refinement at the tip changed nothing' --evidence 'Runs 14 to 16' --dead-end --task T-042",
             "dossier found 'Residual rises again after 40 iterations' --evidence 'Run 21, residual plot' --later --software 'ExampleSolver 2406'",
         ],
         "learn" => [
-            "dossier learn 'Steady mixing-plane runs overpredict stall margin near the stability limit' --valid-for 'Transonic front stages, tip Mach number above 1.1' --evidence 'Steady and transient speedlines, report section 4.2' --confidence simulated --task T-042",
+            "dossier learn 'Steady mixing-plane runs overpredict stall margin near the stability limit' --valid-for 'Transonic front stages, tip Mach number above 1.1' --evidence 'Steady and transient speedlines, report section 4.2' --confidence simulated --task T-042 --topic solver",
             "dossier learn --valid-for 'ExampleSolver 2406 restarts' --evidence 'Runs 31 and 32' --confidence measured -- '--restart keeps the residual history only with the same partitioning'",
             "dossier learn 'Steady mixing-plane runs overpredict stall margin' --valid-for 'Transonic front stages, tip Mach number above 1.1' --evidence 'Report section 4.2 and rig report 3' --confidence measured --update LES-004",
         ],
         "assume" => [
-            "dossier assume 'The inlet profile is uniform over the span' --reason 'No measured profile was delivered'",
+            "dossier assume 'The inlet profile is uniform over the span' --reason 'No measured profile was delivered' --topic rig",
             "dossier assume 'The working fluid behaves as air' --reason 'Its gas composition was not measured' --affects 'T-042, T-043' --task T-040",
             "dossier assume 'The wall roughness is the value of the datasheet' --reason 'The rig surface was not measured' --machine 'axial compressor' --tags rig",
         ],

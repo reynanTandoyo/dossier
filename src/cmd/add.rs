@@ -28,6 +28,7 @@ const TOOL_OWNED: [&str; 8] = [
 #[derive(clap::Args, Debug)]
 pub struct Args {
     /// The kind of the entry: decision, assumption, finding or lesson
+    #[arg(value_name = "decision|assumption|finding|lesson")]
     pub kind: String,
     /// The title of the entry
     #[arg(long)]

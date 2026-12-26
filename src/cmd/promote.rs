@@ -52,7 +52,7 @@ pub struct Args {
     pub id: String,
     /// The kind of the team copy: lesson or howto (default: the entry's own kind; a finding
     /// becomes a lesson; an investigation needs it)
-    #[arg(long = "as", value_name = "KIND")]
+    #[arg(long = "as", value_name = "lesson|howto")]
     pub as_kind: Option<String>,
 }
 

@@ -26,7 +26,7 @@ pub struct Args {
     /// The type of the link: refines (the first entry narrows the second), contradicts, or distinct
     /// (the two look alike but are not the same; `sweep` stops listing the pair, D65); without it a
     /// plain related link (R-WRITE-9)
-    #[arg(long = "as", value_name = "TYPE")]
+    #[arg(long = "as", value_name = "refines|contradicts|distinct")]
     pub as_type: Option<String>,
 }
 
