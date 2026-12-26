@@ -15073,6 +15073,7 @@
   4. In the table of `after` in the same section, change the text of `Done(id)` to the short text: line 1 `<id> is done: <title>. Recorded for it: <IDs, or nothing yet>`; line 2 `Something learned that would change a later project? dossier learn "<statement>" --valid-for "<text>" --evidence "<text>" --confidence <measured|simulated|experience|guess> --task <id>`; line 3 `Something that did not work? dossier found --dead-end "<what was tried and what happened>" --task <id>`; line 4 `Task text and drafting rules: dossier review-task <id>`; then the usage reminder and the open investigations as before.
 - accept: Both documents describe the reading of the command, the folder and the four lines.
 - verify: git grep -q shellcmd::commands -- docs/design.md && git grep -q here-string -- docs/requirements.md
+- verified: 2026-12-26
 - commit: 070a6e4
 - by: Reynan Henry Tandoyo
 - note (2026-12-26, sonnet-planner): added
@@ -15081,7 +15082,7 @@
 
 ### T-725 · shellcmd.rs: the simple commands of a command text, without heredocs, quoted text and comments
 - status: done
-- owner: sonnet-planner
+- owner: phase
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-719
 - why: The hook cuts the text at every line break and separator, also inside heredocs and quotes, so example text counts as a command.
@@ -15098,12 +15099,15 @@
   6. The function never fails and never panics: an open quote ends with the text. Unit tests for each rule, for non-ASCII text, for CRLF line breaks and for an empty text.
 - accept: Text in a heredoc, a here-string, quotes or a comment gives no command of its own; real commands before and after it are found.
 - verify: cargo test --all-features --lib shellcmd::
+- attempts: 1
+- verified: 2026-12-26
 - commit: cfb1709
-- by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
 - note (2026-12-26, sonnet-planner): added
 - note (2026-12-26, sonnet-planner): verify deferred
 - note (2026-12-26, sonnet-planner): done — The program tells commands that are run from text that only mentions one.
+- note (2026-12-26, phase): stuck — verify failed after done: shellcmd::tests::a_here_word_and_a_shift_open_no_heredoc | test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 1167 filtered out; finished in 0.00s | error: test failed, to rerun pass `--lib`
+- note (2026-12-26, phase): done — verify passed again after give-back
 
 ### T-726 · after: react only to a todo command that ran, in the folder it ran in
 - status: done
@@ -15123,6 +15127,7 @@
   5. tests/cmd_after.rs: no output for a claim inside a heredoc followed by another command, inside a quoted text of several lines, inside `git commit -m "$(cat <<'EOF' ...)"`, inside a PowerShell here-string, and after `cd` to a folder without a dossier; the brief of the other project after `cd <other project> && todo claim T-001`; the brief as before after a real claim that follows a heredoc.
 - accept: The three examples of issue #12 print nothing, and a real claim prints the brief as before.
 - verify: cargo test --all-features --test cmd_after
+- verified: 2026-12-26
 - commit: eee624f
 - by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
@@ -15147,6 +15152,7 @@
   4. tests/cmd_after.rs: change the test of a finished task; test that the text has at most four lines without reminders, names the recorded entries, and holds none of `review_task::RULES`.
 - accept: After todo done the hook prints at most four lines and the reminders that apply; dossier review-task prints the full text as before.
 - verify: cargo test --all-features --test cmd_after --test cmd_review_task
+- verified: 2026-12-26
 - commit: e435619
 - by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
@@ -15169,6 +15175,7 @@
   3. In docs/design.md section 25.2 add the signatures: `pub struct Asked<'a> { pub query: &'a Query, pub tasks: &'a [String], pub code: &'a [String] }`, `pub fn fits(item: &Item, asked: &Asked, index: &select::Index) -> Option<String>` (the reason without brackets), `pub fn fitting<'a>(items: &[&'a Item], asked: &Asked, index: &select::Index, limit: usize) -> Vec<(&'a Item, String)>` (entries with the same code or task first, then by score, ties as in select::ranked), and in select.rs `pub fn alike(item: &Item, query: &Query, index: &Index) -> bool` and `pub fn index_for(items: &[&Item], query: &Query) -> Index`. `ruled::lines` takes `asked` and `index` in place of `query`.
 - accept: Both documents say when a ruled-out entry is shown and give the signatures.
 - verify: git grep -q R-RULED-4 -- docs/requirements.md && git grep -q ruled::fitting -- docs/design.md
+- verified: 2026-12-26
 - commit: 2f8a7b5
 - by: Reynan Henry Tandoyo
 - note (2026-12-26, sonnet-planner): added
@@ -15192,6 +15199,7 @@
   4. Unit tests: each reason, the order of the reasons, no reason for one accidental word in a long query, the order of `fitting`, the limit, an empty query.
 - accept: An entry that shares only one accidental word with the text does not fit; one that shares code, task, topic, tag or enough words does, with the right reason.
 - verify: cargo test --all-features --lib ruled:: ; if ($?) { cargo test --all-features --lib select:: }
+- verified: 2026-12-26
 - commit: cee0279
 - by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
@@ -15201,7 +15209,7 @@
 
 ### T-730 · decide shows only ruled-out entries that fit, with the reason
 - status: done
-- owner: sonnet-planner
+- owner: phase
 - priority: P1 · difficulty: 2 · type: bug
 - milestone: T-720
 - why: decide showed three unrelated dead ends for a decision about airports.
@@ -15216,16 +15224,19 @@
   4. Try it on this repository without writing: `dossier decide "Airports with frequent weather changes are written first on the arrivals board" --reason r --said-by reyna --besides --topic team --dry-run` must show no `ruled out:` line (with 1.10.2 it shows FND-016).
 - accept: The example above shows no ruled-out line, and one that fits is shown with its reason.
 - verify: cargo test --all-features --test cmd_decide_related --test cmd_decide
+- attempts: 1
+- verified: 2026-12-26
 - commit: ec0a826
-- by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
 - note (2026-12-26, sonnet-planner): added
 - note (2026-12-26, sonnet-planner): verify deferred
 - note (2026-12-26, sonnet-planner): done — Recording a decision shows an old dead end only when it has something to do with it.
+- note (2026-12-26, phase): stuck — verify failed after done: said_by_a_name_that_is_not_a_person_is_refused_and_nothing_is_written | test result: FAILED. 29 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s | error: test failed, to rerun pass `--test cmd_decide`
+- note (2026-12-26, phase): done — verify passed again after give-back
 
 ### T-731 · brief --task shows only dead ends that fit the task, with the reason
 - status: done
-- owner: sonnet-planner
+- owner: phase
 - priority: P1 · difficulty: 2 · type: bug
 - milestone: T-720
 - why: The block Dead ends after todo claim showed the same kind of unrelated entries.
@@ -15240,12 +15251,15 @@
   4. Tests: a dead end that shares only an accidental word is nowhere in the brief; one with the same code, milestone or topic is under Dead ends with its reason. Update the tests of dead ends that exist.
 - accept: The brief of a task names no dead end that does not fit, and says why it names the others.
 - verify: cargo test --all-features --lib brief_task:: ; if ($?) { cargo test --all-features --test cmd_brief --test cmd_after }
+- attempts: 1
+- verified: 2026-12-26
 - commit: b34a458
-- by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
 - note (2026-12-26, sonnet-planner): added
 - note (2026-12-26, sonnet-planner): verify deferred
 - note (2026-12-26, sonnet-planner): done — The help for a claimed task lists only dead ends that have something to do with it.
+- note (2026-12-26, phase): stuck — verify failed after done: brief_task::tests::brief_task_gives_the_files_dead_ends_pictures_and_code_of_the_task | test result: FAILED. 28 passed; 2 failed; 0 ignored; 0 measured; 1148 filtered out; finished in 1.40s | error: test failed, to rerun pass `--lib`
+- note (2026-12-26, phase): done — verify passed again after give-back
 
 ### T-732 · Rules and design: everything that is missing is named in one refusal
 - status: done
@@ -15262,6 +15276,7 @@
   3. In the same section give an example of the refusal of `decide`: `missing: --said-by <person>, --topic <one of entries, search>, --replaces <ID> or --besides (related decisions below)`.
 - accept: Both documents describe the one refusal and the signature.
 - verify: git grep -q R-OUT-9 -- docs/requirements.md && git grep -q 'struct Missing' -- docs/design.md
+- verified: 2026-12-26
 - commit: e6b777f
 - by: Reynan Henry Tandoyo
 - note (2026-12-26, sonnet-planner): added
@@ -15270,7 +15285,7 @@
 
 ### T-733 · decide names --said-by, --topic and --replaces or --besides in one refusal
 - status: done
-- owner: sonnet-planner
+- owner: phase
 - priority: P1 · difficulty: 2 · type: feature
 - milestone: T-721
 - why: An LLM had to send the same decision four times, and the related entries were looked for before the topic was known.
@@ -15285,13 +15300,16 @@
   4. Tests: all three missing gives one refusal with all three, and the command with them added is accepted; each one alone; an unknown topic and an unknown person together; nothing is written on a refusal; the first and the last line each name every option; a line of a batch gives the same text.
 - accept: The decision of issue #8 is accepted at the second try, and nothing is written before.
 - verify: cargo test --all-features --test cmd_decide --test cmd_decide_related --test cmd_batch
+- attempts: 1
+- verified: 2026-12-26
 - commit: 26210c1
-- by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
 - note (2026-12-26, sonnet-planner): added
 - note (2026-12-26, sonnet-planner): files added: docs/design.md, docs/requirements.md — The text of the refusal was adjusted in the rules: one line when nothing is listed.
 - note (2026-12-26, sonnet-planner): verify deferred
 - note (2026-12-26, sonnet-planner): done — A decision that lacks several options is refused once, with all of them named.
+- note (2026-12-26, phase): stuck — verify failed after done: said_by_a_name_that_is_not_a_person_is_refused_and_nothing_is_written | test result: FAILED. 29 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s | error: test failed, to rerun pass `--test cmd_decide`
+- note (2026-12-26, phase): done — verify passed again after give-back
 
 ### T-734 · Usage and examples show the allowed values and what an LLM must add
 - status: done
@@ -15310,6 +15328,7 @@
   4. Tests: `learn "x"` names the four values; for each option above, a value that the name lists is accepted, so the list cannot become wrong; `decide "x"` names `--reason`, `--said-by` and `--topic`. Update the exact texts in the unit tests of usage.rs.
 - accept: dossier learn without --confidence shows measured, simulated, experience and guess in the message.
 - verify: cargo test --all-features --lib usage:: ; if ($?) { cargo test --all-features --test cmd_usage --test cmd_help --test cmd_learn }
+- verified: 2026-12-26
 - commit: edb7c60
 - by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
@@ -15336,6 +15355,7 @@
   5. Tests: assume with `--code` (backslashes, several pointers, `::name`, blank); `which <path> --binding` and the first edit through `guard` show the assumption with its text; after `refute` they do not.
 - accept: The command of issue #10 is accepted, and the first edit of src/model.rs shows the assumption.
 - verify: cargo test --all-features --test cmd_assume --test cmd_which --test cmd_guard
+- verified: 2026-12-26
 - commit: 85b4c9f
 - by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
@@ -15360,6 +15380,7 @@
   5. Tests: no description of a command or of a command below it (such as `people add`) starts with 'The arguments of'; each command of `command()` stands in COMMANDS and in exactly one group; `dossier --help` and `dossier help` print the same list; `dossier decide --help` starts with 'Records a decision'. A batch of 1,000 lines takes no longer than before: build the command once per run.
 - accept: dossier --help shows eight groups with a description for each of the 98 commands, and the test fails when a new command has none.
 - verify: cargo test --all-features --test cmd_help --test cmd_usage --test cmd_schema --test cmd_batch
+- verified: 2026-12-26
 - commit: 50c1494
 - by: Reynan Henry Tandoyo
 - final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
