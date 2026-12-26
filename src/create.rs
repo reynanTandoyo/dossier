@@ -23,6 +23,50 @@ pub struct New {
     pub draft: bool,
 }
 
+/// An option that a command still needs before `create` accepts its entry (R-OUT-9).
+pub struct Missing {
+    /// The option with what it takes, such as `--said-by <person>`.
+    pub option: String,
+    /// The code `create` refuses the entry with.
+    pub code: Code,
+}
+
+/// What `create` would refuse because an option is missing or names something unknown, all at once,
+/// for an entry that an LLM writes: `--said-by <person>` for a decision, and `--topic <one of …>`
+/// when the project has topics. For a name that is not in the settings the option ends with
+/// ` ("x" is not one)`. Empty for a person, whose entries need neither.
+pub fn missing(ctx: &Ctx, who: &Who, new: &New) -> Vec<Missing> {
+    let mut found = Vec::new();
+    if !who.is_llm {
+        return found;
+    }
+    let draft = new.draft || ctx.from_document.is_some();
+    match said_by(new) {
+        None if new.kind == Kind::Decision && !draft => found.push(Missing {
+            option: "--said-by <person who decided it>".to_string(),
+            code: Code::NeedsPerson,
+        }),
+        Some(name) if !names::is_known(&ctx.cfg, name) => found.push(Missing {
+            option: format!("--said-by <person who decided it> (\"{name}\" is not one)"),
+            code: Code::UnknownName,
+        }),
+        _ => {}
+    }
+    let topics = ctx.cfg.topics.join(", ");
+    if let Some(topic) = unknown_topic(ctx, new) {
+        found.push(Missing {
+            option: format!("--topic <one of {topics}> (\"{topic}\" is not one)"),
+            code: Code::Usage,
+        });
+    } else if lacks_topic(ctx, who, new) {
+        found.push(Missing {
+            option: format!("--topic <one of {topics}>"),
+            code: Code::Refused,
+        });
+    }
+    found
+}
+
 /// The fields the tool writes itself. A command's field with one of these keys is left out.
 const TOOL_OWNED: [&str; 10] = [
     "status",
@@ -283,31 +327,16 @@ fn named_topics(new: &New) -> Vec<&str> {
 /// entry of a kind that needs a topic, not written from a document, must name one: Code::Refused.
 fn check_topics(ctx: &Ctx, who: &Who, new: &New) -> Result<()> {
     let topics = &ctx.cfg.topics;
-    if topics.is_empty() {
-        return Ok(());
+    if let Some(topic) = unknown_topic(ctx, new) {
+        return Err(Error::new(
+            Code::Usage,
+            format!(
+                "unknown topic {topic}; the topics of this project: {} (dossier topics)",
+                topics.join(", ")
+            ),
+        ));
     }
-    let named = named_topics(new);
-    for topic in &named {
-        if !topics.iter().any(|known| known.eq_ignore_ascii_case(topic)) {
-            return Err(Error::new(
-                Code::Usage,
-                format!(
-                    "unknown topic {topic}; the topics of this project: {} (dossier topics)",
-                    topics.join(", ")
-                ),
-            ));
-        }
-    }
-    let needs_topic = matches!(
-        new.kind,
-        Kind::Decision
-            | Kind::Assumption
-            | Kind::Finding
-            | Kind::Lesson
-            | Kind::Howto
-            | Kind::Investigation
-    );
-    if who.is_llm && ctx.from_document.is_none() && needs_topic && named.is_empty() {
+    if lacks_topic(ctx, who, new) {
         return Err(Error::new(
             Code::Refused,
             format!(
@@ -317,6 +346,38 @@ fn check_topics(ctx: &Ctx, who: &Who, new: &New) -> Result<()> {
         ));
     }
     Ok(())
+}
+
+/// The first topic of the entry that is not in the project's list; None when the project has no
+/// list.
+fn unknown_topic(ctx: &Ctx, new: &New) -> Option<String> {
+    let topics = &ctx.cfg.topics;
+    if topics.is_empty() {
+        return None;
+    }
+    named_topics(new)
+        .into_iter()
+        .find(|topic| !topics.iter().any(|known| known.eq_ignore_ascii_case(topic)))
+        .map(str::to_string)
+}
+
+/// Whether the entry must name a topic and names none (R-TOPIC-3): an LLM writes it, not from a
+/// document, the project has topics, and the kind is one of those that need one.
+fn lacks_topic(ctx: &Ctx, who: &Who, new: &New) -> bool {
+    let needs_topic = matches!(
+        new.kind,
+        Kind::Decision
+            | Kind::Assumption
+            | Kind::Finding
+            | Kind::Lesson
+            | Kind::Howto
+            | Kind::Investigation
+    );
+    who.is_llm
+        && ctx.from_document.is_none()
+        && needs_topic
+        && !ctx.cfg.topics.is_empty()
+        && named_topics(new).is_empty()
 }
 
 /// Code::MissingField when the entry text cannot be approved: every problem of rules::problems,

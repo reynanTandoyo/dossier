@@ -5,11 +5,12 @@
 //! that share tags or title words with it, by word stems and rare words (select::top). An LLM
 //! must say how the new decision stands to them: `--replaces <ID>` supersedes one of them in the
 //! same step, `--besides` says that it stands next to them. Without either, the LLM's decision is
-//! refused and the related decisions are listed. A person is only warned (R-CTX-13).
+//! refused and the related decisions are listed. A person is only warned (R-CTX-13). The refusal
+//! names everything the decision still needs at once (R-OUT-9).
 
 use crate::cli::Global;
 use crate::config::Config;
-use crate::create::{self, New};
+use crate::create::{self, Missing, New};
 use crate::ctx::Ctx;
 use crate::entry::{Entry, Kind, Status};
 use crate::error::{Code, Error, Result};
@@ -121,12 +122,20 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
             args,
         );
 
-        // An LLM names the person who decided it; without one, create refuses the decision
-        // itself, so the related decisions are only asked about for a decision that could be
-        // recorded. Ruled-out entries alone never refuse.
-        let llm_with_said_by = who.is_llm && non_empty(args.said_by.as_deref()).is_some();
-        if llm_with_said_by && !related.is_empty() && replaced.is_none() && !args.besides {
-            return Err(Error::new(Code::Refused, refusal(&related, &ruled_out)));
+        // Everything an LLM's decision still needs is named at once (R-OUT-9). Ruled-out entries
+        // alone never refuse.
+        let mut missing = create::missing(tx.ctx(), &who, &new);
+        if who.is_llm && !related.is_empty() && replaced.is_none() && !args.besides {
+            missing.push(Missing {
+                option: "--replaces <ID> or --besides".to_string(),
+                code: Code::Refused,
+            });
+        }
+        if let Some(first) = missing.first() {
+            return Err(Error::new(
+                first.code,
+                refusal(&missing, &related, &ruled_out),
+            ));
         }
 
         let replaced_id = replaced.as_ref().map(|old| old.entry.id());
@@ -397,13 +406,20 @@ fn close_replaced(tx: &mut Tx, old: Item, new_id: &str, who: &Who) -> String {
     format!("{old_id}: superseded by {new_id}")
 }
 
-/// The refusal of an LLM's decision that stands next to related ones: the related decisions, then
-/// the ruled-out lines (R-RULED-2), then what the LLM must state.
-fn refusal(related: &[(String, String)], ruled_out: &[String]) -> String {
-    let mut lines = vec!["related decisions in force:".to_string()];
-    lines.extend(related.iter().map(|(id, title)| format!("{id} {title}")));
+/// The refusal of an LLM's decision (R-OUT-9): every option it still needs, then the related
+/// decisions and the ruled-out lines (R-RULED-2). When there are any, a last line names the options
+/// again, for a reader who sees only the end of the output.
+fn refusal(missing: &[Missing], related: &[(String, String)], ruled_out: &[String]) -> String {
+    let options: Vec<&str> = missing.iter().map(|one| one.option.as_str()).collect();
+    let mut lines = vec![format!("missing: {}", options.join(", "))];
+    if !related.is_empty() {
+        lines.push("related decisions in force:".to_string());
+        lines.extend(related.iter().map(|(id, title)| format!("{id} {title}")));
+    }
     lines.extend(ruled_out.iter().cloned());
-    lines.push("state --replaces <ID> or --besides".to_string());
+    if lines.len() > 1 {
+        lines.push(format!("run it again with {}", options.join(", ")));
+    }
     lines.join("\n")
 }
 

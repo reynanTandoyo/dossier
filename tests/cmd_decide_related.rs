@@ -61,7 +61,8 @@ fn an_llm_decision_next_to_a_related_one_is_refused_and_names_it() {
         .stderr(contains(
             "DEC-001 Use the transient runs for the speedline.",
         ))
-        .stderr(contains("state --replaces <ID> or --besides"));
+        .stderr(contains("error: missing: --replaces <ID> or --besides\n"))
+        .stderr(contains("run it again with --replaces <ID> or --besides\n"));
     assert_eq!(decision_count(&project), 1, "nothing was written");
 
     // The refusal gave no number out: the next decision is DEC-002.
@@ -464,4 +465,72 @@ fn a_ruled_out_entry_with_a_similar_text_is_shown() {
         .success()
         .stderr(contains("ruled out: FND-001"))
         .stderr(contains("(similar text)"));
+}
+
+/// The lines of the refusal of SECOND, run by an LLM with these further options.
+fn refusal_of(project: &Project, options: &[&str]) -> Vec<String> {
+    let mut args = vec!["decide", SECOND, "--reason", "Steady runs converged."];
+    args.extend_from_slice(options);
+    let output = project
+        .run("anna-claude", &args)
+        .code(1)
+        .get_output()
+        .clone();
+    assert!(output.stdout.is_empty(), "{options:?}: output on stdout");
+    String::from_utf8(output.stderr)
+        .expect("UTF-8")
+        .lines()
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn everything_an_llm_decision_needs_is_named_in_one_refusal() {
+    let project = Project::new();
+    decide_first(&project);
+    for topic in ["pumps", "rig"] {
+        project.stdout("anna", &["topics", "add", topic]);
+    }
+
+    let all = "--said-by <person who decided it>, --topic <one of pumps, rig>, \
+               --replaces <ID> or --besides";
+    assert_eq!(
+        refusal_of(&project, &[]),
+        [
+            format!("error: missing: {all}"),
+            "related decisions in force:".to_string(),
+            format!("DEC-001 {FIRST}"),
+            format!("run it again with {all}"),
+        ]
+    );
+    assert_eq!(
+        refusal_of(&project, &["--besides"])[0],
+        "error: missing: --said-by <person who decided it>, --topic <one of pumps, rig>"
+    );
+    assert_eq!(
+        refusal_of(&project, &["--topic", "rig", "--said-by", "anna"])[0],
+        "error: missing: --replaces <ID> or --besides"
+    );
+    assert_eq!(
+        decision_count(&project),
+        1,
+        "nothing was written by a refusal"
+    );
+
+    // With everything the first refusal named, the second try is accepted.
+    let output = project.stdout(
+        "anna-claude",
+        &[
+            "decide",
+            SECOND,
+            "--reason",
+            "Steady runs converged.",
+            "--said-by",
+            "anna",
+            "--topic",
+            "rig",
+            "--besides",
+        ],
+    );
+    assert_eq!(output, "DEC-002: added (approved)\n");
 }

@@ -1474,8 +1474,8 @@ depend on which of the two a command was typed on.
 - **R-OUT-9 MUST** A command names everything that is missing in one refusal. `decide` run by an
   LLM checks `--said-by`, `--topic` and `--replaces` or `--besides` together: the first line is
   `missing: <each option with what it takes>`, then come the related decisions and the ruled-out
-  entries (R-CTX-13, R-RULED-2), and the last line is `run it again with <the options>`, so that
-  a reader of the first or of the last line knows what to add. An option that takes one of a few
+  entries (R-CTX-13, R-RULED-2), if any, and then a last line `run it again with <the options>`,
+  so that a reader of the first or of the last line knows what to add. An option that takes one of a few
   fixed values shows them: `--confidence <measured|simulated|experience|guess>`. When a required
   option is missing in a command whose entry needs a topic from an LLM (R-TOPIC-3), the message
   also names `--topic`, and for `decide` `--said-by`.

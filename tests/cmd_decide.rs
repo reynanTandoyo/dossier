@@ -534,8 +534,7 @@ fn an_llm_decision_without_a_topic_is_refused_when_the_project_has_topics() {
             ],
         )
         .code(1)
-        .stderr(contains("names its topic"))
-        .stderr(contains("pumps, rig"));
+        .stderr("error: missing: --topic <one of pumps, rig>\n");
     assert!(no_decision_written(&project));
 }
 

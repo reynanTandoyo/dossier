@@ -1974,8 +1974,8 @@ command needs, so an unknown option and a missing one are both in the line.
 /// An option that a command still needs before `create` accepts its entry.
 pub struct Missing { pub option: String, pub code: Code }
 /// What `create` would refuse because an option is missing or names something unknown:
-/// `--said-by <person>` (an LLM's decision) and `--topic <one of a, b, c>` (an LLM's entry). For a
-/// name that is not in the settings the option ends with ` ("x" is not one)`.
+/// `--said-by <person who decided it>` (an LLM's decision) and `--topic <one of a, b, c>` (an LLM's
+/// entry). For a name that is not in the settings the option ends with ` ("x" is not one)`.
 pub fn missing(ctx: &Ctx, who: &Who, new: &New) -> Vec<Missing>;
 
 // usage.rs
@@ -1988,11 +1988,13 @@ pub fn line(error: &clap::Error, command: Option<&str>, args: &[String]) -> Stri
 written, with the code of the first missing option:
 
 ```text
-missing: --said-by <person>, --topic <one of entries, search>, --replaces <ID> or --besides
+missing: --said-by <person who decided it>, --topic <one of entries, search>, --replaces <ID> or --besides
 related decisions in force:
 DEC-012 Pumps are balanced on site
-run it again with --said-by, --topic and --replaces <ID> or --besides
+run it again with --said-by <person who decided it>, --topic <one of entries, search>, --replaces <ID> or --besides
 ```
+
+With no related decision and no ruled-out entry the first line stands alone.
 
 `usage::line` adds `; an LLM also needs --topic <TOPIC>` (for `decide` also
 `--said-by <PERSON>`) when a required argument is missing and the line does not have the option.
