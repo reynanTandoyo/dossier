@@ -1772,9 +1772,9 @@ pub fn lines(items: &[&Item], asked: &Asked, index: &Index, limit: usize) -> Vec
 // select.rs
 /// The index of these items for this query: its stems and tags only.
 pub fn index_for(items: &[&Item], query: &Query) -> Index;
-/// True when the item is alike in its words: its points from the query's words, without the tags
-/// of the query, reach a third of the sum of their weights, where a stem that no entry of the
-/// index holds weighs as much as one that a single entry holds.
+/// True when the item is alike in its words: the query's stems that it holds make up a third of the
+/// weight of all of them, where a stem that no entry of the index holds weighs as much as one that a
+/// single entry holds; or the query holds at least two and at least half of its title's stems.
 pub fn alike(item: &Item, query: &Query, index: &Index) -> bool;
 ```
 

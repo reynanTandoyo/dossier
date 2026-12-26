@@ -435,10 +435,11 @@ with a *Rejected* section. Such an entry may say when to look at it again (D59).
 - **R-RULED-4 MUST** `decide` and the dead ends of `brief --task` show a ruled-out entry only when
   it fits what is asked for, and its line ends with the first of these reasons that holds:
   `(same code: <pointer>)`, `(same task: <ID>)` (in a brief also a milestone above the task),
-  `(similar text)`, `(same topic: <topic>)` or `(same tag: <tag>)`. The text is similar when its
-  points from words alone (R-FIND-2) reach a third of the sum of the weights of the words asked
-  for, where a word that no entry holds weighs as much as one that a single entry holds; so one
-  accidental word in a long text is not enough. When nothing fits, nothing is shown.
+  `(similar text)`, `(same topic: <topic>)` or `(same tag: <tag>)`. The text is similar when the
+  words asked for that the entry holds make up a third of the weight (R-FIND-2) of all of them,
+  where a word that no entry holds weighs as much as one that a single entry holds; or when at
+  least two and at least half of the words of the entry's title are asked for. So one accidental
+  word is not enough. When nothing fits, nothing is shown.
 
 ### 5.5 Drafts and approval — DRAFT
 

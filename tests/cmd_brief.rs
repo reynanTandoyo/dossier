@@ -2856,7 +2856,7 @@ fn brief_task_json_items_are_the_entries_printed_in_their_order_with_their_reaso
     // Each item is printed, and the items come in the order of their lines.
     let summaries = [
         "FND-001 · finding · Steady run stalls at low flow",
-        "FND-002 · finding · Speedline time step",
+        "FND-002 · finding · Speedline time step (similar text)",
         "LES-001 · lesson · Speedline stall margin",
     ];
     let places: Vec<usize> = summaries

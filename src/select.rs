@@ -391,21 +391,34 @@ pub fn points(item: &Item, query: &Query, index: &Index) -> u32 {
     weighted_prepared(&kept(item), query, index)
 }
 
-/// True when the item is alike in its words (R-RULED-4): its points from the query's words, without
-/// the tags of the query, reach a third of the sum of their weights, where a stem that no entry of
-/// the index holds weighs as much as one that a single entry holds. `needed` counts such a stem as
-/// 0, so in a small index one accidental word reaches it.
+/// True when the item is alike in its words (R-RULED-4): the query's stems that it holds in its
+/// title, text or tags make up a third of the weight of all of them, where a stem that no entry of
+/// the index holds weighs as much as one that a single entry holds; or the query holds at least two
+/// of its title's stems and at least half of them, so that a long text finds a short entry. Unlike
+/// `needed` it counts what both have in common and no points: a title word gives five points, so
+/// one accidental word would be enough.
 pub fn alike(item: &Item, query: &Query, index: &Index) -> bool {
+    let prepared = kept(item);
     let stems = query_stems(query);
-    let sum: u32 = stems
-        .iter()
-        .map(|stem| match index.stem_weight(stem) {
+    let (mut shared, mut all) = (0, 0);
+    for stem in &stems {
+        let weight = match index.stem_weight(stem) {
             0 => index.weight(1),
             weight => weight,
-        })
-        .sum();
-    let points = score_prepared(&kept(item), &stems, &HashSet::new(), index);
-    points > 0 && points >= sum.div_ceil(3)
+        };
+        all += weight;
+        if prepared.title.contains(stem)
+            || prepared.sections.contains(stem)
+            || prepared.tag_stems.contains(stem)
+        {
+            shared += weight;
+        }
+    }
+    let in_title = stems
+        .iter()
+        .filter(|stem| prepared.title.contains(*stem))
+        .count();
+    (shared > 0 && 3 * shared >= all) || (in_title >= 2 && 2 * in_title >= prepared.title.len())
 }
 
 /// The items of the first `limit` rows of `ranked`.

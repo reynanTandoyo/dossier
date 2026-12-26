@@ -436,6 +436,16 @@ mod tests {
             reason(&entry, &["writing", "files", "airports"], &[], &[], &[]).as_deref(),
             Some("similar text")
         );
+        // One word of a title counts five points in the ranking; here it is still one word.
+        let one = ["parallel", "airports", "weather", "board"];
+        assert_eq!(reason(&entry, &one, &[], &[], &[]), None);
+        // A long text that holds half of the title of a short entry finds it.
+        let mut both = long.to_vec();
+        both.extend(["files", "parallel"]);
+        assert_eq!(
+            reason(&entry, &both, &[], &[], &[]).as_deref(),
+            Some("similar text")
+        );
     }
 
     #[test]
