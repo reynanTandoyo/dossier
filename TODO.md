@@ -1,5 +1,5 @@
 <!-- todo-format: 3 -->
-<!-- todo-tool: 1.11.0 -->
+<!-- todo-tool: 1.12.0 -->
 # dossier
 
 <!-- todo:begin -->
@@ -15411,6 +15411,22 @@
 - by: Reynan Henry Tandoyo
 - note (2026-12-26, sonnet-planner): added
 - note (2026-12-26, sonnet-planner): done — Version 1.11.0 is released for Windows and Linux, installed, and the seven issues are closed.
+
+### T-738 · Tests run through phase test-changed (phase 1.10.0)
+- status: done
+- owner: sonnet-planner
+- priority: P0 · difficulty: 3 · type: chore
+- why: phase 1.10.0 refuses a new cycle unless phase test-changed chooses the tests.
+- summary: The test command of phase is phase test-changed, which runs only the tests a change needs; the own test script is gone.
+- files: phase.toml, scripts/test.sh, AGENTS.md, .claude/skills/phase/SKILL.md, .agents/skills/phase/SKILL.md
+- read: scripts/live-check.sh, tests/perf.rs, .github/workflows/ci.yml
+- accept: phase test-changed --dry-run finds every test, --all passes, --audit reports no MISSED test, and a second --dry-run skips the unchanged ones.
+- verify: phase test-changed --dry-run
+- verified: 2026-12-27
+- commit: 988041b
+- by: Reynan Henry Tandoyo
+- note (2026-12-27, sonnet-planner): added
+- note (2026-12-27, sonnet-planner): done — phase chooses the tests now: all 203 test units are found and pass, and the audit missed none.
 
 ## Questions
 
