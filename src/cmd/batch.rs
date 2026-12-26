@@ -19,12 +19,11 @@
 //! of lines that were done; the lines before it stay written and the lines after it do not run.
 //! A dossier on a server is reached over ssh: the file has to be on the server too.
 
-use crate::cli::{Cli, Command, Global, run_command};
+use crate::cli::{self, Cli, Command, Global, run_command};
 use crate::error::{Code, Error, Result};
 use crate::output::Output;
 use crate::store;
 use crate::usage;
-use clap::Parser;
 use serde_json::json;
 use std::io::Read;
 
@@ -97,7 +96,7 @@ fn refused(command: &Command) -> Option<&'static str> {
 fn parse_line(number: usize, words: &[String], g: &Global) -> Result<Cli> {
     let mut argv = vec!["dossier".to_string()];
     argv.extend(words.iter().cloned());
-    let mut cli = Cli::try_parse_from(&argv).map_err(|error| {
+    let mut cli = cli::parse(&argv).map_err(|error| {
         let message = usage::line(&error, usage::command_name(&argv).as_deref(), &argv);
         Error::new(Code::Usage, format!("line {number}: {message}"))
     })?;

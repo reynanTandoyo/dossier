@@ -4,8 +4,9 @@ use crate::cmd;
 use crate::error::{Code, Error, Result};
 use crate::output::Output;
 use crate::usage;
-use clap::Parser;
+use clap::{CommandFactory, FromArgMatches};
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 /// The global options of every command.
 #[derive(clap::Args, Debug, Clone, Default)]
@@ -32,7 +33,8 @@ pub struct Global {
     pub from_document: Option<String>,
 }
 
-/// The whole command line: the global options and one command.
+/// The whole command line: the global options and one command. Read it with `parse`, which knows the
+/// descriptions of the commands.
 #[derive(clap::Parser, Debug)]
 #[command(name = "dossier", version, disable_help_subcommand = true)]
 pub struct Cli {
@@ -184,6 +186,41 @@ fn gated(check: &Result<Option<String>>, run: impl FnOnce() -> Result<Output>) -
     }
 }
 
+/// What the program is for, the first line of its help.
+const ABOUT: &str = "Keeps what a team learns and decides in its projects";
+
+/// The command line of `Cli`, with the description of each command from cmd::help::COMMANDS and
+/// the commands listed in groups (R-OUT-10). clap alone would take the comment of each `Args`.
+pub fn command() -> clap::Command {
+    static COMMAND: OnceLock<clap::Command> = OnceLock::new();
+    COMMAND
+        .get_or_init(|| {
+            let template = format!(
+                "{{about-with-newline}}\n{{usage-heading}} {{usage}}\n\n{}\n\nOptions:\n{{options}}",
+                cmd::help::grouped()
+            );
+            cmd::help::COMMANDS.iter().fold(
+                Cli::command()
+                    .about(ABOUT)
+                    .long_about(None)
+                    .help_template(template),
+                |cli, (name, description)| {
+                    cli.mut_subcommand(name, |command| {
+                        command.about(*description).long_about(None)
+                    })
+                },
+            )
+        })
+        .clone()
+}
+
+/// Reads a command line (`args[0]` is the program) with `command`.
+pub fn parse(args: &[String]) -> std::result::Result<Cli, clap::Error> {
+    let mut command = command();
+    let matches = command.try_get_matches_from_mut(args)?;
+    Cli::from_arg_matches(&matches).map_err(|error| error.format(&mut command))
+}
+
 /// Runs the program with the process arguments and returns its exit code.
 ///
 /// A command run on a server is forwarded first (`remote::forward::maybe`). A parse error is
@@ -196,7 +233,7 @@ pub fn main_exit() -> u8 {
     if let Some(code) = crate::remote::forward::maybe(&args) {
         return code;
     }
-    let cli = match Cli::try_parse_from(&args) {
+    let cli = match parse(&args) {
         Ok(cli) => cli,
         Err(error) => {
             use clap::error::ErrorKind;

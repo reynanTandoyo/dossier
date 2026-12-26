@@ -2,8 +2,7 @@
 //! (R-OUT-8). clap prints the cause first and a general hint last, over several lines, so a
 //! reader who sees only the last line does not learn what was wrong.
 
-use crate::cli::Cli;
-use clap::CommandFactory;
+use crate::cli;
 
 /// The commands whose entry must name a topic when an LLM writes it (R-TOPIC-3) and that have an
 /// argument clap requires.
@@ -81,7 +80,7 @@ fn cause(text: &str) -> String {
 /// The command of a command line (`args[0]` is the program), without parsing the line: the first
 /// word that names a command and is not an option or the value of a global option.
 pub fn command_name(args: &[String]) -> Option<String> {
-    let cli = Cli::command();
+    let cli = cli::command();
     let takes_value = |word: &str| {
         word.strip_prefix("--").is_some_and(|name| {
             cli.get_arguments()
@@ -113,7 +112,6 @@ pub fn wants_json(args: &[String]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clap::Parser;
 
     fn words(line: &[&str]) -> Vec<String> {
         std::iter::once("dossier")
@@ -125,7 +123,7 @@ mod tests {
     /// The message for a command line that cannot be read.
     fn message(args: &[&str]) -> String {
         let args = words(args);
-        let error = Cli::try_parse_from(&args).expect_err("a line that cannot be read");
+        let error = cli::parse(&args).expect_err("a line that cannot be read");
         let text = line(&error, command_name(&args).as_deref(), &args);
         assert!(!text.contains(['\n', '\r']), "more than one line: {text:?}");
         text

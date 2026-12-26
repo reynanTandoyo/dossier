@@ -41,17 +41,21 @@ fn the_text_is_one_json_object_with_four_parts_and_needs_no_dossier() {
 }
 
 #[test]
-fn commands_follow_the_help_overview_one_for_each_line() {
+fn the_commands_are_those_of_the_help_overview_one_for_each_line() {
     let project = empty_folder();
     let value = schema_value(&project);
     let help = project.stdout("", &["help"]);
-    let lines: Vec<&str> = help.lines().collect();
+    // The other lines are the headings of the groups and the empty lines between them.
+    let lines: Vec<&str> = help.lines().filter(|line| line.starts_with("  ")).collect();
     let commands = commands(&value);
     assert_eq!(commands.len(), lines.len());
-    for (command, line) in commands.iter().zip(lines) {
+    for command in commands {
         let name = command["name"].as_str().expect("a name");
         let description = command["description"].as_str().expect("a description");
-        assert_eq!(line.split_whitespace().next(), Some(name), "{line}");
+        let line = lines
+            .iter()
+            .find(|line| line.split_whitespace().next() == Some(name))
+            .unwrap_or_else(|| panic!("{name} is not in the overview"));
         assert!(line.ends_with(description), "{line}");
         assert_eq!(command["schema"], format!("dossier.{name}.v1"));
     }

@@ -122,6 +122,157 @@ pub const COMMANDS: [(&str, &str); 98] = [
     ("schema", "Describes commands and JSON"),
 ];
 
+/// The groups of the overview (R-OUT-10), the everyday commands first: each heading with its
+/// commands. Every command of COMMANDS is in exactly one group.
+pub const GROUPS: [(&str, &[&str]); 8] = [
+    (
+        "Every day",
+        &[
+            "status", "brief", "search", "show", "decide", "found", "assume", "learn", "problem",
+            "tried", "solved", "check",
+        ],
+    ),
+    (
+        "Write entries",
+        &[
+            "add",
+            "propose",
+            "howto",
+            "tool",
+            "gave-up",
+            "digest",
+            "value",
+            "map",
+            "image",
+            "set",
+            "retitle",
+            "link",
+            "edit",
+            "supersede",
+            "retire",
+            "remove",
+            "reopen",
+            "batch",
+        ],
+    ),
+    (
+        "Read and search",
+        &[
+            "list",
+            "history",
+            "diff",
+            "log",
+            "values",
+            "story",
+            "report",
+            "export",
+            "which",
+            "files",
+            "runs",
+            "exchange",
+            "where-used",
+        ],
+    ),
+    (
+        "Review and approve",
+        &[
+            "review-task",
+            "drafts",
+            "approve",
+            "reject",
+            "accept",
+            "decline",
+            "confirm",
+            "refute",
+            "cleared",
+            "reviewed",
+            "checked",
+            "close",
+            "sweep",
+        ],
+    ),
+    (
+        "Files and runs",
+        &[
+            "attach",
+            "detach",
+            "reattach",
+            "used",
+            "received",
+            "delivered",
+            "take",
+            "return",
+        ],
+    ),
+    (
+        "Team and terms",
+        &[
+            "people",
+            "team",
+            "promote",
+            "topics",
+            "retag",
+            "term",
+            "glossary",
+            "confidential",
+            "names-check",
+            "handover",
+            "takeover",
+        ],
+    ),
+    (
+        "Import and sessions",
+        &[
+            "import",
+            "review-folder",
+            "review-document",
+            "reviewed-document",
+            "review-session",
+            "session",
+            "session-end",
+        ],
+    ),
+    (
+        "Setup and maintenance",
+        &[
+            "init", "where", "connect", "projects", "todo", "pack", "unpack", "restore", "prune",
+            "agents", "hooks", "guard", "after", "skill", "help", "schema",
+        ],
+    ),
+];
+
+/// The description of a command of COMMANDS.
+pub fn description(name: &str) -> Option<&'static str> {
+    COMMANDS
+        .iter()
+        .find(|(known, _)| *known == name)
+        .map(|(_, description)| *description)
+}
+
+/// The commands in their groups: a heading, then per command two spaces, the name padded to the
+/// longest one, two spaces and the description. Used by `help` and by `--help`.
+pub fn grouped() -> String {
+    let width = COMMANDS
+        .iter()
+        .map(|(name, _)| name.len())
+        .max()
+        .unwrap_or_default();
+    GROUPS
+        .iter()
+        .map(|(heading, names)| {
+            let rows: String = names
+                .iter()
+                .map(|name| {
+                    let description = description(name).unwrap_or_default();
+                    format!("\n  {name:<width$}  {description}")
+                })
+                .collect();
+            format!("{heading}:{rows}")
+        })
+        .collect::<Vec<String>>()
+        .join("\n\n")
+}
+
 /// Runs `help`.
 pub fn run(args: &Args, g: &Global) -> Result<Output> {
     match args.topic.as_deref() {
@@ -180,16 +331,18 @@ fn command_help(name: &str, description: &str) -> Output {
     Output::with(lines.join("\n"), data)
 }
 
-/// One line per command: two spaces, the name padded to 12 characters, two spaces, the
-/// description.
+/// The commands in their groups (`grouped`); the data has them in the order of COMMANDS, each with
+/// its group.
 fn overview() -> Output {
-    let lines: Vec<String> = COMMANDS
-        .iter()
-        .map(|(name, description)| format!("  {name:<12}  {description}"))
-        .collect();
     let commands: Vec<serde_json::Value> = COMMANDS
         .iter()
-        .map(|(name, description)| json!({"name": name, "description": description}))
+        .map(|(name, description)| {
+            let group = GROUPS
+                .iter()
+                .find(|(_, names)| names.contains(name))
+                .map(|(heading, _)| *heading);
+            json!({"name": name, "description": description, "group": group})
+        })
         .collect();
-    Output::with(lines.join("\n"), json!({"commands": commands}))
+    Output::with(grouped(), json!({"commands": commands}))
 }

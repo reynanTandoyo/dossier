@@ -1479,6 +1479,9 @@ depend on which of the two a command was typed on.
   fixed values shows them: `--confidence <measured|simulated|experience|guess>`. When a required
   option is missing in a command whose entry needs a topic from an LLM (R-TOPIC-3), the message
   also names `--topic`, and for `decide` `--said-by`.
+- **R-OUT-10 MUST** `dossier --help` and `dossier help` list the commands in groups, the everyday
+  ones first, each with the same few words that say what it does. The help of a command starts
+  with those words.
 
 ---
 
@@ -1705,7 +1708,7 @@ forwarded through ssh.
 | History, checking | R-HIST-1 to 3, R-CHECK-1 |
 | Agents | R-AGENT-1, 2 |
 | Settings | R-CFG-1, 3; the people and their LLMs are listed in the project settings until phase 3 |
-| Output | R-OUT-1 to 5, 8, 9 |
+| Output | R-OUT-1 to 5, 8 to 10 |
 | Backup | R-BACKUP-1 to 3 |
 | Running commands from the PC (no file copying yet) | R-REMOTE-1 to 3, 5, 6, 9 to 12 |
 | Windows and Linux together | R-XOS-1 to 4, 6 to 10 (R-XOS-5 comes with the file lists in phase 2) |

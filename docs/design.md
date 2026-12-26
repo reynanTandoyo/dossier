@@ -503,6 +503,18 @@ command's `run`, and return `output::emit(name, g.json, &result)`. A parse error
 `Error::new(Code::Usage, usage::line(&error, command))` and is written by `output::emit` too
 (R-OUT-8, section 28); clap prints only the help and version texts.
 
+```rust
+/// The command line of `Cli`, with the description of each command from cmd::help::COMMANDS and the commands listed in groups (R-OUT-10).
+pub fn command() -> clap::Command;
+/// Reads a command line (`args[0]` is the program) with `command`.
+pub fn parse(args: &[String]) -> std::result::Result<Cli, clap::Error>;
+
+// cmd/help.rs
+pub const COMMANDS: [(&str, &str); 98];          // each command and its description
+pub const GROUPS: [(&str, &[&str]); 8];          // each heading and its commands
+pub fn grouped() -> String;                      // the overview, for `help` and `--help`
+```
+
 ## 5. Commands of v0.1
 
 Every command also takes the global options. `ID` accepts any case.

@@ -5,6 +5,7 @@
 use assert_cmd::Command;
 use clap::Parser;
 use dossier::cli::Cli;
+use dossier::cmd::help::{COMMANDS, GROUPS};
 use predicates::str::{contains, starts_with};
 use serde_json::Value;
 use std::path::Path;
@@ -355,4 +356,87 @@ fn help_learn_second_example_parses_when_the_statement_starts_with_dashes() {
     assert_eq!(args.valid_for, "ExampleSolver 2406 restarts");
     assert_eq!(args.evidence, "Runs 31 and 32");
     assert_eq!(args.confidence, "measured");
+}
+
+/// The commands of `parent` and below, each with the words that lead to it.
+fn all_commands(parent: &clap::Command, path: &str, found: &mut Vec<(String, String)>) {
+    for command in parent.get_subcommands() {
+        let path = format!("{path} {}", command.get_name());
+        let about = command
+            .get_about()
+            .map(ToString::to_string)
+            .unwrap_or_default();
+        found.push((path.clone(), about));
+        all_commands(command, &path, found);
+    }
+}
+
+#[test]
+fn every_command_says_what_it_does() {
+    let mut found = Vec::new();
+    all_commands(&dossier::cli::command(), "dossier", &mut found);
+    assert!(found.len() > COMMANDS.len(), "{}", found.len());
+    for (path, about) in found {
+        assert!(!about.is_empty(), "{path} has no description");
+        assert!(
+            !about.starts_with("The arguments of") && !about.starts_with("The options of"),
+            "{path}: {about}"
+        );
+    }
+}
+
+#[test]
+fn every_command_is_in_the_table_and_in_exactly_one_group() {
+    let cli = dossier::cli::command();
+    let mut names: Vec<&str> = cli.get_subcommands().map(clap::Command::get_name).collect();
+    let mut listed: Vec<&str> = COMMANDS.iter().map(|(name, _)| *name).collect();
+    let mut grouped: Vec<&str> = GROUPS
+        .iter()
+        .flat_map(|(_, names)| *names)
+        .copied()
+        .collect();
+    names.sort_unstable();
+    listed.sort_unstable();
+    grouped.sort_unstable();
+    assert_eq!(names, listed);
+    assert_eq!(names, grouped);
+}
+
+#[test]
+fn the_option_and_the_command_give_the_same_grouped_list() {
+    let folder = tempfile::tempdir().unwrap();
+    let list = help(folder.path(), &[])
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let list = String::from_utf8(list).expect("UTF-8");
+    assert!(list.starts_with("Every day:\n  status "), "{list}");
+    let output = assert_cmd::Command::cargo_bin("dossier")
+        .expect("the dossier program is built")
+        .arg("--help")
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let output = String::from_utf8(output).expect("UTF-8");
+    assert!(
+        output.starts_with("Keeps what a team learns and decides in its projects\n"),
+        "{output}"
+    );
+    assert!(output.contains(list.trim_end()), "{output}");
+    assert!(output.contains("--dry-run"), "{output}");
+}
+
+#[test]
+fn the_help_of_a_command_starts_with_its_description() {
+    for option in ["-h", "--help"] {
+        assert_cmd::Command::cargo_bin("dossier")
+            .expect("the dossier program is built")
+            .args(["decide", option])
+            .assert()
+            .success()
+            .stdout(starts_with("Records a decision and reason\n"));
+    }
 }
