@@ -3,6 +3,7 @@
 //! or finds it wrong (R-WRITE-14, R-ENTRY-13).
 
 use crate::cli::Global;
+use crate::codeptr;
 use crate::create::{self, New};
 use crate::ctx::Ctx;
 use crate::entry::{Entry, Kind, Status};
@@ -49,6 +50,9 @@ pub struct Args {
     /// The topics it is about, from the project's list (dossier topics), comma-separated
     #[arg(long)]
     pub topic: Option<String>,
+    /// The code it is about: paths, each optionally with ::name, comma-separated (src/pump or src/pump/seal.rs::leak_model)
+    #[arg(long)]
+    pub code: Option<String>,
     /// The test, measurement or person that would confirm or refute it (R-WRITE-17)
     #[arg(long, value_name = "TEXT")]
     pub settle_by: Option<String>,
@@ -101,7 +105,7 @@ fn default_title(text: &str) -> String {
 }
 
 /// The fields of the assumption: its state, then the task (upper-cased), the tag lists and the
-/// topic as given, then the settle-by text trimmed when it is not blank (R-WRITE-17).
+/// topic as given, the code pointers (codeptr::field_value), then the settle-by text trimmed when it is not blank (R-WRITE-17).
 /// `entry::new::render` leaves out a field whose value is empty.
 fn fields(args: &Args) -> Vec<(String, String)> {
     let mut fields = vec![pair("state", OPEN)];
@@ -119,6 +123,9 @@ fn fields(args: &Args) -> Vec<(String, String)> {
         if let Some(value) = value {
             fields.push(pair(key, value));
         }
+    }
+    if let Some(code) = codeptr::field_value(args.code.as_deref()) {
+        fields.push(pair("code", &code));
     }
     let settle_by = args
         .settle_by

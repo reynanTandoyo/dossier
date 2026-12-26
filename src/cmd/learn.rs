@@ -8,6 +8,7 @@
 
 use crate::approval;
 use crate::cli::Global;
+use crate::codeptr;
 use crate::create::{self, New};
 use crate::ctx::Ctx;
 use crate::entry::{Entry, Kind, Status, rules};
@@ -315,24 +316,10 @@ fn tag_fields(args: &Args) -> Vec<(&'static str, String)> {
     .into_iter()
     .filter_map(|(key, value)| given(value).map(|value| (key, value)))
     .collect();
-    if let Some(code) = code_of(args) {
+    if let Some(code) = codeptr::field_value(args.code.as_deref()) {
         fields.push(("code", code));
     }
     fields
-}
-
-/// The value of the code field: each pointer of `--code` trimmed, with backslashes as slashes,
-/// the empty ones left out, joined with `, `; None when no pointer is left.
-fn code_of(args: &Args) -> Option<String> {
-    let pointers: Vec<String> = args
-        .code
-        .as_deref()
-        .unwrap_or("")
-        .split(',')
-        .map(|pointer| pointer.trim().replace('\\', "/"))
-        .filter(|pointer| !pointer.is_empty())
-        .collect();
-    (!pointers.is_empty()).then(|| pointers.join(", "))
 }
 
 /// The `--review` option as YYYY-MM-DD, or None when it is not given. Code::BadValue when it is

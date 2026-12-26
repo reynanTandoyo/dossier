@@ -220,10 +220,10 @@ fn binding(ctx: &Ctx, stored: &str, session: Option<&str>) -> Result<Output> {
         }))
 }
 
-/// The first line of the Decision, Statement or Observation section of an entry: of the first of
-/// these names the entry has, in that order. None when it has none of them, or the body is empty.
+/// The first line of the Decision, Statement, Observation or Assumption section of an entry: of the
+/// first of these names the entry has, in that order. None when it has none of them, or the body is empty.
 fn statement_line(entry: &Entry) -> Option<String> {
-    ["Decision", "Statement", "Observation"]
+    ["Decision", "Statement", "Observation", "Assumption"]
         .into_iter()
         .find_map(|name| entry.section(name))
         .and_then(|body| body.lines().next().map(str::to_string))

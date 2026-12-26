@@ -357,8 +357,8 @@ Every write command needs a name (D13) and prints one line such as `DEC-012: add
 - **R-WRITE-13 MUST** `decide` (R-WRITE-2) is accepted at once only when the person who decided
   is listed in `deciders` (or the list is empty); from anyone else it becomes a proposal, and the
   command says so.
-- **R-WRITE-14 MUST** `assume "<assumption>" --reason "…" [--affects <task, file or value>…]`
-  writes an assumption with state `open`. Assumptions are facts of the project and are approved
+- **R-WRITE-14 MUST** `assume "<assumption>" --reason "…" [--affects <task, file or value>…]
+  [--code <pointers>]` writes an assumption with state `open`. Assumptions are facts of the project and are approved
   at once, whoever writes them.
 - **R-WRITE-15 MUST** `confirm <ID> --by "<who and how>"` sets an assumption to `confirmed`.
   `refute <ID> --by "<who and how>"` sets it to `wrong`, and prints everything listed under
@@ -1040,7 +1040,7 @@ things are in the code is left to code navigation tools.
   files and customers.
 - **R-CODE-6 MUST** A code pointer to a folder covers every file in it, in `which` and in
   `brief --task`.
-- **R-CODE-7 MUST** `decide`, `found` and `learn` take `--code <pointers>`.
+- **R-CODE-7 MUST** `decide`, `found`, `learn` and `assume` take `--code <pointers>`.
 - **R-CODE-8 MUST** `which <path> --binding` prints only the approved entries in force whose
   pointers cover the path; with `--session <id>` it leaves out the entries that session was shown
   before. The PreToolUse hook that `hooks install` adds (`guard`) refuses an LLM's first edit of a

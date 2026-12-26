@@ -258,3 +258,47 @@ fn an_edit_outside_any_dossier_is_allowed_without_output() {
         .stdout(is_empty())
         .stderr(is_empty());
 }
+
+#[test]
+fn an_assumption_about_the_code_is_shown_before_the_first_edit_until_it_is_refuted() {
+    let project = Project::new();
+    project.write("src/model.rs", "// invented\n");
+    project.stdout(
+        "anna",
+        &[
+            "assume",
+            "The factor in the model is 0.8.",
+            "--title",
+            "Factor of the model",
+            "--reason",
+            "It was not measured.",
+            "--code",
+            "src/model.rs",
+        ],
+    );
+    let shown = "ASM-001 · assumption · Factor of the model\n  The factor in the model is 0.8.\n";
+    assert_eq!(
+        project.stdout("anna", &["which", "src/model.rs", "--binding"]),
+        shown
+    );
+    run_guard(&project, &edit("src/model.rs"))
+        .code(2)
+        .stderr(contains(shown));
+    run_guard(&project, &edit("src/model.rs")).success();
+
+    project.stdout(
+        "anna-claude",
+        &[
+            "refute",
+            "ASM-001",
+            "--by",
+            "anna, on the rig",
+            "--said-by",
+            "anna",
+        ],
+    );
+    assert_eq!(
+        project.stdout("anna", &["which", "src/model.rs", "--binding"]),
+        ""
+    );
+}

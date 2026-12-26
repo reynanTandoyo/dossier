@@ -1526,6 +1526,8 @@ The topics command is registered as T-463 says. Files: src/cli.rs, src/cmd/mod.r
 
 ```rust
 // codeptr.rs
+/// The value of the `code` field for a `--code` option as typed: each pointer trimmed, backslashes as slashes, the empty ones left out, joined with `, `; None when none is left.
+pub fn field_value(typed: Option<&str>) -> Option<String>;
 /// The path of a code pointer: the part before its first `::` (all of it when none), trimmed, backslashes as slashes, a leading `./` and trailing slashes removed.
 pub fn path_of(pointer: &str) -> String;
 /// True when the pointer's path is the stored path, or a folder that holds it.
@@ -1556,8 +1558,8 @@ pub fn session_of(payload: &str) -> Option<String>;
 |---|---|---|
 | `which` | `<path>` | also lists the entries whose `code` names a folder that the path lies in: a pointer to a folder covers the files in it (`codeptr::covers`) |
 | `brief --task` | `--task <id>` | the pointers the task context shows are matched by codeptr: a pointer is kept when it lies in a file or folder of the task, or names a folder that holds one of its files (`codeptr::lies_in`, `codeptr::covers`) |
-| `decide`, `found`, `learn` | `--code <paths>` | the entry gets the field `code` with the pointers, comma-separated, each trimmed with backslashes as slashes (`src/pump` or `src/pump/seal.rs::leak_model`); without `--code` no `code` line is written; `which` then lists the entry for a file it covers |
-| `which --binding` | `<path> [--session <id>]` | prints only the approved entries in force whose `code` covers the path, in the order of the store: each as the line `<ID> · <kind> · <title>` and, when the entry has a section Decision, Statement or Observation, the first line of the first of these it has, indented by two spaces; nothing else (no tasks, no `not attached` line); with `--session` the entries that session was shown before are left out (`shown::unseen`); its JSON data is `{"path": <stored path>, "entries": [{"id", "kind", "title", "text"}]}`; with no entry the output is empty; `--session` without `--binding` is a usage error |
+| `decide`, `found`, `learn`, `assume` | `--code <paths>` | the entry gets the field `code` with the pointers, comma-separated, each trimmed with backslashes as slashes (`src/pump` or `src/pump/seal.rs::leak_model`); without `--code` no `code` line is written; `which` then lists the entry for a file it covers |
+| `which --binding` | `<path> [--session <id>]` | prints only the approved entries in force whose `code` covers the path, in the order of the store: each as the line `<ID> · <kind> · <title>` and, when the entry has a section Decision, Statement, Observation or Assumption, the first line of the first of these it has, indented by two spaces; nothing else (no tasks, no `not attached` line); with `--session` the entries that session was shown before are left out (`shown::unseen`); its JSON data is `{"path": <stored path>, "entries": [{"id", "kind", "title", "text"}]}`; with no entry the output is empty; `--session` without `--binding` is a usage error |
 | `guard` | — | after the existing check, when the payload names a path and a session, runs `which --binding <path> --session <session>`; when that prints entries, exit 2 with the message `Entries in force for <path>; read them, then make your edit again (dossier show <ID> prints one in full):`, a line break, then those lines; the next edit of the file goes through, as the session was shown them; without a path, without a session or without entries guard prints nothing and exits 0 |
 
 ### 21.4 Fixes of 1.0.1

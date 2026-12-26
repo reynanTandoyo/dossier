@@ -2,6 +2,18 @@
 //! `::` and a symbol (R-CODE-6 to R-CODE-8). Every command matches a pointer to a path with the
 //! functions here, so they agree on when a pointer covers a path.
 
+/// The value of the code field for a `--code` option as typed: each pointer trimmed, with
+/// backslashes as slashes, the empty ones left out, joined with `, `; None when none is left.
+pub fn field_value(typed: Option<&str>) -> Option<String> {
+    let pointers: Vec<String> = typed
+        .unwrap_or_default()
+        .split(',')
+        .map(|pointer| pointer.trim().replace('\\', "/"))
+        .filter(|pointer| !pointer.is_empty())
+        .collect();
+    (!pointers.is_empty()).then(|| pointers.join(", "))
+}
+
 /// The path of a code pointer: the part before its first `::` (all of it when none), trimmed,
 /// backslashes as slashes, a leading `./` and trailing slashes removed.
 pub fn path_of(pointer: &str) -> String {
@@ -35,7 +47,17 @@ fn is_or_within(path: &str, folder: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{covers, lies_in, path_of};
+    use super::{covers, field_value, lies_in, path_of};
+
+    #[test]
+    fn field_value_joins_the_pointers_and_is_none_when_none_is_left() {
+        assert_eq!(
+            field_value(Some(" src\\pump ,, src/a.rs::leak ")).as_deref(),
+            Some("src/pump, src/a.rs::leak")
+        );
+        assert_eq!(field_value(Some(" , ")), None);
+        assert_eq!(field_value(None), None);
+    }
 
     #[test]
     fn path_of_drops_the_symbol_and_surrounding_spaces_and_makes_slashes() {

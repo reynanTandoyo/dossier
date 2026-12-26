@@ -9,6 +9,7 @@
 //! names everything the decision still needs at once (R-OUT-9).
 
 use crate::cli::Global;
+use crate::codeptr;
 use crate::config::Config;
 use crate::create::{self, Missing, New};
 use crate::ctx::Ctx;
@@ -217,7 +218,7 @@ fn new_decision(args: &Args) -> New {
             non_empty(value.as_deref()).map(|value| (key.to_string(), value))
         })
         .collect();
-    if let Some(code) = code_of(args) {
+    if let Some(code) = codeptr::field_value(args.code.as_deref()) {
         fields.push(("code".to_string(), code));
     }
     if let Some(task) = non_empty(args.task.as_deref()) {
@@ -238,20 +239,6 @@ fn new_decision(args: &Args) -> New {
         said_by: args.said_by.clone(),
         draft: false,
     }
-}
-
-/// The value of the code field: each pointer of `--code` trimmed, with backslashes as slashes,
-/// the empty ones left out, joined with `, `; None when no pointer is left.
-fn code_of(args: &Args) -> Option<String> {
-    let pointers: Vec<String> = args
-        .code
-        .as_deref()
-        .unwrap_or("")
-        .split(',')
-        .map(|pointer| pointer.trim().replace('\\', "/"))
-        .filter(|pointer| !pointer.is_empty())
-        .collect();
-    (!pointers.is_empty()).then(|| pointers.join(", "))
 }
 
 /// What the new decision is related to: each value of the four tag options and of `--topic`,

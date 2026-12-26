@@ -416,3 +416,30 @@ fn without_settle_by_or_with_only_spaces_no_settle_by_line_is_written() {
     assert!(!entry_text(&project, "ASM-002").contains("settle-by"));
     assert_eq!(entry_of(&project, "ASM-002").field("settle-by"), None);
 }
+
+#[test]
+fn code_is_written_as_the_code_field_and_left_out_when_blank() {
+    let project = Project::new();
+    let assume = |code: &str| {
+        project.stdout(
+            "anna",
+            &[
+                "assume",
+                "The factor is 0.8.",
+                "--reason",
+                "Not measured.",
+                "--code",
+                code,
+            ],
+        )
+    };
+    assume(" src\\model.rs::factor , src/pump ");
+    let text = std::fs::read_to_string(project.entry_file("ASM-001")).expect("the entry");
+    assert!(
+        text.contains("\n- code: src/model.rs::factor, src/pump\n"),
+        "{text}"
+    );
+    assume(" , ");
+    let text = std::fs::read_to_string(project.entry_file("ASM-002")).expect("the entry");
+    assert!(!text.contains("\n- code:"), "{text}");
+}
