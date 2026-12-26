@@ -1728,7 +1728,7 @@ callers that have no entry at hand.
 `declined-reason`; `settle-by` after `refuted`. `check` (cmd/check.rs) adds `refines`,
 `refined-by`, `contradicts` and `distinct` to the link fields whose IDs must exist (LINK).
 
-### 25.2 Ruled out (R-RULED-1 to 3)
+### 25.2 Ruled out (R-RULED-1 to 4)
 
 ```rust
 // ruled.rs
@@ -1743,16 +1743,32 @@ pub fn is_ruled_out(item: &Item) -> bool;
 pub fn condition(entry: &Entry) -> Option<String>;
 /// The title, with ` — revisit if: <condition>` after it when the entry has a condition.
 pub fn titled(entry: &Entry) -> String;
-/// The entries of `items` most related to the query, best first, at most `limit` (select::top),
-/// each as `ruled out: <ID> <title> — revisit if: <condition>`, or with
+/// What a ruled-out entry must fit: the words and tags, the tasks and the code pointers or paths.
+pub struct Asked<'a> { pub query: &'a Query, pub tasks: &'a [String], pub code: &'a [String] }
+/// Why the entry fits (R-RULED-4), without brackets; None when it does not.
+pub fn fits(item: &Item, asked: &Asked, index: &Index) -> Option<String>;
+/// The entries that fit, each with its reason: those with the same code or task first, then by
+/// score, ties as in select::ranked; at most `limit`.
+pub fn fitting<'a>(items: &[&'a Item], asked: &Asked, index: &Index, limit: usize)
+    -> Vec<(&'a Item, String)>;
+/// The lines of `fitting`: `ruled out: <ID> <title> — revisit if: <condition> (<reason>)`, or with
 /// ` — no condition recorded` in place of the condition. `items` holds only ruled-out entries.
-pub fn lines(items: &[&Item], query: &Query, limit: usize) -> Vec<String>;
+pub fn lines(items: &[&Item], asked: &Asked, index: &Index, limit: usize) -> Vec<String>;
+
+// select.rs
+/// The index of these items for this query: its stems and tags only.
+pub fn index_for(items: &[&Item], query: &Query) -> Index;
+/// True when the item is alike in its words: its points from the query's words, without the tags
+/// of the query, reach a third of the sum of their weights, where a stem that no entry of the
+/// index holds weighs as much as one that a single entry holds.
+pub fn alike(item: &Item, query: &Query, index: &Index) -> bool;
 ```
 
 | Command | Change |
 |---|---|
-| `decide` | `Args` gains `pub revisit_if: Option<String>` (`--revisit-if <CONDITION>`), written as the field `revisit-if` when not empty. `find_related` reads the entries once and returns `(Vec<(String, String)>, Vec<String>)`: the related decisions in force as (ID, `ruled::titled`), and `ruled::lines` over the entries that pass `ruled::is_ruled_out`, with the same widened query and RULED_LIMIT. `refusal` takes both and prints the ruled-out lines after the related ones. In the result each ruled-out line is a warning after the `related:` warnings, and the data gains `"ruled_out": [<line>…]`. Ruled-out lines alone never refuse. |
+| `decide` | `Args` gains `pub revisit_if: Option<String>` (`--revisit-if <CONDITION>`), written as the field `revisit-if` when not empty. `find_related` reads the entries once and returns `(Vec<(String, String)>, Vec<String>)`: the related decisions in force as (ID, `ruled::titled`), and `ruled::lines` over the entries that pass `ruled::is_ruled_out`, with the same widened query, `--task`, `--code` and RULED_LIMIT; the index counts the approved decisions and the ruled-out entries together. `refusal` takes both and prints the ruled-out lines after the related ones. In the result each ruled-out line is a warning after the `related:` warnings, and the data gains `"ruled_out": [<line>…]`. Ruled-out lines alone never refuse. |
 | `propose` | `Args` gains `revisit_if`, written as the field. Nothing else changes. |
+| `brief --task` | the dead ends are chosen by `ruled::fitting` with the task, its milestones and its files; the summary line of each ends with its reason in brackets. A dead end that does not fit is not listed under another heading either. |
 | `found` | `Args` gains `revisit_if`; without `--dead-end` it is refused with Code::Usage, `--revisit-if needs --dead-end`. |
 | `decline` | `Args` gains `revisit_if`; the field is set in the same change as `declined-reason`. |
 | `search` | a result whose entry has a condition (`ruled::condition`) gets the line `  revisit if: <condition>` before its linked lines, and `"revisit_if"` in JSON (null when none). |

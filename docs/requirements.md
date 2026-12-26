@@ -425,13 +425,20 @@ with a *Rejected* section. Such an entry may say when to look at it again (D59).
   `found` without `--dead-end` refuses the option. The field is optional everywhere.
 - **R-RULED-2 MUST** `decide` shows what was ruled out before. Each related decision in force
   that it lists (R-CTX-13) has ` — revisit if: <condition>` after its title when it carries one.
-  After them it lists up to three declined proposals and dead-end findings that are most related
-  to the new decision (R-FIND-1 to 4), best first, as
-  `ruled out: <ID> <title> — revisit if: <condition>`, or `— no condition recorded` when the
-  entry has none. These lines are part of the refusal of R-CTX-13 and of the command's result.
+  After them it lists up to three declined proposals and dead-end findings that fit the new
+  decision (R-RULED-4), best first, as
+  `ruled out: <ID> <title> — revisit if: <condition> (<why it fits>)`, or with
+  `— no condition recorded` when the entry has none. These lines are part of the refusal of R-CTX-13 and of the command's result.
   They never refuse a decision by themselves: a person may decide again what was once ruled out.
 - **R-RULED-3 MUST** `search` prints `  revisit if: <condition>` under each result that carries
   the field, before its linked entries; with `--json` the result has `revisit_if`.
+- **R-RULED-4 MUST** `decide` and the dead ends of `brief --task` show a ruled-out entry only when
+  it fits what is asked for, and its line ends with the first of these reasons that holds:
+  `(same code: <pointer>)`, `(same task: <ID>)` (in a brief also a milestone above the task),
+  `(similar text)`, `(same topic: <topic>)` or `(same tag: <tag>)`. The text is similar when its
+  points from words alone (R-FIND-2) reach a third of the sum of the weights of the words asked
+  for, where a word that no entry holds weighs as much as one that a single entry holds; so one
+  accidental word in a long text is not enough. When nothing fits, nothing is shown.
 
 ### 5.5 Drafts and approval — DRAFT
 
@@ -847,8 +854,8 @@ before a write to the team dossier; this check looks at what is about to be comm
   assumptions are always printed singly.
 - **R-CTX-16 MUST** `brief` and `status` also print: the key values (R-VALUE-4), the open
   assumptions, the proposals waiting for the project lead, and anything marked
-  `rests on a wrong assumption`. `brief --task` adds the dead ends that match the task's tags and
-  title words.
+  `rests on a wrong assumption`. `brief --task` adds the dead ends that fit the task
+  (R-RULED-4).
 - **R-CTX-17 MUST** `brief` and `status` print ` — settle by: <text>` at the end of the line of
   each open assumption that carries `settle-by` (R-WRITE-17). Under what is unsettled, `status`
   also says how many open assumptions name nothing that would settle them.
@@ -1873,7 +1880,7 @@ lesson; and entries that look alike are put before a person (D59 to D63).
 
 | Area | Requirements |
 |---|---|
-| Ruled out, and when to look again | R-RULED-1 to 3 |
+| Ruled out, and when to look again | R-RULED-1 to 4 |
 | Assumptions that name what settles them | R-WRITE-17, R-CTX-17 |
 | Typed links | R-WRITE-9, R-FIND-5, R-CTX-18, R-CHECK-1 |
 | Lessons and their checks | R-ENTRY-21, R-WRITE-18, R-CTX-19, R-SAID-1 |
