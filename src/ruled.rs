@@ -1,8 +1,9 @@
 //! Which entries rule something out, and the line shown for each (R-RULED-2, D59). `decide` and
 //! `search` show these lines through this one module, so that both show the same.
 
+use crate::codeptr;
 use crate::entry::{Entry, Kind, Status};
-use crate::select::{self, Query};
+use crate::select::{self, Index, Query};
 use crate::store::Item;
 
 /// The most ruled-out entries that decide shows.
@@ -42,6 +43,91 @@ pub fn titled(entry: &Entry) -> String {
         Some(condition) => format!("{title} — revisit if: {condition}"),
         None => title.to_string(),
     }
+}
+
+/// What a ruled-out entry must fit: the words and tags, the tasks, and the code pointers or paths.
+pub struct Asked<'a> {
+    pub query: &'a Query,
+    pub tasks: &'a [String],
+    pub code: &'a [String],
+}
+
+/// Why the entry fits (R-RULED-4), without brackets; None when it does not. The first that holds
+/// counts: the same code, the same task, a similar text, the same topic, another same tag.
+pub fn fits(item: &Item, asked: &Asked, index: &Index) -> Option<String> {
+    let entry = &item.entry;
+    if let Some(why) = named(entry, asked) {
+        return Some(why);
+    }
+    if select::alike(item, asked.query, index) {
+        return Some("similar text".to_string());
+    }
+    let tags = select::folded(&asked.query.tags);
+    let shared = |key: &str| {
+        entry
+            .list(key)
+            .into_iter()
+            .find(|value| tags.contains(&value.to_lowercase()))
+    };
+    if let Some(topic) = shared("topic") {
+        return Some(format!("same topic: {topic}"));
+    }
+    ["machine", "analysis", "software", "tags"]
+        .into_iter()
+        .find_map(shared)
+        .map(|tag| format!("same tag: {tag}"))
+}
+
+/// The reason of an entry that points to the same code or names the same task.
+fn named(entry: &Entry, asked: &Asked) -> Option<String> {
+    let code = entry.list("code").into_iter().find(|pointer| {
+        asked.code.iter().any(|code| {
+            let path = codeptr::path_of(code);
+            codeptr::covers(pointer, &path) || codeptr::lies_in(pointer, &path)
+        })
+    });
+    if let Some(pointer) = code {
+        return Some(format!("same code: {pointer}"));
+    }
+    entry
+        .list("task")
+        .into_iter()
+        .find(|task| {
+            asked
+                .tasks
+                .iter()
+                .any(|asked| asked.trim().eq_ignore_ascii_case(task))
+        })
+        .map(|task| format!("same task: {task}"))
+}
+
+/// The entries that fit, each with its reason: those with the same code or task first, then by
+/// their points (select::best_first); at most `limit`.
+pub fn fitting<'a>(
+    items: &[&'a Item],
+    asked: &Asked,
+    index: &Index,
+    limit: usize,
+) -> Vec<(&'a Item, String)> {
+    let mut found: Vec<(bool, (u32, &'a Item), String)> = items
+        .iter()
+        .filter_map(|item| {
+            let why = fits(item, asked, index)?;
+            let points = select::points(item, asked.query, index);
+            Some((named(&item.entry, asked).is_some(), (points, *item), why))
+        })
+        .collect();
+    found.sort_by(|left, right| {
+        right
+            .0
+            .cmp(&left.0)
+            .then_with(|| select::best_first(&left.1, &right.1))
+    });
+    found
+        .into_iter()
+        .take(limit)
+        .map(|(_, (_, item), why)| (item, why))
+        .collect()
 }
 
 /// The entries of `items` most related to the query, best first, at most `limit` (select::top),
@@ -251,6 +337,125 @@ mod tests {
                 "ruled out: DEC-001 Pump seal — revisit if: The supplier ships a seal for the new pump",
             ]
         );
+    }
+
+    /// A dead end with these fields besides its outcome.
+    fn dead_end(id: &str, title: &str, fields: &[(&str, &str)]) -> Item {
+        let mut all = vec![("status", "approved"), ("outcome", "dead end")];
+        all.extend_from_slice(fields);
+        item(Kind::Finding, id, title, &all)
+    }
+
+    /// The reason of `entry` for these words, tags, tasks and code, in an index of `entry` alone.
+    fn reason(
+        entry: &Item,
+        words: &[&str],
+        tags: &[&str],
+        tasks: &[&str],
+        code: &[&str],
+    ) -> Option<String> {
+        let owned =
+            |list: &[&str]| -> Vec<String> { list.iter().map(|text| text.to_string()).collect() };
+        let query = Query {
+            tags: owned(tags),
+            words: owned(words),
+        };
+        let (tasks, code) = (owned(tasks), owned(code));
+        let asked = Asked {
+            query: &query,
+            tasks: &tasks,
+            code: &code,
+        };
+        fits(entry, &asked, &select::index_for(&[entry], &query))
+    }
+
+    #[test]
+    fn each_reason_is_given_and_the_first_that_holds_counts() {
+        let entry = dead_end(
+            "FND-001",
+            "Pump seal",
+            &[
+                ("code", "src/pump/seal.rs::leak"),
+                ("task", "T-7"),
+                ("topic", "seals"),
+                ("machine", "Mixer"),
+            ],
+        );
+        let words = ["pump", "seal"];
+        let why = |words: &[&str], tags: &[&str], tasks: &[&str], code: &[&str]| {
+            reason(&entry, words, tags, tasks, code)
+        };
+
+        let tags = ["Seals", "mixer"];
+        assert_eq!(
+            why(&words, &tags, &["t-7"], &["src/pump"]).as_deref(),
+            Some("same code: src/pump/seal.rs::leak")
+        );
+        assert_eq!(
+            why(&[], &[], &[], &["src\\pump\\seal.rs::other"]).as_deref(),
+            Some("same code: src/pump/seal.rs::leak")
+        );
+        assert_eq!(
+            why(&words, &tags, &["t-7"], &["src/other"]).as_deref(),
+            Some("same task: T-7")
+        );
+        assert_eq!(
+            why(&words, &tags, &["T-70"], &[]).as_deref(),
+            Some("similar text")
+        );
+        assert_eq!(
+            why(&["gearbox"], &tags, &[], &[]).as_deref(),
+            Some("same topic: seals")
+        );
+        assert_eq!(
+            why(&["gearbox"], &["mixer"], &[], &[]).as_deref(),
+            Some("same tag: Mixer")
+        );
+        assert_eq!(why(&["gearbox"], &["other"], &["T-8"], &["docs"]), None);
+        assert_eq!(why(&[], &[], &[], &[]), None);
+    }
+
+    #[test]
+    fn one_accidental_word_in_a_long_text_does_not_fit() {
+        let entry = dead_end("FND-001", "Writing files in parallel", &[]);
+        let long = [
+            "airports", "frequent", "weather", "written", "first", "arrivals", "board", "storm",
+        ];
+        assert_eq!(reason(&entry, &long, &[], &[], &[]), None);
+        assert_eq!(
+            reason(&entry, &["writing", "files", "airports"], &[], &[], &[]).as_deref(),
+            Some("similar text")
+        );
+    }
+
+    #[test]
+    fn the_same_code_or_task_comes_first_and_the_limit_holds() {
+        let items = [
+            dead_end("FND-001", "Pump seal wear", &[]),
+            dead_end("FND-002", "Gearbox", &[("task", "T-7")]),
+            dead_end("FND-003", "Pump seal", &[("topic", "seals")]),
+            dead_end("FND-004", "Unrelated", &[]),
+        ];
+        let items: Vec<&Item> = items.iter().collect();
+        let query = Query {
+            tags: vec!["seals".to_string()],
+            words: vec!["pump".to_string(), "seal".to_string()],
+        };
+        let tasks = ["T-7".to_string()];
+        let asked = Asked {
+            query: &query,
+            tasks: &tasks,
+            code: &[],
+        };
+        let index = select::index_for(&items, &query);
+        let ids = |limit: usize| -> Vec<String> {
+            fitting(&items, &asked, &index, limit)
+                .into_iter()
+                .map(|(item, _)| item.entry.id())
+                .collect()
+        };
+        assert_eq!(ids(9), ["FND-002", "FND-003", "FND-001"]);
+        assert_eq!(ids(1), ["FND-002"]);
     }
 
     #[test]

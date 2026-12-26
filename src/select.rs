@@ -2,6 +2,7 @@
 
 use crate::glossary::Term;
 use crate::store::Item;
+use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -364,14 +365,47 @@ fn ranked_prepared<'a>(
             (points > 0 && listed).then_some((points, *item))
         })
         .collect();
-    scored.sort_by(|(left_points, left), (right_points, right)| {
-        right_points
-            .cmp(left_points)
-            .then_with(|| created(right).cmp(&created(left)))
-            .then_with(|| left.entry.id().cmp(&right.entry.id()))
-            .then_with(|| left.path.cmp(&right.path))
-    });
+    scored.sort_by(best_first);
     scored
+}
+
+/// The order of two items with their points: more points first, then newest `created` first, then
+/// ID, then path.
+pub fn best_first(left: &(u32, &Item), right: &(u32, &Item)) -> Ordering {
+    let ((left_points, left), (right_points, right)) = (left, right);
+    right_points
+        .cmp(left_points)
+        .then_with(|| created(right).cmp(&created(left)))
+        .then_with(|| left.entry.id().cmp(&right.entry.id()))
+        .then_with(|| left.path.cmp(&right.path))
+}
+
+/// The index of these items for this query: its stems and tags only.
+pub fn index_for(items: &[&Item], query: &Query) -> Index {
+    let prepared: Vec<Arc<Prepared>> = items.iter().map(|item| kept(item)).collect();
+    Index::for_query(&prepared, query)
+}
+
+/// The points of `item` as `weighted` gives them; its stems are kept for the run.
+pub fn points(item: &Item, query: &Query, index: &Index) -> u32 {
+    weighted_prepared(&kept(item), query, index)
+}
+
+/// True when the item is alike in its words (R-RULED-4): its points from the query's words, without
+/// the tags of the query, reach a third of the sum of their weights, where a stem that no entry of
+/// the index holds weighs as much as one that a single entry holds. `needed` counts such a stem as
+/// 0, so in a small index one accidental word reaches it.
+pub fn alike(item: &Item, query: &Query, index: &Index) -> bool {
+    let stems = query_stems(query);
+    let sum: u32 = stems
+        .iter()
+        .map(|stem| match index.stem_weight(stem) {
+            0 => index.weight(1),
+            weight => weight,
+        })
+        .sum();
+    let points = score_prepared(&kept(item), &stems, &HashSet::new(), index);
+    points > 0 && points >= sum.div_ceil(3)
 }
 
 /// The items of the first `limit` rows of `ranked`.
