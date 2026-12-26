@@ -139,7 +139,9 @@ fn said_by_a_name_that_is_not_a_person_is_refused_and_nothing_is_written() {
         )
         .failure()
         .code(1)
-        .stderr(contains("no person nobody in dossier.toml"));
+        .stderr(contains(
+            "--said-by <person who decided it> (\"nobody\" is not one)",
+        ));
     assert!(no_decision_written(&project));
 }
 
