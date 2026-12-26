@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.10.2**
+**Status: v1.11.0**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1568,6 +1568,31 @@ After an upgrade nothing has to be done in a project.
   word stems of every decision again. `link`, `found` and `set` take as long as before: what is left
   there is writing the files.
 
+### What version 1.11.0 adds
+
+- **The hook after a command answers only real `todo` commands** (issue #12, R-AGENT-5). A
+  `todo claim T-001` in a heredoc, a quoted text or a comment prints nothing any more, and after
+  `cd <folder> && todo claim T-001` the entries come from the dossier of that folder.
+- **After `todo done` the hook prints four lines** in place of the full review text (issue #6): the
+  title and the recorded entries, the command for a lesson, the command for a dead end, and
+  `dossier review-task <id>`, which prints the task and the drafting rules as before.
+- **A ruled-out entry is shown only when it fits** (issue #9, R-RULED-4), in `decide` and under the
+  dead ends of `brief --task`, and its line says why: `(same code: src/store.rs)`,
+  `(same task: T-042)`, `(similar text)`, `(same topic: files)` or `(same tag: mesh)`. One word that
+  both happen to use is not enough.
+- **`decide` names everything it still needs at once** (issue #8, R-OUT-9): `missing: --said-by
+  <person who decided it>, --topic <one of …>, --replaces <ID> or --besides`, with the related
+  decisions below it.
+- **Options with fixed values show them** (issue #7): `--confidence
+  <measured|simulated|experience|guess>`. When a required option is missing, the message also names
+  what an LLM must add, such as `--topic`.
+- **`assume` takes `--code`** (issue #10, R-CODE-7), and the first edit of that file shows the
+  assumption until it is refuted.
+- **`dossier --help` says what each command does**, in groups with the everyday commands first
+  (issue #11, R-OUT-10). `dossier help` prints the same list.
+
+After the update nothing has to be installed again: the hooks and the rules for LLMs are the same.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1778,7 +1803,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.10.2
+dossier on the server: 1.11.0
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
