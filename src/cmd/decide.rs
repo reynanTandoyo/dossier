@@ -16,7 +16,7 @@ use crate::error::{Code, Error, Result};
 use crate::glossary;
 use crate::names::{self, Who};
 use crate::output::Output;
-use crate::ruled;
+use crate::ruled::{self, Asked};
 use crate::select::{self, Query};
 use crate::store::{self, Item};
 use crate::tx::{self, Change, Tx};
@@ -118,6 +118,7 @@ pub fn run(args: &Args, g: &Global) -> Result<Output> {
             &tx.ctx().dossier,
             &tx.ctx().cfg.code,
             &search_query(args, &new.title),
+            args,
         );
 
         // An LLM names the person who decided it; without one, create refuses the decision
@@ -266,11 +267,16 @@ fn search_query(args: &Args, title: &str) -> Query {
 }
 
 /// The approved decisions most related to the query, best first, as (ID, `ruled::titled`), and the
-/// ruled-out entries most related to it as `ruled::lines` (R-RULED-2). Both come from one reading
-/// of the entries and one widened query (`code` names the glossary when it is missing); a glossary
-/// that cannot be read adds no terms. The store's warnings about files it could not read are not
-/// shown here.
-fn find_related(dossier: &Path, code: &str, query: &Query) -> (Vec<(String, String)>, Vec<String>) {
+/// ruled-out entries that fit it, its `--task` or its `--code` as `ruled::lines` (R-RULED-2,
+/// R-RULED-4). Both come from one reading of the entries and one widened query (`code` names the
+/// glossary when it is missing); a glossary that cannot be read adds no terms. The store's warnings
+/// about files it could not read are not shown here.
+fn find_related(
+    dossier: &Path,
+    code: &str,
+    query: &Query,
+    args: &Args,
+) -> (Vec<(String, String)>, Vec<String>) {
     let terms = glossary::load(dossier, code)
         .map(|(file, _)| glossary::terms(&file))
         .unwrap_or_default();
@@ -291,9 +297,29 @@ fn find_related(dossier: &Path, code: &str, query: &Query) -> (Vec<(String, Stri
             .into_iter()
             .map(|item| (item.entry.id(), ruled::titled(&item.entry)))
             .collect();
-        let lines = ruled::lines(&ruled_out, &widened, ruled::RULED_LIMIT);
+        // The index counts the approved decisions too: among a few ruled-out entries alone every
+        // word looks rare. Both are read and prepared for the ranking anyway.
+        let both: Vec<&Item> = approved.iter().chain(&ruled_out).copied().collect();
+        let asked = Asked {
+            query: &widened,
+            tasks: &pieces(args.task.as_deref()),
+            code: &pieces(args.code.as_deref()),
+        };
+        let index = select::index_for(&both, &widened);
+        let lines = ruled::lines(&ruled_out, &asked, &index, ruled::RULED_LIMIT);
         (related, lines)
     })
+}
+
+/// The comma-separated pieces of an option, trimmed, without the empty ones.
+fn pieces(value: Option<&str>) -> Vec<String> {
+    value
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|piece| !piece.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// What `--replaces` needs of the old entry: a decision that is approved. Otherwise

@@ -383,3 +383,85 @@ fn a_glossary_term_relates_a_decision_to_one_that_uses_its_other_spelling() {
         .stderr(contains("DEC-001 ControlLine stays closed"));
     assert_eq!(decision_count(&project), 1, "nothing was written");
 }
+
+/// Records three dead ends about writing files, builds and pages: FND-001 to FND-003 (invented).
+fn record_dead_ends(project: &Project) {
+    project.stdout(
+        "anna",
+        &[
+            "found",
+            "Writing the files of one change in parallel made nothing faster.",
+            "--dead-end",
+            "--revisit-if",
+            "a change writes fewer files",
+            "--task",
+            "T-704",
+            "--tags",
+            "parallel",
+            "--code",
+            "src/store.rs",
+        ],
+    );
+    for text in [
+        "One shared build folder mixed up the programs of two workers.",
+        "A smaller style sheet did not speed up the first page.",
+    ] {
+        project.stdout("anna", &["found", text, "--dead-end"]);
+    }
+}
+
+/// The decision that shares only the words "written" and "change" with FND-001 (invented).
+const AIRPORTS: &str =
+    "Airports with frequent weather changes are written first on the arrivals board.";
+
+#[test]
+fn a_ruled_out_entry_that_shares_only_accidental_words_is_not_shown() {
+    let project = Project::new();
+    record_dead_ends(&project);
+    project
+        .run("anna", &["decide", AIRPORTS, "--reason", "Asked for."])
+        .success()
+        .stderr(contains("ruled out:").not());
+}
+
+#[test]
+fn a_ruled_out_entry_that_fits_is_shown_with_its_reason() {
+    for (option, value, reason) in [
+        ("--task", "t-704", "(same task: T-704)"),
+        ("--code", "src", "(same code: src/store.rs)"),
+        ("--tags", "Parallel", "(same tag: parallel)"),
+    ] {
+        let project = Project::new();
+        record_dead_ends(&project);
+        project
+            .run(
+                "anna",
+                &["decide", AIRPORTS, "--reason", "Asked for.", option, value],
+            )
+            .success()
+            .stderr(contains(format!(
+                "— revisit if: a change writes fewer files {reason}"
+            )))
+            .stderr(contains("FND-002").not())
+            .stderr(contains("FND-003").not());
+    }
+}
+
+#[test]
+fn a_ruled_out_entry_with_a_similar_text_is_shown() {
+    let project = Project::new();
+    record_dead_ends(&project);
+    project
+        .run(
+            "anna",
+            &[
+                "decide",
+                "The files of a change are written in parallel.",
+                "--reason",
+                "It should be faster.",
+            ],
+        )
+        .success()
+        .stderr(contains("ruled out: FND-001"))
+        .stderr(contains("(similar text)"));
+}

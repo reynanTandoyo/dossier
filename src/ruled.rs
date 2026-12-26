@@ -130,19 +130,18 @@ pub fn fitting<'a>(
         .collect()
 }
 
-/// The entries of `items` most related to the query, best first, at most `limit` (select::top),
-/// each as `ruled out: <ID> <title> — revisit if: <condition>`, or with
+/// The lines of `fitting`: `ruled out: <ID> <title> — revisit if: <condition> (<reason>)`, or with
 /// ` — no condition recorded` in place of the condition. `items` holds only ruled-out entries.
-pub fn lines(items: &[&Item], query: &Query, limit: usize) -> Vec<String> {
-    select::top_of(items, query, limit)
+pub fn lines(items: &[&Item], asked: &Asked, index: &Index, limit: usize) -> Vec<String> {
+    fitting(items, asked, index, limit)
         .into_iter()
-        .map(|item| {
+        .map(|(item, why)| {
             let entry = &item.entry;
             let shown = match condition(entry) {
                 Some(_) => titled(entry),
                 None => format!("{} — no condition recorded", entry.title().trim()),
             };
-            format!("ruled out: {} {shown}", entry.id())
+            format!("ruled out: {} {shown} ({why})", entry.id())
         })
         .collect()
 }
@@ -294,6 +293,17 @@ mod tests {
         assert_eq!(titled(&without.entry), "Pump housing");
     }
 
+    /// The lines for a query of words alone, with the index of `items`.
+    fn lines_for(items: &[Item], query: &Query, limit: usize) -> Vec<String> {
+        let items: Vec<&Item> = items.iter().collect();
+        let asked = Asked {
+            query,
+            tasks: &[],
+            code: &[],
+        };
+        lines(&items, &asked, &select::index_for(&items, query), limit)
+    }
+
     #[test]
     fn lines_gives_the_best_match_first_at_most_the_limit_in_both_forms() {
         let items = [
@@ -325,16 +335,16 @@ mod tests {
         let words = query(&["pump", "seal"]);
 
         assert_eq!(
-            lines(&items.iter().collect::<Vec<_>>(), &words, RULED_LIMIT),
+            lines_for(&items, &words, RULED_LIMIT),
             vec![
-                "ruled out: DEC-001 Pump seal — revisit if: The supplier ships a seal for the new pump",
-                "ruled out: DEC-003 Pump housing — no condition recorded",
+                "ruled out: DEC-001 Pump seal — revisit if: The supplier ships a seal for the new pump (similar text)",
+                "ruled out: DEC-003 Pump housing — no condition recorded (similar text)",
             ]
         );
         assert_eq!(
-            lines(&items.iter().collect::<Vec<_>>(), &words, 1),
+            lines_for(&items, &words, 1),
             vec![
-                "ruled out: DEC-001 Pump seal — revisit if: The supplier ships a seal for the new pump",
+                "ruled out: DEC-001 Pump seal — revisit if: The supplier ships a seal for the new pump (similar text)",
             ]
         );
     }
@@ -467,6 +477,6 @@ mod tests {
             &[("status", "declined")],
         )];
 
-        assert!(lines(&items.iter().collect::<Vec<_>>(), &query(&[]), RULED_LIMIT).is_empty());
+        assert!(lines_for(&items, &query(&[]), RULED_LIMIT).is_empty());
     }
 }
