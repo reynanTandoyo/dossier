@@ -97,16 +97,34 @@ fn a_claimed_task_gives_its_brief_as_one_json_line() {
 }
 
 #[test]
-fn a_finished_task_gives_its_review_and_the_usage_reminder() {
+fn a_finished_task_gives_four_lines_and_the_usage_reminder() {
     let project = Project::new();
     write_todo(&project, SHOW_T001);
     project.stdout("anna", &["found", FINDING, "--task", "T-001"]);
     let payload = shell("todo done T-001 --commit HEAD --agent haiku", "");
     let output = run_after(&project, &payload).success();
     let context = context_of(&output.get_output().stdout);
-    assert!(context.contains("# Review of T-001"), "{context}");
-    assert!(context.contains(FINDING), "{context}");
-    assert!(context.contains("No usage record for T-001"), "{context}");
+    let (text, reminder) = context.split_once("\n\n").expect("two parts");
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 4, "{context}");
+    assert_eq!(
+        lines[0],
+        "T-001 is done: after: the invented task. Recorded for it: FND-001"
+    );
+    assert!(lines[1].contains("dossier learn "), "{context}");
+    assert!(lines[1].ends_with("--task T-001"), "{context}");
+    assert!(lines[2].contains("dossier found --dead-end "), "{context}");
+    assert_eq!(
+        lines[3],
+        "Task text and drafting rules: dossier review-task T-001"
+    );
+    for rule in dossier::cmd::review_task::RULES {
+        assert!(!context.contains(rule), "{rule}");
+    }
+    assert!(
+        reminder.starts_with("No usage record for T-001"),
+        "{context}"
+    );
 }
 
 #[test]
@@ -127,7 +145,7 @@ fn the_usage_reminder_is_gone_once_a_usage_record_exists() {
     let payload = shell("todo done T-001 --commit HEAD --agent haiku", "");
     let output = run_after(&project, &payload).success();
     let context = context_of(&output.get_output().stdout);
-    assert!(context.contains("# Review of T-001"), "{context}");
+    assert!(context.contains("T-001 is done: "), "{context}");
     assert!(!context.contains("No usage record"), "{context}");
 }
 
@@ -328,7 +346,7 @@ fn a_finished_task_in_a_code_project_gives_no_usage_reminder() {
     let payload = shell("todo done T-001 --commit HEAD --agent haiku", "");
     let output = run_after(&project, &payload).success();
     let context = context_of(&output.get_output().stdout);
-    assert!(context.contains("# Review of T-001"), "{context}");
+    assert!(context.contains("T-001 is done: "), "{context}");
     assert!(!context.contains("No usage record"), "{context}");
 }
 

@@ -172,8 +172,8 @@ fn note_line(note: &Value) -> String {
 
 /// The two commands that write what the drafting rules ask for, with the task filled in: a
 /// lesson (a draft when an LLM writes it) and a dead end (a finding, approved at once).
-fn example_commands(task: &str) -> Vec<String> {
-    vec![
+pub(crate) fn example_commands(task: &str) -> [String; 2] {
+    [
         format!(
             "dossier learn \"<statement>\" --valid-for \"<text>\" --evidence \"<text>\" \
              --confidence <measured|simulated|experience|guess> --task {task}"

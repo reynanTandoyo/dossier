@@ -4,6 +4,7 @@
 //! current folder.
 
 use crate::cli::Global;
+use crate::cmd::review_task;
 use crate::config;
 use crate::error::Result;
 use crate::find;
@@ -56,7 +57,7 @@ fn text_of(event: &TodoEvent, folder: Option<&Path>) -> String {
     let parts = match event {
         TodoEvent::Claimed(id) => vec![own(folder, &["brief", "--task", id.as_str()])],
         TodoEvent::Done(id) => vec![
-            own(folder, &["review-task", id.as_str()]),
+            done_text(folder, id),
             usage_reminder(folder, id),
             open_investigations(folder, id),
         ],
@@ -93,6 +94,35 @@ fn data_of(folder: Option<&Path>, args: &[&str]) -> Option<Value> {
     let text = own(folder, args)?;
     let mut value: Value = serde_json::from_str(&text).ok()?;
     value.get_mut("data").map(Value::take)
+}
+
+/// The lines for a finished task (R-AGENT-5): its title with the entries recorded for it, the
+/// commands for a lesson and for a dead end, and where the full text and the drafting rules are.
+/// None when `review-task` does not answer.
+fn done_text(folder: Option<&Path>, id: &str) -> Option<String> {
+    let data = data_of(folder, &["review-task", id, "--json"])?;
+    let title = data
+        .get("todo")
+        .and_then(|todo| todo.get("title"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let recorded: Vec<String> = data
+        .get("entries")
+        .and_then(Value::as_array)
+        .map(|entries| entries.iter().filter_map(id_of).collect())
+        .unwrap_or_default();
+    let recorded = if recorded.is_empty() {
+        "nothing yet".to_string()
+    } else {
+        recorded.join(", ")
+    };
+    let [lesson, dead_end] = review_task::example_commands(id);
+    Some(format!(
+        "{id} is done: {title}. Recorded for it: {recorded}\n\
+         Something learned that would change a later project? {lesson}\n\
+         Something that did not work? {dead_end}\n\
+         Task text and drafting rules: dossier review-task {id}"
+    ))
 }
 
 /// The reminder that a finished task has no usage record: given when `list --kind usage` answers
