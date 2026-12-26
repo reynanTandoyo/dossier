@@ -10,8 +10,10 @@
 - tasks: T-708, T-709, T-710, T-711, T-712, T-713
 - approved: 2026-12-25T10:24:25+01:00 by reyna
 - valid-from: 2026-12-25T10:24:25+01:00
+- related: FND-018
 - history: 2026-12-25T10:22:55+01:00 reyna via reyna - claude: created
 - history: 2026-12-25T10:24:25+01:00 reyna via reyna - claude: approved
+- history: 2026-12-27T00:46:36+01:00 reyna via reyna - claude: changed — related FND-018
 
 ## Summary
 

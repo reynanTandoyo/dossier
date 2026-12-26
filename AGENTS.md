@@ -21,7 +21,7 @@ its projects. It works next to [`todo`](https://github.com/reynanTandoyo/todo) a
 3. Run the task's `verify` command, then the checks below.
 4. Commit only the task's files, starting the message with the task ID.
 5. `todo done <id> --commit HEAD --agent <your name>`.
-6. Never push. The owner decides when to push.
+6. Push as `phase` says: in a cycle `phase land` pushes `main`; with no cycle running, push directly.
 
 ## Checks
 
