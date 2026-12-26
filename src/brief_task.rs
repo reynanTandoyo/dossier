@@ -10,6 +10,7 @@ use crate::error::{Code, Error, Result};
 use crate::filelist;
 use crate::glossary::{self, Term};
 use crate::links;
+use crate::ruled::{self, Asked};
 use crate::select::{self, Query};
 use crate::store::{self, Item};
 use crate::teamfiles;
@@ -32,9 +33,9 @@ const RELATED_LIMIT: usize = 5;
 const FILES: &str = "## Files";
 /// The most lines of the file list (R-FILE-14).
 const FILES_LINES: usize = 15;
-/// The heading over the approved dead ends that match the task's tags and title words (R-CTX-16).
+/// The heading over the approved dead ends that fit the task (R-CTX-16, R-RULED-4).
 const DEAD_ENDS: &str = "## Dead ends";
-/// The most dead ends `select::top_in` chooses for the Dead ends heading.
+/// The most dead ends listed under the Dead ends heading.
 const DEAD_ENDS_LIMIT: usize = 5;
 /// The heading over the approved entries whose code pointers lie in the files todo names for the
 /// task (R-CODE-4).
@@ -193,24 +194,41 @@ pub fn select(ctx: &Ctx, task: &str, limit: usize) -> Result<Selection> {
         .into_iter()
         .filter(|item| !listed.contains(&item.entry.id()))
         .partition(is_dead_end);
-    let found = select::top_in(&dead_ends, &query, &index, DEAD_ENDS_LIMIT);
-    if !found.is_empty() {
+    // A dead end is listed only when it fits the task (R-RULED-4). One that does not fit leaves the
+    // pool, so that no other heading brings it back.
+    let tasks: Vec<String> = std::iter::once(task.to_string())
+        .chain(about.milestones.iter().cloned())
+        .collect();
+    let asked = Asked {
+        query: &query,
+        tasks: &tasks,
+        code: about.files.as_deref().unwrap_or_default(),
+    };
+    let mut fitting = ruled::fitting(
+        &dead_ends.iter().collect::<Vec<_>>(),
+        &asked,
+        &index,
+        usize::MAX,
+    );
+    let over = fitting.split_off(fitting.len().min(DEAD_ENDS_LIMIT));
+    let over: HashSet<String> = over.iter().map(|(item, _)| item.entry.id()).collect();
+    if !fitting.is_empty() {
         out.push(DEAD_ENDS.to_string());
-        for item in &found {
-            out.push(summary(item));
+        for (item, why) in &fitting {
+            out.push(format!("{} ({why})", summary(item)));
             anchors.push(Anchor {
                 id: item.entry.id(),
                 insert_at: out.len(),
             });
-            chosen.push((item.entry.id(), reason_of(item, &query)));
+            chosen.push((item.entry.id(), kind_of(why)));
             out.extend(section_line(item, "Observation"));
         }
     }
-    listed.extend(found.iter().map(|item| item.entry.id()));
+    listed.extend(fitting.iter().map(|(item, _)| item.entry.id()));
     pool.extend(
         dead_ends
             .into_iter()
-            .filter(|item| !listed.contains(&item.entry.id())),
+            .filter(|item| over.contains(&item.entry.id())),
     );
 
     let (investigation_rows, left_out, investigation_anchors) = investigation_lines(
@@ -378,6 +396,18 @@ fn copies_left_out(
 /// none (every entry `top_in` returns has a reason, so this is a safe default).
 fn reason_of(item: &Item, query: &Query) -> &'static str {
     select::why(item, query).unwrap_or("word match")
+}
+
+/// The reason of `ruled::fits` as one of the reasons of a chosen entry: the same code or task is
+/// `linked`, the same topic or tag `tag match`, a similar text `word match`.
+fn kind_of(why: &str) -> &'static str {
+    if why.starts_with("same code") || why.starts_with("same task") {
+        "linked"
+    } else if why.starts_with("same ") {
+        "tag match"
+    } else {
+        "word match"
+    }
 }
 
 /// What `brief --task` reads from `todo show <task> --json`. A missing value is empty.

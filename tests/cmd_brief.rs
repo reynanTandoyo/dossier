@@ -3621,3 +3621,55 @@ fn an_open_assumption_without_settle_by_is_printed_as_before() {
     );
     assert!(!text.contains("settle by"), "{text}");
 }
+
+#[test]
+fn a_dead_end_is_listed_only_when_it_fits_the_task_and_says_why() {
+    let project = Project::new();
+    for (text, option, value) in [
+        (
+            "The written page changes were not faster.",
+            "--tags",
+            "pages",
+        ),
+        ("A smaller time step stalled the rig.", "--task", "T-150"),
+        (
+            "A cache of the board lost entries.",
+            "--code",
+            "src/board.rs",
+        ),
+    ] {
+        project.stdout("anna", &["found", text, "--dead-end", option, value]);
+    }
+    let envelope = serde_json::json!({
+        "schema": "todo.show.v1",
+        "ok": true,
+        "data": {
+            "id": "T-160",
+            "title": "Airports with frequent weather changes come first",
+            "status": "open",
+            "files": "src",
+            "milestones": [{"id": "T-150", "title": "Arrivals", "goal": "Shown"}]
+        },
+        "warnings": []
+    })
+    .to_string();
+    project.write_stand_in(
+        "todo",
+        &format!("@echo off\r\necho {envelope}\r\n"),
+        &format!("#!/bin/sh\nprintf '%s\\n' '{envelope}'\n"),
+    );
+
+    let text = brief(&project, &["--task", "T-160"], None);
+    assert!(!text.contains("FND-001"), "{text}");
+    assert!(
+        text.lines()
+            .any(|line| line.starts_with("FND-002 · ") && line.ends_with(" (same task: T-150)")),
+        "{text}"
+    );
+    assert!(
+        text.lines()
+            .any(|line| line.starts_with("FND-003 · ")
+                && line.ends_with(" (same code: src/board.rs)")),
+        "{text}"
+    );
+}
