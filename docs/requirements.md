@@ -1381,12 +1381,20 @@ depend on which of the two a command was typed on.
 - **R-AGENT-5 SHOULD** `hooks install` also adds a Claude Code hook that runs after every shell
   command of the agent (D39). It reads the hook's payload, as `guard` does, and acts only when
   the command was a `todo` command that succeeded, typed directly or as `dossier todo …`
-  (R-REMOTE-5); the task ID is taken from the command or from its output:
+  (R-REMOTE-5); the task ID is taken from the command or from its output. Only a command that
+  the shell runs counts: the body of a heredoc or of a PowerShell here-string, a comment and a
+  quoted text do not. When the command changes the folder first
+  (`cd <folder> && todo claim T-042`), the text comes from the dossier of that folder; when that
+  folder is not known or does not exist, or the command names another list (`todo --file`,
+  `TODO_FILE=`), nothing is printed:
   - after a task was claimed (`todo next --claim`, `todo claim <id>`): the output of
     `brief --task <id>` (R-CTX-2);
-  - after `todo done <id>`: the output of `review-task <id>` (R-DRAFT-1) and, when the task has
-    no usage record, one line that reminds the agent to add one if software was used (R-USE-7),
-    except in a code project (R-CODE-5);
+  - after `todo done <id>`: at most four lines: the task's ID and title and the IDs of the
+    entries recorded for it; the command for a lesson; the command for a dead end; and
+    `dossier review-task <id>` for the task's text and the drafting rules (R-DRAFT-1). Then,
+    when the task has no usage record, one line that reminds the agent to add one if software
+    was used (R-USE-7), except in a code project (R-CODE-5), and the open investigations
+    (R-INV-9);
   - after `todo stuck <id>`: one line that tells the agent to record what was missing or did not
     work, with `found --dead-end` or `assume`, or to open an investigation with
     `problem … --task <id>` (R-INV-9), so that the planner finds it in `brief --task`.

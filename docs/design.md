@@ -1050,19 +1050,31 @@ const SHELL_TOOLS: &str = "Bash|PowerShell";
 const AFTER_TIMEOUT: u64 = 30;
 #[derive(Debug, Clone, PartialEq)]
 pub enum TodoEvent { Claimed(String), Done(String), Stuck(String) }   // the task ID, upper case
+/// A todo event and the folder the command changed to before it; None when it changed none.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Found { pub event: TodoEvent, pub folder: Option<PathBuf> }
 /// The todo event of a Claude Code PostToolUse payload of a shell tool; None for anything else.
-pub fn todo_event(payload: &str) -> Option<TodoEvent>;
+pub fn todo_event(payload: &str) -> Option<Found>;
 /// {"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":<text>}} as one line.
 pub fn context(text: &str) -> String;
 // `installed` also adds a PostToolUse entry {"matcher": SHELL_TOOLS, "hooks": [{"type":
 // "command", "command": AFTER, "timeout": AFTER_TIMEOUT}]}, once; `uninstalled` removes it.
+
+// shellcmd.rs
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Shell { Posix, PowerShell }
+/// The simple commands that the shell runs for this command text, each as its words without quotes.
+pub fn commands(text: &str, shell: Shell) -> Vec<Vec<String>>;
 ```
 
 `todo_event` reads `tool_input.command` and, for a claim made with `next`, `tool_response.stdout`.
-The command text is cut into simple commands at `&&`, `||`, `;`, `|` and line breaks, and each
-into words at spaces (quotes around a word removed). A simple command counts when one of its words
-is `todo` (also with a path in front and `.exe` behind), or `dossier` followed by `todo`. Of the
-words after it:
+The command text is read by `shellcmd::commands`, for PowerShell when `tool_name` is `PowerShell`.
+It cuts at `&&`, `||`, `;`, `|`, `&` and line breaks, but not inside quotes, and leaves out
+comments and the bodies of heredocs; a quoted text and a here-string are one word. A simple
+command counts when its first word after any `NAME=value` is `todo` (also with a path in front and
+`.exe` behind), or `dossier` followed by `todo`. `TODO_FILE=` in front makes it no event, because
+the command then works on another list; so does an option before the verb, such as `--file`. Of
+the words after it:
 
 | Words | Event |
 |---|---|
@@ -1075,15 +1087,22 @@ A task ID is letters, `-`, digits (`T-042`), found in any case and returned in u
 command with `--dry-run`, `--help` or `-h` is no event. The first event of the command text
 counts. Claude Code runs the hook only after a command that succeeded.
 
+`cd`, `pushd`, `chdir`, `sl` and `Set-Location` (also with `-Path` or `-LiteralPath`) before the
+event set its folder. `/c/x` is `C:/x` on Windows. A relative folder is taken from the payload's
+`cwd`; when it is not there and `cwd` itself ends with it, it is `cwd`, because the payload may
+hold the folder after the command. A folder that does not exist or cannot be read from the text
+(`$HOME`, `~`, `-`, no folder at all) gives no event.
+
 `after` (src/cmd/after.rs) takes no arguments, reads the payload from standard input, and never
 fails: every error ends as no output and exit 0. It runs locally, also in a connected folder
 (`LOCAL_COMMANDS`), and gets its text by running the program itself (`std::env::current_exe`) in
-the current folder with the output captured, so that remote mode works without more code:
+the folder of the event, else in the current folder, with the output captured, so that remote mode
+works without more code:
 
 | Event | Text |
 |---|---|
 | `Claimed(id)` | the output of `brief --task <id>` |
-| `Done(id)` | the output of `review-task <id>`; then, when `list --kind usage --task <id> --all --json` gives no entry: `No usage record for <id>: if software was used, record it with dossier used <software> --version <v> --task <id>`, except in a code project (`code_project = true`, R-CODE-5) |
+| `Done(id)` | four lines from `review-task <id> --json`: `<id> is done: <title>. Recorded for it: <IDs>` (`nothing yet` without entries); `Something learned that would change a later project? <command>`; `Something that did not work? <command>` (the two example commands of `review-task`); `Task text and drafting rules: dossier review-task <id>`; then, when `list --kind usage --task <id> --all --json` gives no entry: `No usage record for <id>: if software was used, record it with dossier used <software> --version <v> --task <id>`, except in a code project (`code_project = true`, R-CODE-5) |
 | `Stuck(id)` | `<id> was given back. Record what was missing or did not work, so that the planner finds it: dossier found "<what was tried>" --dead-end --task <id>, or dossier assume "<what was assumed>" --reason "<why>" --task <id>` |
 
 A run of the program that does not end with exit 0 adds nothing. When the text is not empty,
