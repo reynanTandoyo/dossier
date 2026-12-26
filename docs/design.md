@@ -1966,3 +1966,33 @@ pub fn wants_json(args: &[String]) -> bool;
 `main_exit` and `batch` use it. The schema of the JSON error is `dossier.<command>.v1`, or
 `dossier.usage.v1` when the line holds no command. The usage of clap names the options that the
 command needs, so an unknown option and a missing one are both in the line.
+
+### 28.1 Everything that is missing at once (R-OUT-9)
+
+```rust
+// create.rs
+/// An option that a command still needs before `create` accepts its entry.
+pub struct Missing { pub option: String, pub code: Code }
+/// What `create` would refuse because an option is missing or names something unknown:
+/// `--said-by <person>` (an LLM's decision) and `--topic <one of a, b, c>` (an LLM's entry). For a
+/// name that is not in the settings the option ends with ` ("x" is not one)`.
+pub fn missing(ctx: &Ctx, who: &Who, new: &New) -> Vec<Missing>;
+
+// usage.rs
+/// As before; `args` are the words of the command line (`args[0]` is the program).
+pub fn line(error: &clap::Error, command: Option<&str>, args: &[String]) -> String;
+```
+
+`decide` collects `create::missing` and, for an LLM with related decisions and neither option,
+`--replaces <ID> or --besides`. When the list is not empty it refuses once, before anything is
+written, with the code of the first missing option:
+
+```text
+missing: --said-by <person>, --topic <one of entries, search>, --replaces <ID> or --besides
+related decisions in force:
+DEC-012 Pumps are balanced on site
+run it again with --said-by, --topic and --replaces <ID> or --besides
+```
+
+`usage::line` adds `; an LLM also needs --topic <TOPIC>` (for `decide` also
+`--said-by <PERSON>`) when a required argument is missing and the line does not have the option.

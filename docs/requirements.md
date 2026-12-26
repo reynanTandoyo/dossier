@@ -1471,6 +1471,14 @@ depend on which of the two a command was typed on.
   it is the error object of R-OUT-1 with the code of wrong usage; in a `batch` the message
   starts with `line <n>: `. `--help`, `--version` and a command without its subcommand print the
   help text.
+- **R-OUT-9 MUST** A command names everything that is missing in one refusal. `decide` run by an
+  LLM checks `--said-by`, `--topic` and `--replaces` or `--besides` together: the first line is
+  `missing: <each option with what it takes>`, then come the related decisions and the ruled-out
+  entries (R-CTX-13, R-RULED-2), and the last line is `run it again with <the options>`, so that
+  a reader of the first or of the last line knows what to add. An option that takes one of a few
+  fixed values shows them: `--confidence <measured|simulated|experience|guess>`. When a required
+  option is missing in a command whose entry needs a topic from an LLM (R-TOPIC-3), the message
+  also names `--topic`, and for `decide` `--said-by`.
 
 ---
 
@@ -1697,7 +1705,7 @@ forwarded through ssh.
 | History, checking | R-HIST-1 to 3, R-CHECK-1 |
 | Agents | R-AGENT-1, 2 |
 | Settings | R-CFG-1, 3; the people and their LLMs are listed in the project settings until phase 3 |
-| Output | R-OUT-1 to 5, 8 |
+| Output | R-OUT-1 to 5, 8, 9 |
 | Backup | R-BACKUP-1 to 3 |
 | Running commands from the PC (no file copying yet) | R-REMOTE-1 to 3, 5, 6, 9 to 12 |
 | Windows and Linux together | R-XOS-1 to 4, 6 to 10 (R-XOS-5 comes with the file lists in phase 2) |
