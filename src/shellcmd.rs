@@ -201,10 +201,16 @@ impl Reader {
     }
 
     /// Reads `<<WORD`, `<<-WORD`, `<<'WORD'` or `<<"WORD"` at the current place and keeps it until
-    /// the end of the line. False when there is none: `<<<`, a shift such as `1<<2`, PowerShell.
+    /// the end of the line. `<<<` opens none and is read as part of a word. False when there is
+    /// nothing to read here: a shift such as `1<<2`, PowerShell.
     fn heredoc(&mut self, quoted: bool) -> bool {
         if self.shell != Shell::Posix || self.peek(0) != Some('<') || self.peek(1) != Some('<') {
             return false;
+        }
+        if self.peek(2) == Some('<') {
+            "<<<".chars().for_each(|c| self.push(c));
+            self.at += 3;
+            return true;
         }
         let mut next = 2;
         let tabs = self.peek(next) == Some('-');
