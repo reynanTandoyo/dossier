@@ -1,5 +1,5 @@
 <!-- todo-format: 3 -->
-<!-- todo-tool: 1.10.0 -->
+<!-- todo-tool: 1.11.0 -->
 # dossier
 
 <!-- todo:begin -->
@@ -14996,6 +14996,326 @@
 - by: Reynan Henry Tandoyo
 - note (2026-12-25, sonnet-planner): added
 - note (2026-12-25, sonnet-planner): done — Version 1.10.2 is released for Windows and Linux, and the released dossier.exe is installed.
+
+### T-719 · The hook after shell commands reacts only to real todo commands and stays short (issues #12, #6)
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: An agent gets the context of a task only when a todo command for it was really run, from the repository it ran in; after a finished task it gets a few lines instead of the full review text.
+- why: Issue #12: a todo line inside a heredoc or a quoted text counts as a claim, and a claim in another folder shows the entries of this project. Issue #6: the text after todo done is about 45 lines and repeats the same eleven rules each time.
+- summary: The automatic help after a task command appears only when such a command was really run. After a finished task it is a few lines long.
+- note (2026-12-26, sonnet-planner): added
+
+### T-720 · Ruled-out entries are shown only when they fit, with the reason (issue #9)
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: decide and brief --task show a ruled-out entry only when it shares code, the task, a topic or a tag, or is alike enough in its words, and say which; when nothing fits they show nothing.
+- why: Issue #9: the limit counts only words that some ruled-out entry holds. In a dossier with few ruled-out entries, one accidental word such as 'change' reaches it, so unrelated dead ends are shown and agents learn to skip the block.
+- summary: Old dead ends are shown only when they have something to do with the work, and the line says why. When nothing fits, nothing is shown.
+- note (2026-12-26, sonnet-planner): added
+
+### T-721 · A refused command names everything that is missing at once, with the allowed values (issues #8, #7)
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: An LLM that forgets several options of decide gets one refusal that names them all, and a missing option with fixed values shows those values, so the second try is accepted.
+- why: Issue #8: decide had to be sent four times, because it names one missing thing per run. Issue #7: the message for learn does not say what --confidence accepts.
+- summary: A command that is refused says everything that is missing in one message, with the allowed values. The second try then works.
+- note (2026-12-26, sonnet-planner): added
+
+### T-722 · An assumption can point to code and is shown before that code is edited (issue #10)
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: assume takes --code as decide, found and learn do, and the first edit of that file shows the assumption with its text.
+- why: Issue #10: an assumption is often about one place in the code, such as a fixed factor; who edits the file should see that the number is assumed and not measured.
+- summary: An assumption can be tied to a place in the code. Whoever edits that place is told that it rests on an assumption.
+- note (2026-12-26, sonnet-planner): added
+
+### T-723 · The list of commands says what each command does, in groups (issue #11)
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: dossier --help and dossier help list the commands in groups, each with a short line that says what it does, from one table.
+- why: Issue #11: dossier --help describes all 98 commands as 'The arguments of <name>'. The descriptions exist already in cmd::help::COMMANDS, but only dossier help prints them.
+- summary: The help lists the commands in groups and says in a few words what each one does.
+- note (2026-12-26, sonnet-planner): added
+
+### T-724 · Rules and design: which command counts as a todo event, and the short text after todo done
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: docs
+- milestone: T-719
+- why: The other tasks of this milestone build what is written here.
+- summary: The rules say when the automatic help appears and what it prints after a finished task.
+- files: docs/requirements.md,docs/design.md
+- read: src/hooks.rs,src/cmd/after.rs
+- steps:
+  1. In docs/requirements.md, R-AGENT-5, after the words 'the task ID is taken from the command or from its output', add: only a command that the shell runs counts; the body of a heredoc or of a PowerShell here-string, a comment and a quoted text do not. When the command changes the folder first (`cd <folder> && todo claim T-042`), the text comes from the dossier of that folder; when that folder is not known or does not exist, nothing is printed.
+  2. In R-AGENT-5 replace the item 'after `todo done <id>`: the output of `review-task <id>` (R-DRAFT-1) and, when ...' with: after `todo done <id>`: at most four lines: the task's ID and title and the IDs of the entries recorded for it; the command for a lesson; the command for a dead end; and `dossier review-task <id>` for the material and the drafting rules (R-DRAFT-1). Then, as before, the usage reminder (R-USE-7, except in a code project) and the open investigations (R-INV-9).
+  3. In docs/design.md section 14, replace the paragraph 'The command text is cut into simple commands at ...' with: the command text is read by `shellcmd::commands`, which gives the simple commands as lists of words; the word that is the program must be `todo`, or `dossier` followed by `todo`. Add the signatures: `pub enum Shell { Posix, PowerShell }`, `pub fn commands(text: &str, shell: Shell) -> Vec<Vec<String>>` (new file src/shellcmd.rs), `pub struct Found { pub event: TodoEvent, pub folder: Option<PathBuf> }` and `pub fn todo_event(payload: &str) -> Option<Found>` (hooks.rs; folder is None when the command does not change it).
+  4. In the table of `after` in the same section, change the text of `Done(id)` to the short text: line 1 `<id> is done: <title>. Recorded for it: <IDs, or nothing yet>`; line 2 `Something learned that would change a later project? dossier learn "<statement>" --valid-for "<text>" --evidence "<text>" --confidence <measured|simulated|experience|guess> --task <id>`; line 3 `Something that did not work? dossier found --dead-end "<what was tried and what happened>" --task <id>`; line 4 `Task text and drafting rules: dossier review-task <id>`; then the usage reminder and the open investigations as before.
+- accept: Both documents describe the reading of the command, the folder and the four lines.
+- verify: git grep -q shellcmd::commands -- docs/design.md && git grep -q here-string -- docs/requirements.md
+- note (2026-12-26, sonnet-planner): added
+
+### T-725 · shellcmd.rs: the simple commands of a command text, without heredocs, quoted text and comments
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-719
+- why: The hook cuts the text at every line break and separator, also inside heredocs and quotes, so example text counts as a command.
+- summary: The program can tell the commands that are run from text that only mentions a command.
+- depends: T-724
+- files: src/shellcmd.rs,src/lib.rs
+- read: src/hooks.rs,docs/design.md
+- steps:
+  1. Create src/shellcmd.rs with the signatures of docs/design.md section 14 and register it in src/lib.rs. No new dependency.
+  2. Cut at `&&`, `||`, `;`, `|`, `&` and line breaks outside quotes. `2>&1` and `&>` are no separators. An unquoted `(`, `)`, `{`, `}` ends a word and is dropped, so `(cd x && todo claim T-1)` gives two commands.
+  3. Words: single and double quotes group a word and are removed, also over line breaks. A backslash stays in the word (`C:\bin\todo.exe`); in Posix only `\"` outside single quotes and a backslash at the end of a line are special; in PowerShell the backtick is, in the same two places. An unquoted `#` at the start of a word begins a comment up to the end of the line.
+  4. Heredoc (Posix): after `<<WORD`, `<<-WORD`, `<<'WORD'` or `<<"WORD"` (not `<<<`) skip the lines after this line up to the line that is WORD alone (for `<<-` with tabs in front). Do this also inside double quotes, because `git commit -m "$(cat <<'EOF' ... EOF)"` is common and its body may hold quotes. Without a closing line the rest of the text is the body.
+  5. Here-string (PowerShell): `@'` or `@"` at the end of a line up to a line that starts with `'@` or `"@` is one quoted word.
+  6. The function never fails and never panics: an open quote ends with the text. Unit tests for each rule, for non-ASCII text, for CRLF line breaks and for an empty text.
+- accept: Text in a heredoc, a here-string, quotes or a comment gives no command of its own; real commands before and after it are found.
+- verify: cargo test --all-features --lib shellcmd::
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-726 · after: react only to a todo command that ran, in the folder it ran in
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: bug
+- milestone: T-719
+- why: The hook printed the context of tasks nobody claimed, also of tasks with the same ID in another repository.
+- summary: The automatic help no longer appears for example text or for a task of another project.
+- depends: T-725
+- files: src/hooks.rs,src/cmd/after.rs,tests/cmd_after.rs
+- read: docs/design.md,src/find.rs
+- steps:
+  1. hooks.rs: `todo_event` uses `shellcmd::commands` (Shell::PowerShell when the payload's `tool_name` is PowerShell) in place of `command_parts` and `unquote`, and returns `Found`. The rules for the verbs, `--dry-run`, `--help` and `next --claim` stay.
+  2. Folder: walk the simple commands in order and keep the folder set by `cd`, `pushd`, `Set-Location`, `sl` and `chdir` before the event (also `-Path` and `-LiteralPath`). `/c/x` is `C:/x` on Windows. A relative folder is taken from the payload's `cwd`; when it does not exist there and `cwd` itself ends with it, it is `cwd` (Claude Code may send the folder after the command). A folder with `$`, `~`, `-` or a backtick, a `cd` without a folder, and a folder that does not exist make the event None: nothing is printed.
+  3. A command with `TODO_FILE=` in front, or with `--file` after `todo`, is no event: it works on another list.
+  4. after.rs: `own` and `code_project_here` work in `folder` when it is given (`Command::current_dir`), else in the current folder as today.
+  5. tests/cmd_after.rs: no output for a claim inside a heredoc followed by another command, inside a quoted text of several lines, inside `git commit -m "$(cat <<'EOF' ...)"`, inside a PowerShell here-string, and after `cd` to a folder without a dossier; the brief of the other project after `cd <other project> && todo claim T-001`; the brief as before after a real claim that follows a heredoc.
+- accept: The three examples of issue #12 print nothing, and a real claim prints the brief as before.
+- verify: cargo test --all-features --test cmd_after
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-727 · after: a few lines after todo done instead of the full review text
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-719
+- why: The full text is about 45 lines, the rules in it are the same every time, and an agent that closes three milestones reads them three times.
+- summary: After a finished task the agent gets four short lines with the commands it may need.
+- depends: T-726
+- files: src/cmd/after.rs,src/cmd/review_task.rs,tests/cmd_after.rs
+- read: docs/design.md,tests/cmd_review_task.rs
+- steps:
+  1. after.rs: for Done run `review-task <id> --json` once and build the four lines of docs/design.md section 14 from `data.todo.title` and the IDs in `data.entries`. When the run fails, that part is left out, as today.
+  2. Take the two example commands from one place: make `example_commands` of review_task.rs `pub(crate)` and use it for lines 2 and 3, so that both texts stay the same.
+  3. The usage reminder and the open investigations stay as they are. `review-task` itself prints the same as before.
+  4. tests/cmd_after.rs: change the test of a finished task; test that the text has at most four lines without reminders, names the recorded entries, and holds none of `review_task::RULES`.
+- accept: After todo done the hook prints at most four lines and the reminders that apply; dossier review-task prints the full text as before.
+- verify: cargo test --all-features --test cmd_after --test cmd_review_task
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-728 · Rules and design: when a ruled-out entry fits, and the reason in its line
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: docs
+- milestone: T-720
+- why: The other tasks of this milestone build what is written here.
+- summary: The rules say which old dead ends are shown and why.
+- files: docs/requirements.md,docs/design.md
+- read: src/ruled.rs,src/select.rs,src/brief_task.rs
+- steps:
+  1. In docs/requirements.md after R-RULED-3 add: '- **R-RULED-4 MUST** `decide` and the dead ends of `brief --task` show a ruled-out entry only when it fits: it points to the same code, it names the same task (in a brief also a milestone above it), it is alike in its words, or it shares a topic or another tag, in this order. The line ends with the first that holds: ` (same code: <pointer>)`, ` (same task: <ID>)`, ` (similar text)`, ` (same topic: <topic>)` or ` (same tag: <tag>)`. Alike in its words means: its score from words alone reaches a third of the sum of the weights of the words asked for, where a word that no entry holds weighs as much as a word that one entry holds. When nothing fits, nothing is shown.' Wrap it at the width around it.
+  2. In R-RULED-2 replace 'that are most related to the new decision (R-FIND-1 to 4), best first' with 'that fit the new decision (R-RULED-4), best first', and in R-CTX-16 'the dead ends that match the task's tags and title words' with 'the dead ends that fit the task (R-RULED-4)'. Add R-RULED-4 to the coverage table where R-RULED-1 to 3 stands.
+  3. In docs/design.md section 25.2 add the signatures: `pub struct Asked<'a> { pub query: &'a Query, pub tasks: &'a [String], pub code: &'a [String] }`, `pub fn fits(item: &Item, asked: &Asked, index: &select::Index) -> Option<String>` (the reason without brackets), `pub fn fitting<'a>(items: &[&'a Item], asked: &Asked, index: &select::Index, limit: usize) -> Vec<(&'a Item, String)>` (entries with the same code or task first, then by score, ties as in select::ranked), and in select.rs `pub fn alike(item: &Item, query: &Query, index: &Index) -> bool` and `pub fn index_for(items: &[&Item], query: &Query) -> Index`. `ruled::lines` takes `asked` and `index` in place of `query`.
+- accept: Both documents say when a ruled-out entry is shown and give the signatures.
+- verify: git grep -q R-RULED-4 -- docs/requirements.md && git grep -q ruled::fitting -- docs/design.md
+- note (2026-12-26, sonnet-planner): added
+
+### T-729 · ruled.rs and select.rs: does a ruled-out entry fit, and why
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-720
+- why: The present limit ignores the words that no ruled-out entry holds, so one accidental word is enough.
+- summary: The program can say whether an old dead end has something to do with the work, and why.
+- depends: T-728
+- files: src/ruled.rs,src/select.rs
+- read: docs/design.md,src/codeptr.rs
+- steps:
+  1. select.rs: add `alike` and `index_for` as docs/design.md section 25.2 gives them. `alike` counts the points of the query's words only, no points for query tags; the limit is a third (rounded up) of the sum of the weights, with `index.weight(1)` for a stem that no entry holds. `needed`, `ranked` and `top_of` do not change: search and the related decisions stay as they are.
+  2. ruled.rs: add `Asked`, `fits` and `fitting`. Code fits when `codeptr::covers` holds one way or the other between a pointer of the entry and one of `asked.code`. Tasks are compared ignoring case. Topic is the field `topic`; other tags are `machine`, `analysis`, `software` and `tags`.
+  3. Keep `lines` compiling for decide.rs until the next task; do not change what it prints yet.
+  4. Unit tests: each reason, the order of the reasons, no reason for one accidental word in a long query, the order of `fitting`, the limit, an empty query.
+- accept: An entry that shares only one accidental word with the text does not fit; one that shares code, task, topic, tag or enough words does, with the right reason.
+- verify: cargo test --all-features --lib ruled:: ; if ($?) { cargo test --all-features --lib select:: }
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-730 · decide shows only ruled-out entries that fit, with the reason
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: bug
+- milestone: T-720
+- why: decide showed three unrelated dead ends for a decision about airports.
+- summary: Recording a decision shows an old dead end only when it has something to do with it.
+- depends: T-729
+- files: src/cmd/decide.rs,src/ruled.rs,tests/cmd_decide_related.rs
+- read: docs/design.md,tests/cmd_decide.rs
+- steps:
+  1. decide.rs: build `Asked` from the widened query, `--task` and `--code`; make the index with `select::index_for` over the approved decisions and the ruled-out entries together, which are read already, so that a batch line takes no longer (T-715).
+  2. ruled.rs: `lines` uses `fitting` and ends each line with ` (<reason>)`. Remove what is no longer used.
+  3. tests: a project with three dead ends about other things; a decision that shares one accidental word (write, change) shows no `ruled out:` line; the same with `--topic`, `--code` and `--task` of a dead end shows it with its reason. Update the expected lines of the tests that exist.
+  4. Try it on this repository without writing: `dossier decide "Airports with frequent weather changes are written first on the arrivals board" --reason r --said-by reyna --besides --topic team --dry-run` must show no `ruled out:` line (with 1.10.2 it shows FND-016).
+- accept: The example above shows no ruled-out line, and one that fits is shown with its reason.
+- verify: cargo test --all-features --test cmd_decide_related --test cmd_decide
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-731 · brief --task shows only dead ends that fit the task, with the reason
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: bug
+- milestone: T-720
+- why: The block Dead ends after todo claim showed the same kind of unrelated entries.
+- summary: The help for a claimed task lists an old dead end only when it has something to do with the task.
+- depends: T-729
+- files: src/brief_task.rs,tests/cmd_brief.rs
+- read: docs/design.md,src/ruled.rs,tests/cmd_after.rs
+- steps:
+  1. In `select`, choose the dead ends with `ruled::fitting`: `Asked.tasks` holds the task and its milestones, `Asked.code` the paths of `about.files`, the index is the one that is there. End the summary line of each with ` (<reason>)`.
+  2. Dead ends that do not fit leave the pool: they must not come back under Related or under the code heading. The ones that fit but are over DEAD_ENDS_LIMIT go to the pool as today.
+  3. The reasons in `chosen` keep their three values (`linked`, `tag match`, `word match`): code and task are `linked`, topic and tag `tag match`, text `word match`.
+  4. Tests: a dead end that shares only an accidental word is nowhere in the brief; one with the same code, milestone or topic is under Dead ends with its reason. Update the tests of dead ends that exist.
+- accept: The brief of a task names no dead end that does not fit, and says why it names the others.
+- verify: cargo test --all-features --lib brief_task:: ; if ($?) { cargo test --all-features --test cmd_brief --test cmd_after }
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-732 · Rules and design: everything that is missing is named in one refusal
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: docs
+- milestone: T-721
+- why: The other tasks of this milestone build what is written here.
+- summary: The rules say that a refusal names all missing options at once.
+- files: docs/requirements.md,docs/design.md
+- read: src/cmd/decide.rs,src/create.rs,src/usage.rs
+- steps:
+  1. In docs/requirements.md after R-OUT-8 add: '- **R-OUT-9 MUST** A command names everything that is missing in one refusal. `decide` run by an LLM checks `--said-by`, `--topic` and `--replaces` or `--besides` together: the first line is `missing: <each option with what it takes>`, then the related decisions and the ruled-out entries as in R-CTX-13, then a last line `run it again with <the options>`, so that a reader of the first or of the last line knows what to add. An option that takes one of a few fixed values shows them in the usage: `--confidence <measured|simulated|experience|guess>`. When a required option is missing in a command whose entry needs a topic from an LLM, the message also names `--topic`, and for `decide` `--said-by`.' Wrap it at the width around it, and add 9 to the row R-OUT in the coverage table.
+  2. In docs/design.md section 28 add the signature `pub fn missing(ctx: &Ctx, who: &Who, new: &New) -> Vec<Missing>` (create.rs) with `pub struct Missing { pub option: String, pub code: Code }`: `--said-by <person>` for an LLM's decision without one or with a name that is not in the settings, `--topic <one of a, b, c>` for an LLM's entry without a topic or with an unknown one; for a wrong value the option is followed by ` (<value> is not one)`. `create` keeps its own checks.
+  3. In the same section give an example of the refusal of `decide`: `missing: --said-by <person>, --topic <one of entries, search>, --replaces <ID> or --besides (related decisions below)`.
+- accept: Both documents describe the one refusal and the signature.
+- verify: git grep -q R-OUT-9 -- docs/requirements.md && git grep -q 'struct Missing' -- docs/design.md
+- note (2026-12-26, sonnet-planner): added
+
+### T-733 · decide names --said-by, --topic and --replaces or --besides in one refusal
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-721
+- why: An LLM had to send the same decision four times, and the related entries were looked for before the topic was known.
+- summary: A decision that lacks several options is refused once, with all of them named.
+- depends: T-732
+- files: src/create.rs,src/cmd/decide.rs,tests/cmd_decide.rs,tests/cmd_decide_related.rs
+- read: docs/design.md,src/names.rs,src/cmd/batch.rs
+- steps:
+  1. create.rs: add `Missing` and `missing` as docs/design.md section 28 gives them, sharing the texts with `plan_for` and `check_topics`. An entry written from a document (`ctx.from_document`) and a project without topics need no topic, as today.
+  2. decide.rs: before `create`, collect `create::missing` and, for an LLM with related decisions and neither `--replaces` nor `--besides`, `--replaces <ID> or --besides`. When the list is not empty, refuse once with the text of R-OUT-9. Look for the related decisions also when the topic is missing, and list them in the refusal.
+  3. Code of the error: NeedsPerson when `--said-by` is missing, else the code of the first missing option, else Refused. A worker session is refused first, as today (names.rs). A person is only warned, as today.
+  4. Tests: all three missing gives one refusal with all three, and the command with them added is accepted; each one alone; an unknown topic and an unknown person together; nothing is written on a refusal; the first and the last line each name every option; a line of a batch gives the same text.
+- accept: The decision of issue #8 is accepted at the second try, and nothing is written before.
+- verify: cargo test --all-features --test cmd_decide --test cmd_decide_related --test cmd_batch
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-734 · Usage and examples show the allowed values and what an LLM must add
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-721
+- why: The message for learn names --confidence but not its values, and none of the examples of decide has the options an LLM always needs.
+- summary: The message for a missing option shows which values it takes, and the examples can be copied.
+- depends: T-732
+- files: src/cmd/learn.rs, src/cmd/tool.rs, src/cmd/promote.rs, src/cmd/link.rs, src/cmd/received.rs, src/usage.rs, src/examples.rs, tests/cmd_usage.rs, src/cli.rs, src/cmd/batch.rs
+- read: docs/design.md,tests/cmd_help.rs
+- steps:
+  1. Give each option with fixed values a value_name that lists them, joined with `|`: `--confidence` of learn, `--type` of tool, `--as` of promote and of link, `--role` of received. Take the values from the code that checks them; search src/cmd for other options with a fixed list and do the same there.
+  2. usage.rs: when a required argument is missing, add after the usage `; an LLM also needs --topic <TOPIC>` for assume, found, learn, howto and problem, and `; an LLM also needs --said-by <PERSON> --topic <TOPIC>` for decide; leave out an option that the line has already. Pass the words of the command line to `line` for this from its two callers, cli.rs and batch.rs.
+  3. examples.rs: the first example of decide gets `--said-by` and `--topic`, the first of learn, assume and found `--topic`. Invented names only.
+  4. Tests: `learn "x"` names the four values; for each option above, a value that the name lists is accepted, so the list cannot become wrong; `decide "x"` names `--reason`, `--said-by` and `--topic`. Update the exact texts in the unit tests of usage.rs.
+- accept: dossier learn without --confidence shows measured, simulated, experience and guess in the message.
+- verify: cargo test --all-features --lib usage:: ; if ($?) { cargo test --all-features --test cmd_usage --test cmd_help --test cmd_learn }
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+- note (2026-12-26, sonnet-planner): files added: src/cli.rs, src/cmd/batch.rs — The two callers of usage::line pass the words of the command line.
+
+### T-735 · assume takes --code, and which --binding shows the assumption's text
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: feature
+- milestone: T-722
+- why: An assumption about a factor in the code is not seen by the one who edits it.
+- summary: An assumption can be tied to a file and is shown before the file is changed.
+- files: src/cmd/assume.rs,src/codeptr.rs,src/cmd/decide.rs,src/cmd/found.rs,src/cmd/learn.rs,src/cmd/which.rs,tests/cmd_assume.rs,tests/cmd_which.rs,tests/cmd_guard.rs,docs/requirements.md,docs/design.md
+- read: src/cmd/guard.rs,src/filter.rs,src/cmd/refute.rs
+- steps:
+  1. codeptr.rs: move the function `code_of`, which decide.rs, found.rs and learn.rs each have as a copy, here as `pub fn field_value(typed: Option<&str>) -> Option<String>`, and use it in the three and in assume.rs.
+  2. assume.rs: add `--code` with the same help text as in decide, and write the field `code` when it is not empty.
+  3. which.rs: `statement_line` also takes the section Assumption (after Observation); the line says `assumption` as kind already. A refuted assumption has a valid-until and is not shown: keep that and test it.
+  4. docs: R-CODE-7 becomes '`decide`, `found`, `learn` and `assume` take `--code <pointers>`.'; the usage of assume in R-WRITE-14 gets `[--code <pointers>]`; docs/design.md section 21.3: `field_value`, the row `decide`, `found`, `learn` and the sections of `which --binding`.
+  5. Tests: assume with `--code` (backslashes, several pointers, `::name`, blank); `which <path> --binding` and the first edit through `guard` show the assumption with its text; after `refute` they do not.
+- accept: The command of issue #10 is accepted, and the first edit of src/model.rs shows the assumption.
+- verify: cargo test --all-features --test cmd_assume --test cmd_which --test cmd_guard
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-736 · One table gives every command its description and its group, for --help and help
+- status: open
+- owner: —
+- priority: P1 · difficulty: 2 · type: bug
+- milestone: T-723
+- why: dossier --help says 'The arguments of <name>' for each of 98 commands, so an agent opens the help of several commands to find the right one.
+- summary: The help says what each command does and lists the commands in groups.
+- files: src/cmd/help.rs,src/cli.rs,src/cmd/batch.rs,src/usage.rs,tests/cmd_help.rs,tests/cmd_usage.rs,docs/requirements.md,docs/design.md
+- read: src/cmd/schema.rs,src/examples.rs,README.md
+- steps:
+  1. docs/requirements.md: after the last R-OUT rule add R-OUT-10: `dossier --help` and `dossier help` list the commands in groups, the everyday ones first, each with the same line that says what it does; the help of a command starts with that line. docs/design.md section 4: `pub fn command() -> clap::Command` and `pub fn parse(args: &[String]) -> std::result::Result<Cli, clap::Error>`.
+  2. help.rs: next to COMMANDS add `pub const GROUPS: [(&str, &[&str]); 8]` with the headings Every day, Write entries, Read and search, Review and approve, Files and runs, Team and terms, Import and sessions, Setup and maintenance. Every day holds: status, brief, search, show, decide, found, assume, learn, problem, tried, solved, check. `overview` prints the groups; its JSON keeps `commands` and gives each its `group`.
+  3. help.rs: make the lines of commands that lie close together tell them apart, in at most five words: supersede, retire, remove; reviewed, checked, confirm; handover, takeover, take, return.
+  4. cli.rs: `command()` takes `Cli::command()`, sets `about` and clears `long_about` of each subcommand from COMMANDS, and gives the program itself the line 'Keeps what a team learns and decides in its projects' and a help template that prints the grouped list in place of clap's. `parse` reads the arguments with it. Use `parse` in main_exit and in batch.rs, and `command()` in usage.rs.
+  5. Tests: no description of a command or of a command below it (such as `people add`) starts with 'The arguments of'; each command of `command()` stands in COMMANDS and in exactly one group; `dossier --help` and `dossier help` print the same list; `dossier decide --help` starts with 'Records a decision'. A batch of 1,000 lines takes no longer than before: build the command once per run.
+- accept: dossier --help shows eight groups with a description for each of the 98 commands, and the test fails when a new command has none.
+- verify: cargo test --all-features --test cmd_help --test cmd_usage --test cmd_schema --test cmd_batch
+- final: Small change inside one part; the rules, signatures and cases are written in the steps, only the exact places are left to find.
+- note (2026-12-26, sonnet-planner): added
+
+### T-737 · Release 1.11.0: a quiet hook, fitting dead ends, complete refusals, assume --code, a grouped help
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: chore
+- why: The fixes of the issues #6 to #12 reach the other projects only with a release.
+- summary: Version 1.11.0 with the seven fixes is released for Windows and Linux and installed.
+- depends: T-719, T-720, T-721, T-722, T-723
+- files: Cargo.toml,Cargo.lock,README.md
+- read: .github/workflows/release.yml
+- steps:
+  1. Set version 1.11.0 in Cargo.toml and in the dossier entry of Cargo.lock; in README.md the status line, the sample line of the server and a section 'What version 1.11 adds' in plain words.
+  2. Run the checks of AGENTS.md on Windows, and on Linux in WSL from a script in a temporary clone.
+  3. Ask the owner for a yes to push. Then push main, wait for the CI on Windows and Ubuntu, and push the tag v1.11.0.
+  4. Install the released dossier.exe in the PATH folder and compare its SHA-256 with the release; run `dossier agents install`, `dossier hooks install` and `dossier skill install` here only when their texts changed.
+  5. Comment on the issues #6 to #12 and close them.
+- accept: v1.11.0 is released with the Windows and Linux files and installed, the checks passed on Linux and CI, and the seven issues are closed.
+- verify: git grep -q 1.11.0 -- Cargo.toml
+- note (2026-12-26, sonnet-planner): added
 
 ## Questions
 
