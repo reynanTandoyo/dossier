@@ -28,8 +28,11 @@ its projects. It works next to [`todo`](https://github.com/reynanTandoyo/todo) a
 ```
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features
+phase test-changed
 ```
+
+`phase test-changed` runs the tests whose inputs changed since they last passed; it is what `phase run
+test` runs in a cycle. CI has no `phase` and runs the whole suite with `cargo test --all-features`.
 
 ## Code rules
 
@@ -73,3 +76,15 @@ cargo test --all-features
 - Workers: run `dossier help worker`.
 - Planner: run `dossier help planner`.
 <!-- dossier:end -->
+
+<!-- phase:begin -->
+## Delivery cycle (phase)
+
+phase enforces this repository's delivery cycle: CODE -> TEST -> BUILD -> LIVE_TEST -> DONE.
+
+- Orchestrator: run `phase help orchestrator` and follow it.
+- Worker: run `phase help worker` and follow it.
+- While a cycle runs (from `phase start` until `phase finish`), task workers start only through `phase dispatch <task-id>`, which sets the model and effort for the task's level. Never start a task worker any other way.
+- Tests are chosen by `phase test-changed`. Never write your own selection and never set a whole-suite `test_cmd`.
+- With no cycle running (`phase status` shows OFF or DONE), these rules do not apply: work normally, edit, commit and push directly, without dispatching workers.
+<!-- phase:end -->

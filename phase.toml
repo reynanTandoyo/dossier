@@ -1,4 +1,4 @@
-# phase.toml: repository configuration of phase (DEC-004), for phase 1.1.0 or newer.
+# phase.toml: repository configuration of phase (DEC-004), for phase 1.10.0 or newer.
 # `phase start` copies it to the accepted config, which freezes the rules for the cycle (DEC-017).
 # The DEC numbers in this file are decisions of phase, not of this project's DOSSIER.
 
@@ -9,15 +9,13 @@ presets = ["rust"]
 # Branch that finished work must be merged into.
 target_branch = "main"
 
-# Runs the whole test suite in parallel groups; format and lint are in [[test_stages]] below. Not
-# `phase test-changed`: phase 1.1.0 starts the test programs without CARGO_BIN_EXE_dossier, so every
-# test that runs the program fails, and it finds no dep-info file, so it selects every test anyway.
-# phase starts commands with cmd.exe on Windows, where a plain `bash` is the one of WSL; a git alias
-# always gets the bash of Git.
-test_cmd = 'git -c alias.run-tests="!bash scripts/test.sh" run-tests'
+# Runs the tests whose inputs changed since they last passed (DEC-079). The options of the tests are in
+# [test_select] below, format and lint in [[test_stages]]. `cargo test --all-features` runs them all.
+test_cmd = "phase test-changed"
 build_cmd = "cargo build --release"
 
-# Runs the built program for real in a throwaway folder (DEC-018).
+# Runs the built program for real in a throwaway folder (DEC-018). phase starts commands with cmd.exe
+# on Windows, where a plain `bash` is the one of WSL; a git alias always gets the bash of Git.
 live_check_cmd = 'git -c alias.live-check="!bash scripts/live-check.sh" live-check'
 
 # Runs in the worker's worktree before its branch lands, so format and lint errors never reach main (DEC-037).
@@ -34,7 +32,6 @@ land_check_cmd = "cargo fmt --all -- --check && cargo clippy --all-targets --all
 # open_tasks_cmd = "<command>"  # replaces the built-in todo check (DEC-031, DEC-032)
 # unmerged_cmd = "<command>"  # replaces the built-in worktree check
 # deferred_checks = "cycle"  # "all" checks every task, not only those of this cycle (DEC-038)
-test_scope = "all"  # test_cmd runs the whole suite (DEC-041)
 # max_test_minutes = 30  # phase run test warns when a run takes longer (DEC-040)
 
 # Quick checks at the start of `phase run test`, in this order; the first failure stops the run (DEC-064).
@@ -45,6 +42,9 @@ cmd = "cargo fmt --all -- --check"
 [[test_stages]]
 name = "clippy"
 cmd = "cargo clippy --all-targets --all-features -- -D warnings"
+
+[test_select]
+rust_args = ["--all-features"]
 
 # The worker models per todo difficulty level are built into phase, so an update of phase changes them
 # (DEC-067); `phase status` lists them. [[agents.levels.N]] would replace the list of a level.
