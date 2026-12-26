@@ -1007,7 +1007,7 @@ fn name_remove_by_a_person_at_a_terminal_removes_the_name_and_journals_it() {
         )
         .failure()
         .code(1)
-        .stderr(contains("no person Dr. Weber in dossier.toml"));
+        .stderr(contains("(\"Dr. Weber\" is not one)"));
 
     // A name that is not listed is not found, and nothing changes.
     project
