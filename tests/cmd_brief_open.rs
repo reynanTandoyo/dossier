@@ -8,21 +8,19 @@ mod common;
 mod support;
 
 use common::Project;
-use support::{brief, project_with_entries};
+use support::{batch, brief, project_with_entries};
 
 /// Opens an investigation as anna with the title `title`; its problem is invented.
 fn open_investigation(project: &Project, title: &str) {
-    project
-        .run(
-            "anna",
-            &[
-                "problem",
-                "The density residual grows after 40 iterations.",
-                "--title",
-                title,
-            ],
-        )
-        .success();
+    batch(project, "anna", [problem(title)]);
+}
+
+/// The command that opens the investigation of `open_investigation`.
+fn problem(title: &str) -> Vec<String> {
+    let text = "The density residual grows after 40 iterations.";
+    ["problem", text, "--title", title]
+        .map(str::to_string)
+        .to_vec()
 }
 
 /// Records one attempt of the investigation `id` as anna: the hypothesis `text` and a verdict flag.
@@ -167,9 +165,8 @@ fn a_brief_without_open_investigations_has_no_such_heading() {
 #[test]
 fn open_investigations_are_cut_before_the_proposals_and_the_cut_is_said() {
     let project = Project::new();
-    for number in 1..=60 {
-        open_investigation(&project, &format!("Investigation {number}"));
-    }
+    let titles = (1..=60).map(|number| format!("Investigation {number}"));
+    batch(&project, "anna", titles.map(|title| problem(&title)));
     project
         .run(
             "ben-codex",

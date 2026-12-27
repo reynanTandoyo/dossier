@@ -9,30 +9,7 @@ mod support;
 
 use common::Project;
 use predicates::str::contains;
-use support::{NOW, brief};
-
-/// Decides `count` invented decisions as anna, numbered from 1, each with a title, a decision and
-/// a reason.
-fn decide_numbered(project: &Project, count: usize) {
-    for number in 1..=count {
-        let decision = format!("Decision number {number} of the invented project.");
-        let reason = format!("Reason number {number} of the invented project.");
-        let title = format!("Decision {number}");
-        project
-            .run(
-                "anna",
-                &[
-                    "decide",
-                    decision.as_str(),
-                    "--reason",
-                    reason.as_str(),
-                    "--title",
-                    title.as_str(),
-                ],
-            )
-            .success();
-    }
-}
+use support::{NOW, brief, decide_numbered};
 
 #[test]
 fn budget_limits_the_project_brief_for_one_call_and_says_what_is_left_out() {

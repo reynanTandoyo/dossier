@@ -10,7 +10,7 @@ mod support;
 
 use common::Project;
 use std::fs;
-use support::{NOW, SSH, brief, brief_now, project_with_entries};
+use support::{NOW, SSH, brief, brief_now, decide_numbered, project_with_entries};
 
 #[test]
 fn the_brief_gives_decisions_in_full_and_the_other_approved_entries_by_title() {
@@ -123,24 +123,7 @@ fn a_draft_and_a_superseded_decision_are_never_printed() {
 #[test]
 fn with_70_decisions_the_brief_has_at_most_60_lines_and_ends_with_the_left_out_line() {
     let project = Project::new();
-    for number in 1..=70 {
-        let decision = format!("Decision number {number} of the invented project.");
-        let reason = format!("Reason number {number} of the invented project.");
-        let title = format!("Decision {number}");
-        project
-            .run(
-                "anna",
-                &[
-                    "decide",
-                    decision.as_str(),
-                    "--reason",
-                    reason.as_str(),
-                    "--title",
-                    title.as_str(),
-                ],
-            )
-            .success();
-    }
+    decide_numbered(&project, 70);
 
     let text = brief(&project, &[], None);
 

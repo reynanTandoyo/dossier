@@ -9,14 +9,30 @@ mod support;
 
 use common::Project;
 use predicates::str::contains;
-use support::{NOW, brief, project_with_entries};
+use support::{NOW, batch, brief, decide_numbered, project_with_entries};
 
 /// Describes a folder of the code as anna: writes a file in it, so that the folder exists.
 fn describe(project: &Project, folder: &str, purpose: &str) {
-    project.write(&format!("{folder}/file.txt"), "");
-    project
-        .run("anna", &["map", "set", folder, purpose])
-        .success();
+    describe_all(project, [(folder.to_string(), purpose.to_string())]);
+}
+
+/// Describes each folder with its purpose as `describe` does, in one start of the program.
+fn describe_all(project: &Project, parts: impl IntoIterator<Item = (String, String)>) {
+    let commands = parts.into_iter().map(|(folder, purpose)| {
+        project.write(&format!("{folder}/file.txt"), "");
+        vec!["map".to_string(), "set".to_string(), folder, purpose]
+    });
+    batch(project, "anna", commands);
+}
+
+/// Sets the values `design.v01` to `design.v<count>` to `2 m` as anna.
+fn set_values(project: &Project, count: usize) {
+    let commands = (1..=count).map(|number| {
+        ["value", "set", &format!("design.v{number:02}"), "2 m"]
+            .map(str::to_string)
+            .to_vec()
+    });
+    batch(project, "anna", commands);
 }
 
 #[test]
@@ -47,10 +63,8 @@ fn the_map_comes_first_after_the_project_lines() {
 #[test]
 fn the_map_prints_at_most_25_lines_and_says_how_many_are_left_out() {
     let project = Project::new();
-    for number in 1..=27 {
-        let folder = format!("pkg{number:02}");
-        describe(&project, &folder, &format!("the part number {number}"));
-    }
+    let parts = (1..=27).map(|n| (format!("pkg{n:02}"), format!("the part number {n}")));
+    describe_all(&project, parts);
 
     let text = brief(&project, &[], None);
 
@@ -115,12 +129,7 @@ fn at_most_15_values_are_printed_with_the_key_value_first() {
     project
         .run("anna", &["value", "set", "design.key", "1 kg", "--key"])
         .success();
-    for number in 1..=16 {
-        let name = format!("design.v{number:02}");
-        project
-            .run("anna", &["value", "set", name.as_str(), "2 m"])
-            .success();
-    }
+    set_values(&project, 16);
 
     let text = brief(&project, &[], None);
 
@@ -340,22 +349,19 @@ fn proposals_are_cut_to_fit_the_limit_before_the_decisions() {
             ],
         )
         .success();
-    for number in 1..=60 {
+    let propose = |number| {
         let title = format!("Proposal {number}");
-        project
-            .run(
-                "ben-codex",
-                &[
-                    "propose",
-                    "A proposed decision.",
-                    "--reason",
-                    "It may be needed.",
-                    "--title",
-                    title.as_str(),
-                ],
-            )
-            .success();
-    }
+        let words = [
+            "propose",
+            "A proposed decision.",
+            "--reason",
+            "It may be needed.",
+            "--title",
+            &title,
+        ];
+        words.map(str::to_string).to_vec()
+    };
+    batch(&project, "ben-codex", (1..=60).map(propose));
 
     let text = brief(&project, &[], None);
 
@@ -377,37 +383,10 @@ fn proposals_are_cut_to_fit_the_limit_before_the_decisions() {
 #[test]
 fn the_map_and_the_values_are_cut_before_any_decision_and_the_decisions_are_shortened_first() {
     let project = Project::new();
-    for number in 1..=40 {
-        let decision = format!("Decision number {number} of the invented project.");
-        let reason = format!("Reason number {number} of the invented project.");
-        let title = format!("Decision {number}");
-        project
-            .run(
-                "anna",
-                &[
-                    "decide",
-                    decision.as_str(),
-                    "--reason",
-                    reason.as_str(),
-                    "--title",
-                    title.as_str(),
-                ],
-            )
-            .success();
-    }
-    for number in 1..=25 {
-        describe(
-            &project,
-            &format!("pkg{number:02}"),
-            &format!("part {number}"),
-        );
-    }
-    for number in 1..=15 {
-        let name = format!("design.v{number:02}");
-        project
-            .run("anna", &["value", "set", name.as_str(), "2 m"])
-            .success();
-    }
+    decide_numbered(&project, 40);
+    let parts = (1..=25).map(|n| (format!("pkg{n:02}"), format!("part {n}")));
+    describe_all(&project, parts);
+    set_values(&project, 15);
 
     let text = brief(&project, &[], None);
 

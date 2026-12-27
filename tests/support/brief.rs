@@ -266,3 +266,34 @@ pub fn write_digest(
     let name = format!("{id}-summary-of-{}.md", milestone.to_lowercase());
     project.write(&format!("DOSSIER/digests/{name}"), &text);
 }
+
+/// Runs `commands` as `agent` in one start of the program (`dossier batch`), each given as its
+/// words. The entries are those of the same commands run one by one.
+pub fn batch(project: &Project, agent: &str, commands: impl IntoIterator<Item = Vec<String>>) {
+    let lines: String = commands
+        .into_iter()
+        .map(|words| format!("{}\n", serde_json::json!(words)))
+        .collect();
+    project
+        .command(agent, NOW)
+        .args(["batch", "--from", "-"])
+        .write_stdin(lines)
+        .assert()
+        .success();
+}
+
+/// Decides `count` invented decisions as anna, numbered from 1, each with a title, a decision and
+/// a reason.
+pub fn decide_numbered(project: &Project, count: usize) {
+    let decide = |number| {
+        vec![
+            "decide".to_string(),
+            format!("Decision number {number} of the invented project."),
+            "--reason".to_string(),
+            format!("Reason number {number} of the invented project."),
+            "--title".to_string(),
+            format!("Decision {number}"),
+        ]
+    };
+    batch(project, "anna", (1..=count).map(decide));
+}
