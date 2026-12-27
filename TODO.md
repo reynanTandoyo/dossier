@@ -15429,17 +15429,20 @@
 - note (2026-12-27, sonnet-planner): done — phase chooses the tests now: all 203 test units are found and pass, and the audit missed none.
 
 ### T-739 · Refactor the tests so that they fit phase (phase help tests)
-- status: claimed
+- status: done
 - owner: sonnet-planner
-- claimed: 2026-12-27T14:02+01:00
-- session: b86a7dd6-3691-433b-885f-912e926f727a
 - priority: P1 · difficulty: 3 · type: chore
 - why: phase picks and runs tests per unit; long or slow files and shared helpers make it run more than a change needs.
 - summary: The tests follow the test rules of phase 2.1.0: measured first, then changed area by area after the owner's yes.
-- files: AGENTS.md, .claude/skills/phase/SKILL.md, .agents/skills/phase/SKILL.md, tests/*.rs, tests/common/mod.rs
+- files: AGENTS.md, .claude/skills/phase/SKILL.md, .agents/skills/phase/SKILL.md, tests/*.rs, tests/common/mod.rs, docs/design.md, Cargo.toml, tests/support/*.rs
 - accept: phase test-changed --all passes, a second phase test-changed selects almost nothing, and every deleted test is listed with its reason.
 - verify: phase test-changed --dry-run
+- verified: 2026-12-27
+- commit: 292a72e
+- by: Reynan Henry Tandoyo
 - note (2026-12-27, sonnet-planner): added
+- note (2026-12-27, sonnet-planner): files added: docs/design.md, Cargo.toml, tests/support/*.rs — Area 1: the shared test project; area 2: the dev profile; area 3: the split of the long files.
+- note (2026-12-27, sonnet-planner): done — The test project is made once per test program, eight long files are split by topic, three duplicate tests are deleted, and the big brief tests prepare their entries in one start of the program.
 
 ## Questions
 
