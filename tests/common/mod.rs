@@ -5,6 +5,7 @@
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 /// The fixed clock of every run that does not say otherwise (25 characters, with a T).
 const NOW: &str = "2026-11-20T10:00:00+01:00";
@@ -29,7 +30,33 @@ impl Project {
     /// A temporary project folder with `dossier init --code P-001` run in it as anna, the people
     /// anna (LLM anna-claude) and ben (LLM ben-codex) added as anna, DOSSIER_NOW fixed. The
     /// journal line of init therefore always names anna, never the machine's user.
+    ///
+    /// The program makes the first project of a test program; every later one is a copy of its
+    /// folders and files, which hold no path of their own. That saves three runs per test.
     pub fn new() -> Project {
+        static FIRST: OnceLock<Vec<Part>> = OnceLock::new();
+        let parts = FIRST.get_or_init(|| {
+            let first = Project::made_by_the_program();
+            let mut parts = Vec::new();
+            collect_parts(first.root(), Path::new(""), &mut parts);
+            parts
+        });
+        let project = Project {
+            dir: tempfile::TempDir::new().expect("a temporary project folder"),
+        };
+        for part in parts {
+            let path = project.root().join(&part.relative);
+            match &part.bytes {
+                Some(bytes) => std::fs::write(&path, bytes),
+                None => std::fs::create_dir(&path),
+            }
+            .unwrap_or_else(|error| panic!("writing {}: {error}", path.display()));
+        }
+        project
+    }
+
+    /// The project of `new`, made by three runs of the program.
+    fn made_by_the_program() -> Project {
         let project = Project {
             dir: tempfile::TempDir::new().expect("a temporary project folder"),
         };
@@ -179,6 +206,37 @@ impl Project {
             .unwrap_or_else(|error| panic!("writing {}: {error}", path.display()));
         make_executable(&path);
         path
+    }
+}
+
+/// A folder (`bytes` is None) or a file of a new project, relative to the project folder.
+struct Part {
+    relative: PathBuf,
+    bytes: Option<Vec<u8>>,
+}
+
+/// Adds everything below `root`/`folder` to `parts`, each folder before what it holds.
+fn collect_parts(root: &Path, folder: &Path, parts: &mut Vec<Part>) {
+    let path = root.join(folder);
+    let entries = std::fs::read_dir(&path)
+        .unwrap_or_else(|error| panic!("reading {}: {error}", path.display()));
+    for entry in entries {
+        let entry = entry.unwrap_or_else(|error| panic!("reading {}: {error}", path.display()));
+        let relative = folder.join(entry.file_name());
+        if entry.path().is_dir() {
+            parts.push(Part {
+                relative: relative.clone(),
+                bytes: None,
+            });
+            collect_parts(root, &relative, parts);
+        } else {
+            let bytes = std::fs::read(entry.path())
+                .unwrap_or_else(|error| panic!("reading {}: {error}", entry.path().display()));
+            parts.push(Part {
+                relative,
+                bytes: Some(bytes),
+            });
+        }
     }
 }
 

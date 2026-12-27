@@ -577,6 +577,7 @@ pub struct Project { pub dir: tempfile::TempDir }
 impl Project {
     /// A temporary project folder with `dossier init --code P-001` run in it, the people
     /// anna (LLM anna-claude) and ben (LLM ben-codex) added, DOSSIER_NOW fixed.
+    /// Made by the program once per test program, then copied.
     pub fn new() -> Project;
     pub fn root(&self) -> &std::path::Path;
     /// The program run in the project folder as `agent` ("" = no name).
