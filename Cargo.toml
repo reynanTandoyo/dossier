@@ -36,6 +36,11 @@ unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
 
+# Line numbers in backtraces, but no variables for a debugger: 112 test programs link faster
+# and target/ is less than half as large.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 lto = true
 codegen-units = 1
