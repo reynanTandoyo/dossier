@@ -21,7 +21,10 @@ needs to know nothing about the others beyond what is written here. It follows
 6. **Tests.** A library module has its tests at the end of its own file
    (`#[cfg(test)] mod tests`), run with `cargo test --lib <module>::`. A command has
    `tests/cmd_<name>.rs`, which runs the built program in a temporary folder using the helpers
-   of `tests/common/mod.rs`, run with `cargo test --test cmd_<name>`. Unit tests run in parallel
+   of `tests/common/mod.rs`, run with `cargo test --test cmd_<name>`. A test file has one topic
+   and at most 500 lines (`phase help tests`): the tests of a big command are in
+   `tests/cmd_<name>_<topic>.rs`, and what several of them need is in `tests/support/<name>.rs`.
+   Files of 500 to 900 lines from before that rule stay until they are slow. Unit tests run in parallel
    threads of one process: a unit test that sets or removes an environment variable, or changes
    the current folder, holds `crate::ENV_LOCK` (a test-only `Mutex<()>` in `lib.rs`) for its
    whole run.
@@ -46,7 +49,8 @@ src/cmd/<name>.rs      init where_cmd people add decide found learn assume set r
                        reject supersede retire remove reopen brief status check agents help
                        pack unpack connect projects todo
 tests/common/mod.rs    helpers
-tests/cmd_<name>.rs    one per command
+tests/support/<name>.rs  helpers of one command whose tests are in several files
+tests/cmd_<name>.rs    one per command, and cmd_<name>_<topic>.rs for the big ones
 ```
 
 ## 3. Library modules
