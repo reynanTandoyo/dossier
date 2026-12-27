@@ -15444,6 +15444,21 @@
 - note (2026-12-27, sonnet-planner): files added: docs/design.md, Cargo.toml, tests/support/*.rs — Area 1: the shared test project; area 2: the dev profile; area 3: the split of the long files.
 - note (2026-12-27, sonnet-planner): done — The test project is made once per test program, eight long files are split by topic, three duplicate tests are deleted, and the big brief tests prepare their entries in one start of the program.
 
+### T-740 · Guides of phase 2.3.0
+- status: done
+- owner: sonnet-planner
+- priority: P2 · difficulty: 1 · type: chore
+- why: phase 2.3.0 has no owner-only commands any more; the old guide still told agents to hand them to the owner.
+- summary: The phase guide in this repository is the one of version 2.3.0: agents run every phase command themselves and give a reason.
+- files: .claude/skills/phase/SKILL.md, .agents/skills/phase/SKILL.md
+- accept: phase agents check reports a current block and both SKILL.md files are those of phase 2.3.0.
+- verify: phase agents check
+- verified: 2026-12-27
+- commit: c48dd2d
+- by: Reynan Henry Tandoyo
+- note (2026-12-27, sonnet-planner): added
+- note (2026-12-27, sonnet-planner): done — Both SKILL.md files are those of phase 2.3.0; the block in AGENTS.md was already current.
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
