@@ -212,6 +212,7 @@ fn without_the_flag_the_project_is_not_a_code_project() {
 #[test]
 fn on_linux_the_folders_and_the_settings_are_group_writable() {
     use std::os::unix::fs::PermissionsExt;
+    use std::path::Path;
     let folder = tempfile::tempdir().unwrap();
     init(folder.path(), &["--code", "P-001"])
         .success()
