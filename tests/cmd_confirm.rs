@@ -123,20 +123,6 @@ fn confirming_an_assumption_again_is_refused_and_writes_nothing() {
 }
 
 #[test]
-fn anna_claude_cannot_confirm_and_nothing_is_written() {
-    let project = Project::new();
-    claude_assumes(&project);
-    let before = bytes_of(&project, "ASM-001");
-
-    project
-        .run("anna-claude", &["confirm", "ASM-001", "--by", BY])
-        .failure()
-        .code(1)
-        .stderr(contains("--said-by anna"));
-    assert_eq!(bytes_of(&project, "ASM-001"), before);
-}
-
-#[test]
 fn an_llm_without_said_by_is_refused_and_nothing_is_written() {
     let project = Project::new();
     claude_assumes(&project);

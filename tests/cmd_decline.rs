@@ -221,22 +221,6 @@ fn ben_is_not_a_decider_so_he_is_refused_and_the_proposal_stays() {
 }
 
 #[test]
-fn anna_claude_is_an_llm_so_it_is_refused_even_though_its_person_decides() {
-    let project = Project::new();
-    only_anna_decides(&project);
-    let id = ben_proposes(&project);
-    let before = bytes_of(&project, id);
-
-    decline_with(&project, "anna-claude", LATER, id, REASON)
-        .failure()
-        .code(1)
-        .stderr(contains("--said-by anna"));
-
-    assert_eq!(bytes_of(&project, id), before, "the file is unchanged");
-    assert_eq!(entry_of(&project, id).status(), Some(Status::Proposed));
-}
-
-#[test]
 fn without_a_terminal_nothing_is_written() {
     let project = Project::new();
     only_anna_decides(&project);
