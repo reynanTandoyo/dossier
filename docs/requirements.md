@@ -607,7 +607,9 @@ follow the same pattern from version 1.4.1.)
   the file still matches its recorded checksum.
 - **R-USE-11 MUST** A script file that changed since its entry was approved is marked
   `file changed since approval` in `show`, `scripts`, `brief` and `check`. `script update <ID>`
-  records the new checksum; run by an LLM it turns the entry into a draft.
+  records the new checksum; run by an LLM it turns the entry into a draft. `check` reports the
+  file of a tool that is gone or changed only while the tool is neither retired nor superseded
+  (issue #13).
 - **R-USE-12 MUST** `used` accepts `--script <ID>…`, and the usage index (R-USE-3) records the
   scripts that were run. `where-used --script <ID>` lists the projects that ran a script.
 - **R-USE-14 MUST** (Part of `used`, R-USE-2; there is no separate `ran` command.)

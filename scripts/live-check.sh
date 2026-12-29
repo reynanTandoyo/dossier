@@ -132,4 +132,19 @@ printf '%s' '{"tool_name":"Bash","tool_input":{"command":"todo stuck T-001"},"to
 run after < "$work/hook.json"
 expect "T-001 was given back"
 
+# Issue #13: a retired tool whose script was deleted is no problem of check.
+mkdir -p scripts
+echo "print('mesh')" > scripts/old.py
+run tool add --title "Old mesh script" --type script --location scripts/old.py --section "Purpose=Checks an invented mesh."
+rm scripts/old.py
+step=$((step + 1))
+echo "[$step] dossier check (file of a tool in force is gone)"
+if "$bin" check >"$work/out.txt" 2>&1; then
+    echo "live-check: step $step did not report the gone tool file" >&2; exit 1
+fi
+expect "TOOL-001 TOOL file is gone: scripts/old.py"
+run retire TOOL-001 --reason "The script was deleted"
+run check
+absent "TOOL-001"
+
 echo "live-check: ok ($step commands)"
