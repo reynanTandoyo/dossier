@@ -180,6 +180,49 @@ fn a_tool_whose_script_is_gone_gives_tool() {
 }
 
 #[test]
+fn a_retired_or_superseded_tool_whose_script_is_gone_or_changed_gives_nothing() {
+    for status in ["retired", "superseded"] {
+        let project = Project::new();
+        let checksum = write_script(&project, "print('invented mesh check')\n");
+        let text = write_tool(
+            &project,
+            &format!("- type: script\n- location: {SCRIPT}\n- checksum: {checksum}\n"),
+        );
+        project.write(
+            "DOSSIER/tools/TOOL-001-mesh-check-script.md",
+            &text.replace("- status: approved", &format!("- status: {status}")),
+        );
+
+        write_script(&project, "print('changed mesh check')\n");
+        assert_eq!(project.stdout("anna", &["check"]), OK, "{status}");
+
+        std::fs::remove_file(project.root().join(SCRIPT)).expect("the script is removed");
+        assert_eq!(project.stdout("anna", &["check"]), OK, "{status}");
+    }
+}
+
+#[test]
+fn a_draft_tool_whose_script_is_gone_gives_tool() {
+    let project = Project::new();
+    let checksum = write_script(&project, "print('invented mesh check')\n");
+    let text = write_tool(
+        &project,
+        &format!("- type: script\n- location: {SCRIPT}\n- checksum: {checksum}\n"),
+    );
+    project.write(
+        "DOSSIER/tools/TOOL-001-mesh-check-script.md",
+        &text.replace("- status: approved", "- status: draft"),
+    );
+    std::fs::remove_file(project.root().join(SCRIPT)).expect("the script is removed");
+
+    let found = problems(&project);
+    assert!(
+        found.contains(&format!("TOOL-001 TOOL file is gone: {SCRIPT}")),
+        "{found}"
+    );
+}
+
+#[test]
 fn a_tool_with_an_absolute_location_is_checked_too() {
     let project = Project::new();
     let checksum = write_script(&project, "print('invented mesh check')\n");
