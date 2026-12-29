@@ -15484,8 +15484,8 @@
 - note (2026-12-29, sonnet-planner): added
 
 ### T-743 · check: no TOOL problem for a retired or superseded tool
-- status: open
-- owner: —
+- status: done
+- owner: phase-T-743-claude
 - priority: P1 · difficulty: 1 · type: bug
 - milestone: T-742
 - why: Nothing in the dossier can clear these lines: the entry is ended correctly and the file is gone on purpose.
@@ -15502,11 +15502,15 @@
   7. Run cargo fmt --all.
 - accept: check prints ok for a retired and for a superseded tool whose script is gone or changed; an approved tool and a draft whose script is gone still give the TOOL line; the existing tests are unchanged.
 - verify: cargo test --all-features --test cmd_check_tools
+- commit: b6b025c9742b8b1fb8ef0b46b169a5654ddd6f04
+- by: Reynan Henry Tandoyo
 - note (2026-12-29, sonnet-planner): added
+- note (2026-12-29, phase-T-743-claude): verify deferred
+- note (2026-12-29, phase-T-743-claude): done — check skips a retired or superseded tool in tool_problem; new tests for retired/superseded (gone or changed gives nothing) and a draft tool whose script is gone gives TOOL
 
 ### T-744 · Rule text and live check: the file of an ended tool is not checked
-- status: open
-- owner: —
+- status: done
+- owner: phase-T-744-antigravity
 - priority: P1 · difficulty: 1 · type: chore
 - milestone: T-742
 - why: The requirements must say what check leaves out, and the live check must show it with the built program.
@@ -15521,7 +15525,11 @@
   5. Below that add: run retire TOOL-001 --reason "The script was deleted", then run check, then absent "TOOL-001".
 - accept: Both documents name the exception; the live check fails with dossier 1.11.0 and passes with the new build.
 - verify: git grep -n 'run retire TOOL-001' -- scripts/live-check.sh
+- commit: 3c7bfe3c80b278709a8b182bd3179c7ef0873e74
+- by: Reynan Henry Tandoyo
 - note (2026-12-29, sonnet-planner): added
+- note (2026-12-29, phase-T-744-antigravity): verify deferred
+- note (2026-12-29, phase-T-744-antigravity): done — Updated R-USE-11, format.md section 22, and scripts/live-check.sh for issue #13.
 
 ## Questions
 
