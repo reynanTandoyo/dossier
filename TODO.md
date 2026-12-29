@@ -15475,13 +15475,16 @@
 - note (2026-12-29, sonnet-planner): done — The phase guides are those of version 2.4.3, and the task list carries the mark of todo 1.12.2.
 
 ### T-742 · check leaves out the file of a retired or superseded tool (issue #13)
-- status: open
-- owner: —
+- status: done
+- owner: sonnet-planner
 - priority: P1 · type: milestone
 - goal: A tool that was retired or superseded gives no TOOL line in dossier check, whether its file is gone or changed; a tool in force and a draft are checked as before.
 - why: Issue #13: seven tools were retired because their scripts were deleted, and check reports each of them as an error forever, so a new, real problem is easy to miss.
 - summary: The check no longer complains about the missing file of a tool that was ended on purpose.
+- commit: b6b025c9
+- by: Reynan Henry Tandoyo
 - note (2026-12-29, sonnet-planner): added
+- note (2026-12-29, sonnet-planner): done — dossier check no longer reports the file of a retired or superseded tool; tests, build and live check passed.
 
 ### T-743 · check: no TOOL problem for a retired or superseded tool
 - status: done
@@ -15502,11 +15505,13 @@
   7. Run cargo fmt --all.
 - accept: check prints ok for a retired and for a superseded tool whose script is gone or changed; an approved tool and a draft whose script is gone still give the TOOL line; the existing tests are unchanged.
 - verify: cargo test --all-features --test cmd_check_tools
+- verified: 2026-12-29
 - commit: b6b025c9742b8b1fb8ef0b46b169a5654ddd6f04
 - by: Reynan Henry Tandoyo
 - note (2026-12-29, sonnet-planner): added
 - note (2026-12-29, phase-T-743-claude): verify deferred
 - note (2026-12-29, phase-T-743-claude): done — check skips a retired or superseded tool in tool_problem; new tests for retired/superseded (gone or changed gives nothing) and a draft tool whose script is gone gives TOOL
+- note (2026-12-29, phase): verified — marked without running: covered by test_cmd `phase test-changed`, which passed on commit 5d4a1b907bbc3798ec7d6dcbe64f2ddc1dfe99ab
 
 ### T-744 · Rule text and live check: the file of an ended tool is not checked
 - status: done
@@ -15525,6 +15530,7 @@
   5. Below that add: run retire TOOL-001 --reason "The script was deleted", then run check, then absent "TOOL-001".
 - accept: Both documents name the exception; the live check fails with dossier 1.11.0 and passes with the new build.
 - verify: git grep -n 'run retire TOOL-001' -- scripts/live-check.sh
+- verified: 2026-12-29
 - commit: 3c7bfe3c80b278709a8b182bd3179c7ef0873e74
 - by: Reynan Henry Tandoyo
 - note (2026-12-29, sonnet-planner): added
