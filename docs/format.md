@@ -536,7 +536,8 @@ Tool fields: `type` (`script`, `command`, `software`, `repo`), `location` (optio
 command name or a URL), `software`, `language`, `checksum` (`sha256:…` of a script's file when
 its location is a file that exists). Lessons, how-tos and tools are *guarded*: an LLM writes them
 as drafts, a person's approval records their checksum, and a hand change after approval is
-marked (R-LIFE-6). The file of a retired or superseded tool is not checked (R-USE-11).
+marked (R-LIFE-6). The file of a retired, superseded or rejected tool is not
+checked (R-USE-11).
 
 `Open remarks` of a team how-to holds one line per reported deviation (R-USE-6):
 `- <project code> <YYYY-MM-DD>: <deviation>`. The program adds these lines itself; adding one

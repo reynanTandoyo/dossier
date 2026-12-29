@@ -633,8 +633,8 @@ fn entry_problems(ctx: &Ctx, item: &Item, known: &HashSet<String>, today: &str) 
         add(field_line(entry, "review"), "REVIEW", message);
     }
 
-    // TOOL: a tool that is neither retired nor superseded, whose file is gone or changed since its
-    // checksum (R-USE-11, format.md §22).
+    // TOOL: a tool that is not retired, superseded or rejected, whose file is gone or changed since
+    // its checksum (R-USE-11, format.md §22).
     if let Some((line, message)) = tool_problem(ctx, entry) {
         add(line, "TOOL", message);
     }
@@ -701,13 +701,16 @@ fn review_date(text: &str) -> Option<NaiveDate> {
 /// gone, or it no longer has the recorded checksum. The location is a path, relative to the
 /// project folder or absolute. A checksum is written only for a location that is a file, so a
 /// tool without one (a command name or a URL) is not checked. The line is the location's for a
-/// missing file and the checksum's for a changed one.
-/// A retired or superseded tool is not checked, because its file may be gone on purpose (issue 13).
+/// missing file and the checksum's for a changed one. A retired, superseded or rejected tool is
+/// not checked, because its file may be gone on purpose (issue 13).
 fn tool_problem(ctx: &Ctx, entry: &Entry) -> Option<(usize, String)> {
     if entry.kind() != Some(Kind::Tool) {
         return None;
     }
-    if matches!(entry.status(), Some(Status::Retired | Status::Superseded)) {
+    if matches!(
+        entry.status(),
+        Some(Status::Retired | Status::Superseded | Status::Rejected)
+    ) {
         return None;
     }
     let recorded = entry.field("checksum").filter(|value| !value.is_empty())?;

@@ -180,8 +180,8 @@ fn a_tool_whose_script_is_gone_gives_tool() {
 }
 
 #[test]
-fn a_retired_or_superseded_tool_whose_script_is_gone_or_changed_gives_nothing() {
-    for status in ["retired", "superseded"] {
+fn a_retired_superseded_or_rejected_tool_whose_script_is_gone_or_changed_gives_nothing() {
+    for status in ["retired", "superseded", "rejected"] {
         let project = Project::new();
         let checksum = write_script(&project, "print('invented mesh check')\n");
         let text = write_tool(
