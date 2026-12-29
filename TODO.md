@@ -15537,6 +15537,44 @@
 - note (2026-12-29, phase-T-744-antigravity): verify deferred
 - note (2026-12-29, phase-T-744-antigravity): done — Updated R-USE-11, format.md section 22, and scripts/live-check.sh for issue #13.
 
+### T-745 · check: no TOOL problem for a rejected tool either
+- status: done
+- owner: sonnet-planner
+- priority: P1 · difficulty: 1 · type: bug
+- why: A rejected draft whose script was deleted is reported forever, the same fault as in issue #13; the owner said yes on 2026-12-29.
+- summary: The check also skips the file of a tool whose draft was rejected.
+- files: src/cmd/check.rs, tests/cmd_check_tools.rs, docs/requirements.md, docs/format.md
+- accept: check prints ok for a rejected tool whose script is gone or changed.
+- verify: cargo test --all-features --test cmd_check_tools
+- verified: 2026-12-29
+- commit: 3b82a64
+- by: Reynan Henry Tandoyo
+- note (2026-12-29, sonnet-planner): added
+- note (2026-12-29, sonnet-planner): done — The check also skips the file of a rejected tool; tests on Windows and Linux passed.
+
+### T-746 · Release 1.11.1: check leaves out the files of ended tools
+- status: done
+- owner: sonnet-planner
+- priority: P1 · difficulty: 1 · type: chore
+- why: The fix of issue #13 reaches the other projects only with a release.
+- summary: Version 1.11.1 with the fix of the check is released for Windows and Linux and installed.
+- depends: T-745
+- files: Cargo.toml, Cargo.lock, README.md
+- read: .github/workflows/release.yml
+- steps:
+  1. Set version 1.11.1 in Cargo.toml and Cargo.lock; in README.md the status line, the sample line of the server and a section 'What version 1.11.1 changes'.
+  2. Run the checks of AGENTS.md on Windows, and on Linux in WSL from a script in a temporary clone.
+  3. Push main, wait for the CI, push the tag v1.11.1.
+  4. Install the released dossier.exe in the PATH folder and compare its SHA-256 with the release.
+  5. Comment on issue #13 and close it.
+- accept: v1.11.1 is released with the Windows and Linux files and installed, the checks passed on Linux and CI, and issue #13 is closed.
+- verify: git grep -q 1.11.1 -- Cargo.toml
+- verified: 2026-12-29
+- commit: 9289fb9
+- by: Reynan Henry Tandoyo
+- note (2026-12-29, sonnet-planner): added
+- note (2026-12-29, sonnet-planner): done — Version 1.11.1 is released for Windows and Linux, the released program is installed, and issue 13 is closed.
+
 ## Questions
 
 ### T-061 · Does a lock taken through the Samba share see a lock taken on the Linux server? Needs a test on the real server (open point O-1); decides whether R-LOCK-3 refuses or only warns.
