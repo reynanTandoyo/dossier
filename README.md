@@ -4,7 +4,7 @@
 while doing its projects. People and their LLMs write to it and read from it, so that neither has
 to rely on memory.
 
-**Status: v1.11.0**
+**Status: v1.11.1**
 
 - [`docs/requirements.md`](docs/requirements.md): what the tool must do, and the seven phases it is
   built in.
@@ -1593,6 +1593,12 @@ After an upgrade nothing has to be done in a project.
 
 After the update nothing has to be installed again: the hooks and the rules for LLMs are the same.
 
+### What version 1.11.1 changes
+
+- **`check` leaves out the file of a tool that was ended** (issue #13, R-USE-11). A retired,
+  superseded or rejected tool whose script was deleted or changed is no problem any more. A tool in
+  force and a draft are checked as before.
+
 ## What it needs
 
 - [`todo`](https://github.com/reynanTandoyo/todo) 0.8 or newer. `todo` keeps the tasks of a
@@ -1803,7 +1809,7 @@ lines:
 
 ```
 ssh: ok
-dossier on the server: 1.11.0
+dossier on the server: 1.11.1
 todo on the server: 0.8.0
 dossier folder: ok (P-001)
 ```
