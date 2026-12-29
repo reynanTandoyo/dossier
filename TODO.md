@@ -1,5 +1,5 @@
 <!-- todo-format: 3 -->
-<!-- todo-tool: 1.12.1 -->
+<!-- todo-tool: 1.12.2 -->
 # dossier
 
 <!-- todo:begin -->
@@ -15458,6 +15458,70 @@
 - by: Reynan Henry Tandoyo
 - note (2026-12-27, sonnet-planner): added
 - note (2026-12-27, sonnet-planner): done — Both SKILL.md files are those of phase 2.3.0; the block in AGENTS.md was already current.
+
+### T-741 · Guides of phase 2.4.3 and format mark of todo 1.12.2
+- status: done
+- owner: sonnet-planner
+- priority: P2 · difficulty: 1 · type: chore
+- why: The installed phase and todo are newer than the guides in this repository.
+- summary: The guides for agents in this repository are those of the installed versions of phase and todo.
+- files: .claude/skills/phase/SKILL.md, .agents/skills/phase/SKILL.md
+- accept: phase agents check reports a current block and both SKILL.md files are those of phase 2.4.3.
+- verify: phase agents check
+- verified: 2026-12-29
+- commit: a83baa2
+- by: Reynan Henry Tandoyo
+- note (2026-12-29, sonnet-planner): added
+- note (2026-12-29, sonnet-planner): done — The phase guides are those of version 2.4.3, and the task list carries the mark of todo 1.12.2.
+
+### T-742 · check leaves out the file of a retired or superseded tool (issue #13)
+- status: open
+- owner: —
+- priority: P1 · type: milestone
+- goal: A tool that was retired or superseded gives no TOOL line in dossier check, whether its file is gone or changed; a tool in force and a draft are checked as before.
+- why: Issue #13: seven tools were retired because their scripts were deleted, and check reports each of them as an error forever, so a new, real problem is easy to miss.
+- summary: The check no longer complains about the missing file of a tool that was ended on purpose.
+- note (2026-12-29, sonnet-planner): added
+
+### T-743 · check: no TOOL problem for a retired or superseded tool
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: bug
+- milestone: T-742
+- why: Nothing in the dossier can clear these lines: the entry is ended correctly and the file is gone on purpose.
+- summary: The check skips the file of a tool that was retired or replaced; every other tool is checked as before.
+- files: src/cmd/check.rs, tests/cmd_check_tools.rs
+- read: docs/format.md
+- steps:
+  1. In src/cmd/check.rs, function tool_problem: directly after the block that returns None when the kind is not Kind::Tool, add: if matches!(entry.status(), Some(Status::Retired | Status::Superseded)) { return None; }
+  2. In the doc comment of tool_problem add the sentence: A retired or superseded tool is not checked, because its file may be gone on purpose (issue 13).
+  3. In src/cmd/check.rs change the comment line that starts with '// TOOL: a tool whose file is gone' so that it says that the tool is neither retired nor superseded. Change nothing else in this file.
+  4. In tests/cmd_check_tools.rs, after the test a_tool_whose_script_is_gone_gives_tool, add the test a_retired_or_superseded_tool_whose_script_is_gone_or_changed_gives_nothing. For each status of ["retired", "superseded"] it makes a new Project::new(), calls write_script(&project, "print('invented mesh check')\n") for the checksum, writes the tool with write_tool and the fields '- type: script', '- location: {SCRIPT}', '- checksum: {checksum}', then writes the returned text again to DOSSIER/tools/TOOL-001-mesh-check-script.md with '- status: approved' replaced by '- status: {status}'.
+  5. In the same loop change the script with write_script(&project, "print('changed mesh check')\n") and assert that project.stdout("anna", &["check"]) equals OK; then remove the script with std::fs::remove_file as the test above does, and assert the same again. Give both asserts the status as their message.
+  6. Add the test a_draft_tool_whose_script_is_gone_gives_tool: the same as a_tool_whose_script_is_gone_gives_tool, but the file is written again with '- status: draft' instead of '- status: approved', and problems(&project) must contain 'TOOL-001 TOOL file is gone: ' followed by SCRIPT.
+  7. Run cargo fmt --all.
+- accept: check prints ok for a retired and for a superseded tool whose script is gone or changed; an approved tool and a draft whose script is gone still give the TOOL line; the existing tests are unchanged.
+- verify: cargo test --all-features --test cmd_check_tools
+- note (2026-12-29, sonnet-planner): added
+
+### T-744 · Rule text and live check: the file of an ended tool is not checked
+- status: open
+- owner: —
+- priority: P1 · difficulty: 1 · type: chore
+- milestone: T-742
+- why: The requirements must say what check leaves out, and the live check must show it with the built program.
+- summary: The written rules name the exception, and the check of the finished program tries it in a real project folder.
+- files: docs/requirements.md, docs/format.md, scripts/live-check.sh
+- read: src/cmd/check.rs
+- steps:
+  1. In docs/requirements.md, R-USE-11, add at its end the sentence: `check` reports the file of a tool that is gone or changed only while the tool is neither retired nor superseded (issue #13). Keep the line width of the paragraph.
+  2. In docs/format.md, section 22, after the sentence that ends with '(R-LIFE-6).', add: The file of a retired or superseded tool is not checked (R-USE-11).
+  3. In scripts/live-check.sh, before the last line (echo "live-check: ok ..."), add the comment '# Issue #13: a retired tool whose script was deleted is no problem of check.' and these lines: mkdir -p scripts; echo "print('mesh')" > scripts/old.py; run tool add --title "Old mesh script" --type script --location scripts/old.py --section "Purpose=Checks an invented mesh."; rm scripts/old.py. Write each command on its own line.
+  4. Below them add the check that the problem is reported while the tool is in force: step=$((step + 1)), an echo like the ones above it, then: if "$bin" check >"$work/out.txt" 2>&1; then echo a message to stderr and exit 1; fi; then expect "TOOL-001 TOOL file is gone: scripts/old.py".
+  5. Below that add: run retire TOOL-001 --reason "The script was deleted", then run check, then absent "TOOL-001".
+- accept: Both documents name the exception; the live check fails with dossier 1.11.0 and passes with the new build.
+- verify: git grep -n 'run retire TOOL-001' -- scripts/live-check.sh
+- note (2026-12-29, sonnet-planner): added
 
 ## Questions
 
